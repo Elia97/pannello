@@ -1,0 +1,9 @@
+section: hero
+eyebrow: Eyebrow
+title: Main homepage title
+subtitle: >-
+  A neutral subtitle: one sentence that sums up the value proposition of the project.
+  Replace it with the real copy.
+buttons:
+  - label: Primary action
+    url: /contact

@@ -1,0 +1,74 @@
+{
+  "name": "@elia97/pannello",
+  "version": "0.1.0",
+  "description": "Il pannello dei contenuti dei siti nati dal template vetrina: moduli dagli schemi Zod, salvataggio con la GitHub App su un ramo content/.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elia97/pannello.git"
+  },
+  "keywords": [
+    "astro-integration",
+    "astro-component"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./actions": {
+      "types": "./dist/actions.d.ts",
+      "default": "./dist/actions.js"
+    },
+    "./page.astro": "./dist/page.astro"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@11.22.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/*.astro dist/",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "biome:fix": "biome check --write --no-errors-on-unmatched",
+    "format": "biome check --write .",
+    "check:deadcode": "fallow dead-code",
+    "check:health": "fallow health --complexity --coverage coverage/coverage-final.json",
+    "check:comments": "officina check comments --strict",
+    "check:language": "officina check language",
+    "audit:diff": "fallow audit --coverage coverage/coverage-final.json",
+    "audit:brief": "fallow review --brief",
+    "ci": "biome ci --error-on-warnings . && pnpm run typecheck && pnpm run check:deadcode && pnpm run check:language && pnpm run check:comments && pnpm run test && pnpm run check:health",
+    "test:pack": "bash scripts/pack-test.sh",
+    "prepare": "lefthook install --reset-hooks-path || true"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "astro": ">=7.0.0 <8.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@elia97/officina": "^0.23.0",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^4.1.12",
+    "astro": "^7.4.13",
+    "fallow": "^3.51.0",
+    "happy-dom": "^20.14.6",
+    "lefthook": "^2.2.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

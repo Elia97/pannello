@@ -1,0 +1,5 @@
+section: hero
+title: Fixture title # resta dopo il salvataggio
+buttons:
+  - label: Contact
+    url: /contact

@@ -1,0 +1,30 @@
+import { z } from 'astro/zod'
+
+import { definePanelSections } from '../../src/sections.ts'
+
+function isAllowedCtaUrl(value: string): boolean {
+  return /^(\/|#|https?:|mailto:|tel:)/.test(value)
+}
+
+const ctaSchema = z.strictObject({
+  label: z.string().min(1).meta({ label: 'Button text' }),
+  url: z.string().min(1).refine(isAllowedCtaUrl).meta({ label: 'Link', hint: 'A site path, an anchor or a full URL' }),
+})
+
+export const heroSchema = z.strictObject({
+  section: z.literal('hero'),
+  eyebrow: z.string().meta({ label: 'Eyebrow' }).optional(),
+  title: z.string().min(1).max(80).meta({ label: 'Title' }),
+  subtitle: z.string().meta({ label: 'Subtitle', widget: 'textarea' }).optional(),
+  align: z.enum(['start', 'center']).meta({ label: 'Alignment' }).optional(),
+  image: z
+    .strictObject({ src: z.string().min(1).meta({ label: 'Background image', widget: 'image' }) })
+    .meta({ label: 'Background' })
+    .optional(),
+  buttons: z.array(ctaSchema).max(2).meta({ label: 'Buttons' }).default([]),
+  tags: z.array(z.string()).optional(),
+})
+
+export const sections = definePanelSections({
+  hero: { title: 'Homepage · Hero', file: 'test/fixtures/hero.yml', schema: heroSchema },
+})
