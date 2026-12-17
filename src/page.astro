@@ -1,0 +1,188 @@
+---
+import { actions } from 'astro:actions'
+import { route, sections } from 'virtual:pannello/sections'
+import { parse } from 'yaml'
+
+import { describeObject } from './fields.js'
+import { messages } from './messages.js'
+import PanelField from './panel-field.astro'
+import { findSection } from './sections.js'
+import { resolveStore } from './store.js'
+
+const store = resolveStore(Astro.request.headers, { dev: import.meta.env.DEV })
+if (!store) return new Response(messages.inactive, { status: 403 })
+
+const ids = Object.keys(sections)
+const requested = Astro.url.searchParams.get('section')
+const id = requested !== null && findSection(sections, requested) ? requested : ids[0]
+const section = findSection(sections, id)
+if (id === undefined || section === undefined) return new Response(messages.inactive, { status: 404 })
+
+const saved = Astro.getActionResult(actions.panel.save)
+const published = Astro.getActionResult(actions.panel.publish)
+// Post/Redirect/Get: scrivere sotto src/content fa ricaricare la pagina al dev server, e il
+// browser ripeterebbe il POST con lo SHA ormai superato.
+if (saved?.data) {
+  const outcome = saved.data.changed ? 'saved' : 'unchanged'
+  return Astro.redirect(`${route}?section=${encodeURIComponent(saved.data.section)}&outcome=${outcome}`, 303)
+}
+if (published?.data)
+  return Astro.redirect(`${route}?section=${encodeURIComponent(id)}&pr=${published.data.number}`, 303)
+
+const OUTCOMES: Record<string, string> = { saved: messages.saved, unchanged: messages.unchanged }
+const current = await store.read(section.file)
+const values = parse(current.text) as Record<string, unknown>
+const fields = describeObject(section.schema)
+const failure = saved?.error ?? published?.error
+const pr = Astro.url.searchParams.get('pr')
+const outcome =
+  failure?.message ?? OUTCOMES[Astro.url.searchParams.get('outcome') ?? ''] ?? (pr ? messages.published(pr) : '')
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{section.title}</title>
+  </head>
+  <body>
+    <nav aria-label={messages.sections}>
+      <ul>
+        {ids.map((key) => (
+          <li>
+            <a href={`${route}?section=${encodeURIComponent(key)}`} aria-current={key === id ? 'page' : undefined}>
+              {sections[key]?.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <main>
+      <h1>{section.title}</h1>
+      <p class="panel-note">{store.mode === 'local' ? messages.localMode : messages.githubMode}</p>
+      <p role="status" data-panel-status class:list={['panel-status', { 'panel-status--error': failure }]}>{outcome}</p>
+      <form method="POST" action={actions.panel.save} class="panel-form" aria-labelledby="form-title">
+        <h2 id="form-title" class="panel-sr-only">{messages.formTitle}</h2>
+        <input type="hidden" name="section" value={id} />
+        <input type="hidden" name="sha" value={current.sha} />
+        {fields.map((field) => <PanelField field={field} name={`content.${field.key}`} value={values[field.key]} />)}
+        <button type="submit" class="panel-button panel-button--primary">{messages.save}</button>
+      </form>
+      {store.publish && (
+        <form method="POST" action={actions.panel.publish} class="panel-publish">
+          <button type="submit" class="panel-button">{messages.publish}</button>
+        </form>
+      )}
+    </main>
+    <script>
+      import './lists.js'
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0 auto;
+    max-width: 42rem;
+    padding: 1.5rem;
+    font-family: system-ui, sans-serif;
+    color: #171717;
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  nav [aria-current='page'] {
+    font-weight: 600;
+  }
+  h1 {
+    margin-bottom: 0.25rem;
+    font-size: 1.5rem;
+  }
+  .panel-note {
+    color: #525252;
+    font-size: 0.875rem;
+  }
+  .panel-status {
+    font-weight: 500;
+    color: #166534;
+  }
+  .panel-status--error {
+    color: #991b1b;
+  }
+  .panel-form,
+  .panel-field,
+  .panel-group,
+  .panel-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .panel-field {
+    gap: 0.25rem;
+  }
+  .panel-field label,
+  .panel-group > legend {
+    font-weight: 500;
+  }
+  .panel-field input,
+  .panel-field textarea {
+    border: 1px solid #737373;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    font: inherit;
+  }
+  .panel-hint {
+    margin: 0;
+    color: #525252;
+    font-size: 0.875rem;
+  }
+  .panel-group {
+    border: 1px solid #d4d4d4;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+  }
+  .panel-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0;
+  }
+  .panel-item {
+    border-radius: 0.25rem;
+    background: #f5f5f5;
+    padding: 0.75rem;
+  }
+  .panel-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .panel-button {
+    align-self: flex-start;
+    border: 1px solid #171717;
+    border-radius: 0.25rem;
+    background: #fff;
+    padding: 0.5rem 1rem;
+    font: inherit;
+  }
+  .panel-button--primary {
+    background: #171717;
+    color: #fff;
+  }
+  .panel-publish {
+    margin-top: 1.5rem;
+  }
+  .panel-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

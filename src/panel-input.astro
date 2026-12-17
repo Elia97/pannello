@@ -1,0 +1,56 @@
+---
+import type { Field } from './fields.js'
+import { messages } from './messages.js'
+
+type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'choice' }>
+
+interface Props {
+  field: InputField
+  name: string
+  value: string
+  required: boolean
+}
+
+const { field, name, value: text, required: htmlRequired } = Astro.props
+const id = name.replaceAll('.', '-')
+const hintId = field.hint ? `${id}-hint` : undefined
+const optional = field.required ? '' : messages.optional
+---
+
+{(field.kind === 'text' || field.kind === 'image') && (
+  <div class="panel-field">
+    <label for={id}>{field.label}{optional}</label>
+    <input
+      id={id}
+      name={name}
+      type="text"
+      value={text}
+      required={htmlRequired}
+      minlength={field.minLength}
+      maxlength={field.maxLength}
+      aria-describedby={hintId}
+    />
+    {field.kind === 'image' && <p class="panel-hint">{messages.imagePath}</p>}
+    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
+  </div>
+)}
+
+{field.kind === 'textarea' && (
+  <div class="panel-field">
+    <label for={id}>{field.label}{optional}</label>
+    <textarea id={id} name={name} rows="4" required={htmlRequired} aria-describedby={hintId}>{text}</textarea>
+    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
+  </div>
+)}
+
+{field.kind === 'choice' && (
+  <fieldset class="panel-group">
+    <legend>{field.label}{optional}</legend>
+    {!field.required && (
+      <label><input type="radio" name={name} value="" checked={text === ''} /> {messages.none}</label>
+    )}
+    {field.options.map((option) => (
+      <label><input type="radio" name={name} value={option} checked={text === option} /> {option}</label>
+    ))}
+  </fieldset>
+)}
