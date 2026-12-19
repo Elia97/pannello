@@ -1,0 +1,129 @@
+---
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0 auto;
+    max-width: 42rem;
+    padding: 1.5rem;
+    font-family: system-ui, sans-serif;
+    color: #171717;
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  nav [aria-current='page'] {
+    font-weight: 600;
+  }
+  h1 {
+    margin-bottom: 0.25rem;
+    font-size: 1.5rem;
+  }
+  .panel-note {
+    color: #525252;
+    font-size: 0.875rem;
+  }
+  .panel-status {
+    font-weight: 500;
+    color: #166534;
+  }
+  .panel-status--error {
+    color: #991b1b;
+  }
+  .panel-form,
+  .panel-field,
+  .panel-group,
+  .panel-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .panel-field {
+    gap: 0.25rem;
+  }
+  .panel-field label,
+  .panel-group > legend {
+    font-weight: 500;
+  }
+  .panel-field input,
+  .panel-field textarea {
+    border: 1px solid #737373;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    font: inherit;
+  }
+  .panel-hint {
+    margin: 0;
+    color: #525252;
+    font-size: 0.875rem;
+  }
+  .panel-group {
+    border: 1px solid #d4d4d4;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+  }
+  .panel-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0;
+  }
+  .panel-item {
+    border-radius: 0.25rem;
+    background: #f5f5f5;
+    padding: 0.75rem;
+  }
+  .panel-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .panel-button {
+    align-self: flex-start;
+    border: 1px solid #171717;
+    border-radius: 0.25rem;
+    background: #fff;
+    padding: 0.5rem 1rem;
+    font: inherit;
+  }
+  .panel-button--primary {
+    background: #171717;
+    color: #fff;
+  }
+  .panel-publish {
+    margin-top: 1.5rem;
+  }
+  .panel-sign-out {
+    margin-top: 2rem;
+  }
+  .panel-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

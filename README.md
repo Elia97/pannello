@@ -10,7 +10,7 @@ Il pannello è nato dalla sonda di `vetrina` (Elia97/vetrina#289); le voci ancor
 pnpm add @elia97/pannello
 ```
 
-L'integrazione inietta la pagina `/pannello`, resa a richiesta, e legge le sezioni da un modulo del sito:
+L'integrazione inietta la pagina `/pannello` e quella d'accesso `/pannello/accesso`, rese a richiesta, e legge le sezioni da un modulo del sito:
 
 ```js
 // astro.config.mjs
@@ -43,13 +43,32 @@ Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelt
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
+## Chi entra
+
+Pagina e Action del pannello rispondono a una sessione valida, e in sviluppo anche a una richiesta da loopback.
+
+Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. La risposta alla richiesta è la stessa per ogni indirizzo, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare. Non c'è invece un limite alle richieste: chi conosce un indirizzo ammesso può fargli arrivare più mail, e consumare la quota di Brevo che il sito usa anche per il form di contatto.
+
+La sessione sta in un cookie firmato, `HttpOnly`, `Secure` e `SameSite=Lax`, che vale 8 ore; «Esci» lo cancella. A ogni richiesta l'indirizzo della sessione si ricontrolla fra gli ammessi: togliere un indirizzo dalla variabile chiude anche la sua sessione, e cambiare il segreto le chiude tutte.
+
+Il link punta al `site` di `astro.config`, o, se manca, all'origine della richiesta; con `astro dev` sempre all'origine della richiesta. In una preview il link porta quindi al `site`, cioè in produzione. Con l'adapter Node e senza `site`, l'origine è giusta solo se il dominio sta in `security.allowedDomains`. Senza `BREVO_API_KEY`, in sviluppo il link si legge nel log di `astro dev`; in produzione il log registra l'errore e la mail non parte.
+
+| Variabile | |
+|---|---|
+| `PANEL_SESSION_SECRET` | il segreto che firma link e sessione, di almeno 32 caratteri: `openssl rand -base64 32` |
+| `PANEL_ALLOWED_EMAILS` | gli indirizzi che possono entrare, separati da virgola |
+| `PANEL_EMAIL_FROM` | il mittente della mail, verificato in Brevo |
+| `BREVO_API_KEY` | la chiave di Brevo, la stessa del form di contatto del sito |
+
+Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le Action `FORBIDDEN`.
+
 ## Dove scrive
 
 - **Con la GitHub App** configurata, ovunque: legge e scrive sul ramo dei contenuti, che crea dal principale al primo salvataggio, e Pubblica apre la PR con l'unione automatica in squash. Una versione superata torna 409 da GitHub e il pannello chiede di ricaricare. L'unione automatica si fida solo delle regole del ramo: senza il controllo `ci` obbligatorio su `main` la PR si unisce subito.
-- **Senza App**, solo con `astro dev` e da loopback: scrive sui file del sito. Un host esterno o un `X-Forwarded-For`, come quello di un tunnel, hanno 403.
+- **Senza App**, solo con `astro dev`: scrive sui file del sito, da loopback o con una sessione. Un host esterno o un `X-Forwarded-For`, come quello di un tunnel, senza sessione vanno all'accesso.
 - Altrimenti la pagina risponde 403 e le Action `FORBIDDEN`.
 
-| Variabile | |
+| Variabile della App | |
 |---|---|
 | `PANEL_GITHUB_APP_ID` | l'ID della GitHub App del sito |
 | `PANEL_GITHUB_INSTALLATION_ID` | l'installazione dell'App sulla repo del sito |

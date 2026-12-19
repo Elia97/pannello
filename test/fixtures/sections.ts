@@ -28,3 +28,6 @@ export const heroSchema = z.strictObject({
 export const sections = definePanelSections({
   hero: { title: 'Homepage · Hero', file: 'test/fixtures/hero.yml', schema: heroSchema },
 })
+
+export const route = '/pannello'
+export const site = null
