@@ -83,6 +83,14 @@ describe('panelActions', () => {
     expect((await rejection(publish)).code).toBe('BAD_REQUEST')
   })
 
+  it('le voci delle collection rispondono solo a chi può modificare', async () => {
+    for (const action of [panelActions.saveEntry, panelActions.createEntry, panelActions.removeEntry]) {
+      expect(action).toMatchObject({ accept: 'form' })
+      expect((await rejection(handlerOf(action)(new FormData(), context('site.example')))).code).toBe('FORBIDDEN')
+      expect((await rejection(handlerOf(action)(new FormData(), context('localhost:4321')))).code).toBe('BAD_REQUEST')
+    }
+  })
+
   it('l’anteprima risponde solo a chi può modificare, e in locale non c’è', async () => {
     const outside = handlerOf(panelActions.preview)(new FormData(), context('site.example'))
     expect((await rejection(outside)).code).toBe('FORBIDDEN')

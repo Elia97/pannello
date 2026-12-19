@@ -29,7 +29,7 @@ describe('panel', () => {
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
     expect(plugin.load('\0virtual:pannello/sections')).toBe(
-      'export { pages } from "/site/src/panel.ts"\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\n',
+      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\n',
     )
     expect(plugin.load('other')).toBeUndefined()
   })
@@ -37,7 +37,7 @@ describe('panel', () => {
   it('accetta un percorso assoluto, un indirizzo diverso, il sito per il link d’accesso e le lingue di i18n', () => {
     const i18n = { defaultLocale: 'it', locales: ['it', { path: 'english', codes: ['en', 'en-US'] }] }
     const { injectRoute, updateConfig } = setup(
-      { pages: '/abs/panel.ts', route: '/admin' },
+      { pages: '/abs/panel.ts', collections: './src/collections.ts', route: '/admin' },
       'https://site.example',
       i18n,
     )
@@ -45,9 +45,10 @@ describe('panel', () => {
     expect(injectRoute).toHaveBeenCalledWith(expect.objectContaining({ pattern: '/admin/accesso' }))
     const module = updateConfig.mock.calls[0]?.[0].vite.plugins[0].load('\0virtual:pannello/sections')
     expect(module).toContain('"/abs/panel.ts"')
+    expect(module).toContain('export { collections } from "/site/src/collections.ts"')
     expect(module).toContain('export const site = "https://site.example"')
     expect(module).toContain('export const languages = {"default":"it","all":["it","english"]}')
-    expect(sectionsModule('/x.ts', '/p').name).toBe('pannello:sections')
+    expect(sectionsModule({ pages: '/x.ts', route: '/p' }).name).toBe('pannello:sections')
   })
 
   it('senza i18n il sito non ha lingue', () => {

@@ -19,6 +19,7 @@ export type Field =
   | (FieldBase & { kind: 'group'; fields: Field[] })
   | (FieldBase & { kind: 'list'; item: Field[]; max?: number })
   | (FieldBase & { kind: 'fixed'; value: string })
+  | (FieldBase & { kind: 'date' | 'toggle' })
 
 interface Unwrapped {
   schema: z.ZodType
@@ -72,6 +73,8 @@ export function describeField(key: string, input: z.ZodType): Field {
   if (schema instanceof z.ZodLiteral) return { ...base, kind: 'fixed', value: String(schema.value) }
   if (schema instanceof z.ZodEnum) return { ...base, kind: 'choice', options: schema.options.map(String) }
   if (schema instanceof z.ZodString) return stringField(base, schema, meta)
+  if (schema instanceof z.ZodDate) return { ...base, kind: 'date' }
+  if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
   if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema) }
   if (schema instanceof z.ZodArray) {
     const element = unwrap(schema.element as z.ZodType).schema
@@ -123,6 +126,7 @@ function toValue(field: Field, raw: Tree | string | undefined): unknown {
         return toObject(field.item, entry)
       })
   }
+  if (field.kind === 'toggle') return raw === 'true'
   if (typeof raw !== 'string' || (raw === '' && !field.required)) return undefined
   return raw
 }

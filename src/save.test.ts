@@ -14,12 +14,19 @@ import { PanelError, previewContent, publishContent, saveSection } from './save.
 const SOURCE = 'section: hero\ntitle: Old title\n'
 const NEW = 'section: hero\ntitle: New title\n'
 
+const unused = async (): Promise<never> => {
+  throw new Error('not used here')
+}
+
 function memoryStore(text = SOURCE, write?: ContentStore['write']): ContentStore & { written: string[][] } {
   const written: string[][] = []
   return {
     mode: 'local',
     written,
     read: async () => ({ text, sha: gitBlobSha(text) }),
+    list: unused,
+    create: unused,
+    remove: unused,
     write:
       write ??
       (async (path, next, _sha, message) => {

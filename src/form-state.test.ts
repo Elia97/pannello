@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { languages, pages } from '../test/fixtures/sections.ts'
-import { languageName, submittedForm } from './form-state.ts'
+import { collections, languages, pages } from '../test/fixtures/sections.ts'
+import { languageName, submittedEntry, submittedForm } from './form-state.ts'
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData()
@@ -30,6 +30,29 @@ describe('submittedForm', () => {
     expect(submittedForm(pages, languages, form({ ...sent, section: 'nope' }))).toBeUndefined()
     const { sha: _sha, ...withoutSha } = sent
     expect(submittedForm(pages, languages, form(withoutSha))).toBeUndefined()
+  })
+})
+
+describe('submittedEntry', () => {
+  it('ricostruisce quanto scritto in una voce, il corpo e gli errori, anche sull’indirizzo', () => {
+    const data = form({ entry: 'Not Valid', sha: 'abc', 'content.title': '', 'content.pubDate': '2026-01-01' })
+    data.set('body', 'Line\r\nnext')
+    expect(submittedEntry(collections.posts, languages, data)).toEqual({
+      values: { title: '', pubDate: '2026-01-01', draft: false },
+      body: 'Line\nnext',
+      sha: 'abc',
+      entry: 'Not Valid',
+      errors: { entry: expect.stringContaining('minuscole'), 'content.title': 'Campo obbligatorio.' },
+    })
+  })
+
+  it('una voce valida non ha errori, e senza indirizzo e versione li lascia vuoti', () => {
+    expect(submittedEntry(collections.services, null, form({ entry: 'web', 'content.title': 'Web' }))).toMatchObject({
+      sha: undefined,
+      errors: {},
+      body: '',
+    })
+    expect(submittedEntry(collections.services, null, form({ 'content.title': 'Web' })).entry).toBe('')
   })
 })
 
