@@ -1,0 +1,35 @@
+import { definePanelPages } from '@elia97/pannello'
+import { z } from 'astro/zod'
+
+export const pages = definePanelPages({
+  homepage: {
+    title: 'Homepage',
+    sections: {
+      hero: {
+        title: 'Hero',
+        file: 'src/content/homepage/hero.yml',
+        schema: z.strictObject({
+          section: z.literal('hero'),
+          title: z.string().min(1).meta({ label: 'Title' }),
+          buttons: z
+            .array(z.strictObject({ label: z.string().min(1).meta({ label: 'Button text' }), url: z.string().min(1) }))
+            .max(2)
+            .default([]),
+        }),
+      },
+    },
+  },
+  contact: {
+    title: 'Contact',
+    sections: {
+      intro: {
+        title: 'Intro',
+        file: 'src/content/contact/intro.yml',
+        schema: z.strictObject({
+          section: z.literal('intro'),
+          body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
+        }),
+      },
+    },
+  },
+})

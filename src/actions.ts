@@ -1,5 +1,5 @@
 import { type ActionAPIContext, type ActionClient, ActionError, defineAction, isActionError } from 'astro:actions'
-import { route, sections, site } from 'virtual:pannello/sections'
+import { languages, pages, route, site } from 'virtual:pannello/sections'
 
 import {
   accessLink,
@@ -89,7 +89,7 @@ export const panelActions: {
   signIn: FormAction<{ email: string }>
   signOut: FormAction<{ signedOut: true }>
 } = {
-  save: defineFormAction('panel:save', (data, context) => saveSection(sections, storeFor(context), data)),
+  save: defineFormAction('panel:save', (data, context) => saveSection(pages, languages, storeFor(context), data)),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
   requestLink: defineFormAction('panel:request-link', requestLink),
   signIn: defineFormAction('panel:sign-in', signIn),

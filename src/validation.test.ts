@@ -1,0 +1,70 @@
+import { z } from 'astro/zod'
+import { describe, expect, it } from 'vitest'
+
+import { heroSchema } from '../test/fixtures/sections.ts'
+import { fieldName, validateContent } from './validation.ts'
+
+const schema = z.strictObject({
+  name: z.string(),
+  title: z.string().min(1),
+  code: z.string().min(3).max(4),
+  tags: z.array(z.string()).min(1).max(1),
+  kind: z.enum(['a', 'b']),
+  count: z.number(),
+  link: z.string().refine((value) => value.startsWith('/')),
+  size: z.number().min(2),
+})
+
+describe('validateContent', () => {
+  it('dà i valori validati', () => {
+    const values = { section: 'hero', title: 'Title' }
+    expect(validateContent(heroSchema, values)).toEqual({ success: true, data: { ...values, buttons: [] } })
+  })
+
+  it('mette un messaggio italiano sul nome di ogni campo che lo schema rifiuta', () => {
+    const result = validateContent(schema, {
+      title: '',
+      code: 'x',
+      tags: ['a', 'b'],
+      kind: 'c',
+      count: 'one',
+      link: 'x',
+      size: 1,
+      extra: true,
+    })
+    expect(result).toEqual({
+      success: false,
+      errors: {
+        'content.name': 'Campo obbligatorio.',
+        'content.title': 'Campo obbligatorio.',
+        'content.code': 'Almeno 3 caratteri.',
+        'content.tags': 'Al massimo un elemento.',
+        'content.kind': 'Scegli una delle opzioni.',
+        'content.count': expect.stringMatching(/^Input non valido/),
+        'content.link': 'Valore non valido.',
+        'content.size': expect.stringMatching(/^Troppo piccolo/),
+        content: expect.stringMatching(/extra/),
+      },
+    })
+  })
+
+  it('i limiti superiori e inferiori di testi e liste, e il primo errore di un campo', () => {
+    const result = validateContent(schema.pick({ code: true, tags: true }), { code: 'xxxxx', tags: [] })
+    expect(result).toEqual({
+      success: false,
+      errors: { 'content.code': 'Al massimo 4 caratteri.', 'content.tags': 'Almeno un elemento.' },
+    })
+  })
+
+  it('un errore dentro una lista porta l’indice nel nome', () => {
+    const result = validateContent(heroSchema, { section: 'hero', title: 'T', buttons: [{ label: '', url: '/' }] })
+    expect(result).toEqual({ success: false, errors: { 'content.buttons.0.label': 'Campo obbligatorio.' } })
+  })
+})
+
+describe('fieldName', () => {
+  it('compone il nome del campo dal percorso', () => {
+    expect(fieldName(['buttons', 0, 'label'])).toBe('content.buttons.0.label')
+    expect(fieldName([])).toBe('content')
+  })
+})

@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js lists.js page.astro login.astro panel-layout.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js lists.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -70,6 +70,25 @@ SHA="$(sed -n 's/.*name="sha" value="\([0-9a-f]*\)".*/\1/p' <<< "${PAGE}" | head
 [ -n "${SHA}" ] || fail "la pagina non porta lo SHA del file"
 echo "✓ GET /pannello da loopback mostra il modulo"
 
+grep -qE '<h2 class="panel-menu-title"[^>]*>Contact</h2>' <<< "${PAGE}" || fail "il menu non raggruppa le sezioni per pagina"
+grep -q 'href="/pannello?page=contact&amp;section=intro&amp;lang=it"' <<< "${PAGE}" || fail "il menu non porta alla sezione dell'altra pagina"
+grep -q '>inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua inglese"
+EN="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=en")" || fail "GET della sezione in inglese"
+grep -q 'value="English title"' <<< "${EN}" || fail "in inglese il modulo non legge il file della cartella en/"
+echo "✓ il menu raggruppa per pagina, e la lingua inglese legge il suo file"
+
+INVALID="$(curl -sS --max-time 10 "${URL}?_action=panel.save" \
+  --form-string page=homepage --form-string section=hero --form-string lang=en \
+  --form-string "sha=$(git hash-object src/content/homepage/en/hero.yml)" \
+  --form-string content.section=hero --form-string 'content.title=' \
+  --form-string 'content.buttons.0.label=Kept label' --form-string content.buttons.0.url=/kept)"
+grep -q 'Campo obbligatorio.' <<< "${INVALID}" || fail "un titolo vuoto non ha l'errore sul campo"
+grep -q 'aria-invalid="true"' <<< "${INVALID}" || fail "il campo rifiutato non è segnato aria-invalid"
+grep -q 'value="Kept label"' <<< "${INVALID}" || fail "dopo l'errore il modulo non tiene quanto scritto"
+grep -q 'name="lang" value="en"' <<< "${INVALID}" || fail "dopo l'errore il modulo non resta nella sua lingua"
+[ "$(cat src/content/homepage/en/hero.yml)" = "$(printf 'section: hero\ntitle: English title\nbuttons: []')" ] || fail "un modulo rifiutato ha scritto il file"
+echo "✓ un errore dello schema sta sul campo, e il modulo tiene quanto scritto"
+
 REMOTE=(-H 'x-forwarded-for: 203.0.113.7')
 LOGIN="${URL}/accesso"
 STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "${REMOTE[@]}" "${URL}")"
@@ -77,12 +96,12 @@ STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' 
 echo "✓ da fuori, senza sessione, la pagina rimanda all'accesso"
 
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save" \
-  --form-string section=hero --form-string "sha=${SHA}" \
+  --form-string page=homepage --form-string section=hero --form-string lang=it --form-string "sha=${SHA}" \
   --form-string content.section=hero --form-string 'content.title=Saved title' \
   --form-string content.buttons.0.label=Contact --form-string content.buttons.0.url=/contact)"
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il salvataggio non rimanda all'esito: ${LOCATION}"; }
 EXPECTED="$(printf 'section: hero\ntitle: Saved title # resta dopo il salvataggio\nbuttons:\n  - label: Contact\n    url: /contact')"
-[ "$(cat src/content/hero.yml)" = "${EXPECTED}" ] || { cat src/content/hero.yml; fail "il file salvato non è quello atteso"; }
+[ "$(cat src/content/homepage/hero.yml)" = "${EXPECTED}" ] || { cat src/content/homepage/hero.yml; fail "il file salvato non è quello atteso"; }
 echo "✓ Salva riscrive solo la riga del titolo, con il commento"
 
 grep -q 'name="email"' <<< "$(curl -fsS --max-time 10 "${REMOTE[@]}" "${LOGIN}")" || fail "la pagina d'accesso non chiede l'email"
@@ -117,11 +136,12 @@ grep -q 'name="content.title"' <<< "${PAGE}" || fail "con la sessione la pagina 
 grep -q '_action=panel.signOut' <<< "${PAGE}" || fail "con la sessione la pagina non ha Esci"
 echo "✓ con la sessione la pagina mostra il modulo, anche da fuori"
 
-BEFORE="$(cat src/content/hero.yml)"
+BEFORE="$(cat src/content/homepage/hero.yml)"
 curl -sS --max-time 10 -o /dev/null "${REMOTE[@]}" "${URL}?_action=panel.save" \
-  --form-string section=hero --form-string "sha=$(git hash-object src/content/hero.yml)" \
+  --form-string page=homepage --form-string section=hero --form-string lang=it \
+  --form-string "sha=$(git hash-object src/content/homepage/hero.yml)" \
   --form-string content.section=hero --form-string 'content.title=Intruder'
-[ "$(cat src/content/hero.yml)" = "${BEFORE}" ] || fail "da fuori, senza sessione, Salva ha scritto il file"
+[ "$(cat src/content/homepage/hero.yml)" = "${BEFORE}" ] || fail "da fuori, senza sessione, Salva ha scritto il file"
 echo "✓ da fuori, senza sessione, Salva non scrive"
 
 OUT="$(curl -sS --max-time 10 -o /dev/null -D - "${REMOTE[@]}" -H "cookie: ${SESSION}" "${URL}?_action=panel.signOut" --form-string x=1)"

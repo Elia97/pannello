@@ -4,5 +4,6 @@ import { defineConfig } from 'astro/config'
 
 export default defineConfig({
   adapter: node({ mode: 'standalone' }),
-  integrations: [panel({ sections: './src/panel-sections.ts' })],
+  i18n: { defaultLocale: 'it', locales: ['it', 'en'] },
+  integrations: [panel({ pages: './src/panel-pages.ts' })],
 })

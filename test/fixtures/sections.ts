@@ -1,6 +1,6 @@
 import { z } from 'astro/zod'
 
-import { definePanelSections } from '../../src/sections.ts'
+import { definePanelPages } from '../../src/sections.ts'
 
 function isAllowedCtaUrl(value: string): boolean {
   return /^(\/|#|https?:|mailto:|tel:)/.test(value)
@@ -25,9 +25,27 @@ export const heroSchema = z.strictObject({
   tags: z.array(z.string()).optional(),
 })
 
-export const sections = definePanelSections({
-  hero: { title: 'Homepage · Hero', file: 'test/fixtures/hero.yml', schema: heroSchema },
+export const introSchema = z.strictObject({
+  section: z.literal('intro'),
+  body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
 })
+
+export const pages = definePanelPages({
+  homepage: {
+    title: 'Homepage',
+    sections: {
+      hero: { title: 'Hero', file: 'test/fixtures/hero.yml', schema: heroSchema },
+    },
+  },
+  contact: {
+    title: 'Contact',
+    sections: {
+      intro: { title: 'Intro', file: 'test/fixtures/contact/intro.yml', schema: introSchema },
+    },
+  },
+})
+
+export const languages = { default: 'it', all: ['it', 'en'] }
 
 export const route = '/pannello'
 export const site = null

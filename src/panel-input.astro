@@ -9,11 +9,16 @@ interface Props {
   name: string
   value: string
   required: boolean
+  error?: string | undefined
+  focus?: boolean
 }
 
-const { field, name, value: text, required: htmlRequired } = Astro.props
+const { field, name, value: text, required: htmlRequired, error, focus = false } = Astro.props
 const id = name.replaceAll('.', '-')
 const hintId = field.hint ? `${id}-hint` : undefined
+const errorId = error ? `${id}-error` : undefined
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
+const invalid = error ? 'true' : undefined
 const optional = field.required ? '' : messages.optional
 ---
 
@@ -28,29 +33,50 @@ const optional = field.required ? '' : messages.optional
       required={htmlRequired}
       minlength={field.minLength}
       maxlength={field.maxLength}
-      aria-describedby={hintId}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+      autofocus={focus}
     />
     {field.kind === 'image' && <p class="panel-hint">{messages.imagePath}</p>}
     {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
+    {error && <p id={errorId} class="panel-error">{error}</p>}
   </div>
 )}
 
 {field.kind === 'textarea' && (
   <div class="panel-field">
     <label for={id}>{field.label}{optional}</label>
-    <textarea id={id} name={name} rows="4" required={htmlRequired} aria-describedby={hintId}>{text}</textarea>
+    <textarea
+      id={id}
+      name={name}
+      rows="4"
+      required={htmlRequired}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+      autofocus={focus}>{text}</textarea>
     {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
+    {error && <p id={errorId} class="panel-error">{error}</p>}
   </div>
 )}
 
 {field.kind === 'choice' && (
-  <fieldset class="panel-group">
+  <fieldset class="panel-group" aria-describedby={errorId}>
     <legend>{field.label}{optional}</legend>
+    {error && <p id={errorId} class="panel-error">{error}</p>}
     {!field.required && (
-      <label><input type="radio" name={name} value="" checked={text === ''} /> {messages.none}</label>
+      <label><input type="radio" name={name} value="" checked={text === ''} autofocus={focus} /> {messages.none}</label>
     )}
-    {field.options.map((option) => (
-      <label><input type="radio" name={name} value={option} checked={text === option} /> {option}</label>
+    {field.options.map((option, index) => (
+      <label>
+        <input
+          type="radio"
+          name={name}
+          value={option}
+          checked={text === option}
+          autofocus={focus && field.required && index === 0}
+        />
+        {option}
+      </label>
     ))}
   </fieldset>
 )}

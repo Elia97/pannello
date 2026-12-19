@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import { sections } from '../test/fixtures/sections.ts'
+import { languages, pages } from '../test/fixtures/sections.ts'
 import { type ContentStore, gitBlobSha, StaleShaError } from './content-store.ts'
 import { PanelError, publishContent, saveSection } from './save.ts'
 
 const SOURCE = 'section: hero\ntitle: Old title\n'
+const NEW = 'section: hero\ntitle: New title\n'
 
-function memoryStore(text = SOURCE, write?: ContentStore['write']): ContentStore & { written: string[] } {
-  const written: string[] = []
+function memoryStore(text = SOURCE, write?: ContentStore['write']): ContentStore & { written: string[][] } {
+  const written: string[][] = []
   return {
     mode: 'local',
     written,
     read: async () => ({ text, sha: gitBlobSha(text) }),
     write:
       write ??
-      (async (_path, next) => {
-        written.push(next)
+      (async (path, next, _sha, message) => {
+        written.push([path, next, message])
         return { text: next, sha: gitBlobSha(next) }
       }),
   }
@@ -27,7 +28,8 @@ function form(fields: Record<string, string>): FormData {
   return data
 }
 
-const valid = { section: 'hero', sha: gitBlobSha(SOURCE), 'content.title': 'New title' }
+const valid = { page: 'homepage', section: 'hero', lang: 'it', sha: gitBlobSha(SOURCE), 'content.title': 'New title' }
+const hero = { page: 'homepage', section: 'hero' }
 
 async function rejection(run: Promise<unknown>): Promise<PanelError> {
   const error = await run.catch((caught: unknown) => caught)
@@ -37,35 +39,53 @@ async function rejection(run: Promise<unknown>): Promise<PanelError> {
 
 describe('saveSection', () => {
   it('senza un archivio attivo risponde FORBIDDEN', async () => {
-    expect((await rejection(saveSection(sections, undefined, form(valid)))).code).toBe('FORBIDDEN')
+    expect((await rejection(saveSection(pages, languages, undefined, form(valid)))).code).toBe('FORBIDDEN')
   })
 
-  it('una sezione sconosciuta o senza versione è BAD_REQUEST', async () => {
+  it('una pagina, una sezione o una lingua sconosciute, o la versione mancante, sono BAD_REQUEST', async () => {
     const store = memoryStore()
-    expect((await rejection(saveSection(sections, store, form({ ...valid, section: 'nope' })))).code).toBe(
-      'BAD_REQUEST',
-    )
+    for (const wrong of [{ section: 'nope' }, { page: 'contact' }, { lang: 'fr' }]) {
+      expect((await rejection(saveSection(pages, languages, store, form({ ...valid, ...wrong })))).code).toBe(
+        'BAD_REQUEST',
+      )
+    }
     const { sha: _sha, ...withoutSha } = valid
-    expect((await rejection(saveSection(sections, store, form(withoutSha)))).code).toBe('BAD_REQUEST')
+    expect((await rejection(saveSection(pages, languages, store, form(withoutSha)))).code).toBe('BAD_REQUEST')
   })
 
-  it('un valore che lo schema rifiuta è BAD_REQUEST con il messaggio dello schema', async () => {
-    const error = await rejection(saveSection(sections, memoryStore(), form({ ...valid, 'content.title': '' })))
+  it('un valore che lo schema rifiuta è BAD_REQUEST, con il messaggio che rimanda ai campi', async () => {
+    const error = await rejection(saveSection(pages, languages, memoryStore(), form({ ...valid, 'content.title': '' })))
     expect(error.code).toBe('BAD_REQUEST')
-    expect(error.message).toContain('title')
+    expect(error.message).toBe('Il contenuto non è valido: correggi i campi segnati.')
   })
 
   it('scrive il file riscritto con il messaggio del commit', async () => {
     const store = memoryStore()
-    const result = await saveSection(sections, store, form(valid))
-    expect(store.written).toEqual(['section: hero\ntitle: New title\n'])
-    expect(result).toEqual({ section: 'hero', sha: gitBlobSha('section: hero\ntitle: New title\n'), changed: true })
+    const result = await saveSection(pages, languages, store, form(valid))
+    expect(store.written).toEqual([
+      ['test/fixtures/hero.yml', NEW, 'fix(content): test/fixtures/hero.yml aggiornato dal pannello'],
+    ])
+    expect(result).toEqual({ ...hero, lang: 'it', sha: gitBlobSha(NEW), changed: true })
+  })
+
+  it('in un’altra lingua scrive il file nella cartella della lingua', async () => {
+    const store = memoryStore()
+    const result = await saveSection(pages, languages, store, form({ ...valid, lang: 'en' }))
+    expect(store.written[0]?.[0]).toBe('test/fixtures/en/hero.yml')
+    expect(result.lang).toBe('en')
+  })
+
+  it('in un sito senza lingue ignora la lingua', async () => {
+    const store = memoryStore()
+    const { lang: _lang, ...withoutLang } = valid
+    expect((await saveSection(pages, null, store, form(withoutLang))).lang).toBeUndefined()
+    expect(store.written[0]?.[0]).toBe('test/fixtures/hero.yml')
   })
 
   it('non scrive niente se il contenuto è identico e la versione è quella letta', async () => {
     const store = memoryStore()
-    const result = await saveSection(sections, store, form({ ...valid, 'content.title': 'Old title' }))
-    expect(result).toEqual({ section: 'hero', sha: gitBlobSha(SOURCE), changed: false })
+    const result = await saveSection(pages, languages, store, form({ ...valid, 'content.title': 'Old title' }))
+    expect(result).toEqual({ ...hero, lang: 'it', sha: gitBlobSha(SOURCE), changed: false })
     expect(store.written).toEqual([])
   })
 
@@ -73,11 +93,11 @@ describe('saveSection', () => {
     const stale = memoryStore(SOURCE, async (path) => {
       throw new StaleShaError(path)
     })
-    expect((await rejection(saveSection(sections, stale, form(valid)))).code).toBe('CONFLICT')
+    expect((await rejection(saveSection(pages, languages, stale, form(valid)))).code).toBe('CONFLICT')
     const broken = memoryStore(SOURCE, async () => {
       throw new Error('disk full')
     })
-    await expect(saveSection(sections, broken, form(valid))).rejects.toThrow('disk full')
+    await expect(saveSection(pages, languages, broken, form(valid))).rejects.toThrow('disk full')
   })
 })
 
