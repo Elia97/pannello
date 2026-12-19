@@ -4,9 +4,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { BRANCH, ENV, FILE, fakeGitHub, PEM, publicKey, store, TOKEN } from '../test/fake-github.ts'
+import {
+  BRANCH,
+  CLOSED,
+  CLOSED_PULLS,
+  ENV,
+  FILE,
+  fakeGitHub,
+  PEM,
+  publicKey,
+  store,
+  TOKEN,
+} from '../test/fake-github.ts'
 import { StaleShaError } from './content-store.ts'
-import { readGitHubConfig } from './github.ts'
+import { readGitHubConfig } from './github-client.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -35,6 +46,7 @@ describe('token dell’installazione', () => {
     const calls = fakeGitHub({
       'POST /app/installations/456/access_tokens': TOKEN,
       'GET /repos/owner/site/git/ref/heads/content/pannello': BRANCH('c1'),
+      [CLOSED_PULLS]: CLOSED(),
       'GET /repos/owner/site/contents/a.yml?ref=content%2Fpannello': FILE,
     })
     const github = store()
@@ -85,6 +97,7 @@ describe('read e write', () => {
     fakeGitHub({
       'POST /app/installations/456/access_tokens': TOKEN,
       'GET /repos/owner/site/git/ref/heads/content/pannello': BRANCH('c1'),
+      [CLOSED_PULLS]: CLOSED(),
       'PUT /repos/owner/site/contents/a.yml': () => ({ status, body: { message: 'conflict' } }),
     })
     const github = store()
@@ -92,7 +105,47 @@ describe('read e write', () => {
     status = 422
     await expect(github.write('a.yml', 'x', 'old', 'm')).rejects.toThrow('GitHub 422')
   })
+})
 
+describe('il ramo dei contenuti dopo l’unione', () => {
+  it('un ramo già unito con la sua PR conta come assente: si legge da main e si riparte da main', async () => {
+    const merged = CLOSED([{ merged_at: '2026-12-19T10:00:00Z', head: { sha: 'c1' } }])
+    const calls = fakeGitHub({
+      'POST /app/installations/456/access_tokens': TOKEN,
+      'GET /repos/owner/site/git/ref/heads/content/pannello': BRANCH('c1'),
+      'GET /repos/owner/site/git/ref/heads/main': BRANCH('m2'),
+      [CLOSED_PULLS]: merged,
+      'GET /repos/owner/site/contents/a.yml?ref=main': FILE,
+      'PATCH /repos/owner/site/git/refs/heads/content/pannello': () => ({ status: 200, body: {} }),
+      'PUT /repos/owner/site/contents/a.yml': () => ({ status: 200, body: { content: { sha: 'blob2' } } }),
+    })
+    const github = store()
+    expect((await github.read('a.yml')).sha).toBe('blob1')
+    await github.write('a.yml', 'title: New\n', 'blob1', 'm')
+    const reset = calls.findIndex((call) => call.method === 'PATCH')
+    expect(calls[reset]?.body).toEqual({ sha: 'm2', force: true })
+    expect(calls.findIndex((call) => call.method === 'PUT')).toBeGreaterThan(reset)
+    expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/git/refs'))).toBe(false)
+  })
+
+  it('un ramo con commit dopo l’unione, o con la PR chiusa senza unirla, resta com’è', async () => {
+    for (const pull of [
+      { merged_at: '2026-12-19T10:00:00Z', head: { sha: 'c0' } },
+      { merged_at: null, head: { sha: 'c1' } },
+    ]) {
+      const calls = fakeGitHub({
+        'POST /app/installations/456/access_tokens': TOKEN,
+        'GET /repos/owner/site/git/ref/heads/content/pannello': BRANCH('c1'),
+        [CLOSED_PULLS]: CLOSED([pull]),
+        'PUT /repos/owner/site/contents/a.yml': () => ({ status: 200, body: { content: { sha: 'blob2' } } }),
+      })
+      await store().write('a.yml', 'x', 'blob1', 'm')
+      expect(calls.some((call) => call.method === 'PATCH' || call.path.endsWith('/git/refs'))).toBe(false)
+    }
+  })
+})
+
+describe('gli errori sul ramo', () => {
   it('si ferma se manca anche il ramo principale, o se GitHub non risponde sul ramo', async () => {
     fakeGitHub({ 'POST /app/installations/456/access_tokens': TOKEN })
     await expect(store().write('a.yml', 'x', 'old', 'm')).rejects.toThrow('base branch main not found')

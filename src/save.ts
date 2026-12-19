@@ -1,5 +1,7 @@
 import {
+  ContentConflictError,
   type ContentStore,
+  NothingToPublishError,
   type Preview,
   type PublishResult,
   StaleShaError,
@@ -72,6 +74,8 @@ export async function publishContent(store: ContentStore | undefined): Promise<P
     return await active.publish()
   } catch (error) {
     if (error instanceof UnprotectedBaseError) throw new PanelError('FORBIDDEN', messages.unprotected)
+    if (error instanceof NothingToPublishError) throw new PanelError('BAD_REQUEST', messages.nothingToPublish)
+    if (error instanceof ContentConflictError) throw new PanelError('CONFLICT', messages.publishConflict)
     throw error
   }
 }

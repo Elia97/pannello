@@ -1,7 +1,8 @@
 import process from 'node:process'
 
 import { type ContentStore, localStore } from './content-store.ts'
-import { createGitHubStore, readGitHubConfig } from './github.ts'
+import { createGitHubStore } from './github.ts'
+import { readGitHubConfig } from './github-client.ts'
 import { isDirectLocalRequest } from './loopback.ts'
 
 interface StoreOptions {
