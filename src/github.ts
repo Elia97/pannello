@@ -1,7 +1,8 @@
 import { createSign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-import { type ContentStore, StaleShaError } from './content-store.ts'
+import { type ContentStore, type Preview, StaleShaError, UnprotectedBaseError } from './content-store.ts'
+import { type BranchRule, type DeploymentStatus, previewFrom, requiresCi } from './github-state.ts'
 import { messages } from './messages.ts'
 
 const API = 'https://api.github.com'
@@ -158,6 +159,9 @@ class GitHubContentStore implements ContentStore {
   }
 
   async publish() {
+    const { repo, base } = this.config
+    const rules = await this.call<BranchRule[]>('GET', `/repos/${repo}/rules/branches/${base}`)
+    if (!requiresCi(rules)) throw new UnprotectedBaseError(base)
     const pr = await this.openPullRequest()
     const result = await this.call<{ errors?: { message: string }[] }>('POST', '/graphql', {
       query: AUTO_MERGE,
@@ -165,6 +169,19 @@ class GitHubContentStore implements ContentStore {
     })
     if (result.errors?.length) throw new Error(`panel: auto-merge refused: ${result.errors[0]?.message}`)
     return { url: pr.html_url, number: pr.number }
+  }
+
+  async preview(): Promise<Preview | undefined> {
+    const head = await this.branchSha(this.config.branch)
+    if (!head) return undefined
+    const { repo } = this.config
+    const [deployment] = await this.call<{ id: number }[]>('GET', `/repos/${repo}/deployments?sha=${head}&per_page=1`)
+    if (!deployment) return { state: 'pending' }
+    const [status] = await this.call<DeploymentStatus[]>(
+      'GET',
+      `/repos/${repo}/deployments/${deployment.id}/statuses?per_page=1`,
+    )
+    return previewFrom(status)
   }
 }
 

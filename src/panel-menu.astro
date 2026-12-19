@@ -1,0 +1,32 @@
+---
+import { messages } from './messages.js'
+import { type PanelPages, type PanelTarget, targetQuery } from './sections.js'
+
+interface Props {
+  pages: PanelPages
+  route: string
+  target: PanelTarget
+}
+
+const { pages, route, target } = Astro.props
+---
+
+<nav aria-label={messages.sections}>
+  {Object.entries(pages).map(([pageId, group]) => (
+    <section class="panel-menu-group">
+      <h2 class="panel-menu-title">{group.title}</h2>
+      <ul>
+        {Object.entries(group.sections).map(([sectionId, entry]) => (
+          <li>
+            <a
+              href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang: target.lang })}`}
+              aria-current={pageId === target.page && sectionId === target.section ? 'page' : undefined}
+            >
+              {entry.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</nav>

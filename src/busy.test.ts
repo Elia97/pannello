@@ -1,0 +1,71 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it } from 'vitest'
+
+const { onPageShow } = await import('./busy.ts')
+
+function render() {
+  document.body.innerHTML = `
+    <p data-panel-status class="panel-status"></p>
+    <form data-panel-busy="save">
+      <input type="file" data-image-file />
+      <button type="submit">Salva le modifiche</button>
+    </form>
+    <form data-panel-busy="publish"><button type="submit">Pubblica</button></form>
+    <form class="other"><button type="submit">Esci</button></form>`
+}
+
+const form = (selector: string) => document.querySelector(selector) as HTMLFormElement
+const button = (selector: string) => form(selector).querySelector('button') as HTMLButtonElement
+const status = () => document.querySelector('[data-panel-status]') as HTMLElement
+
+function submit(selector: string): SubmitEvent {
+  const event = new Event('submit', { bubbles: true, cancelable: true }) as SubmitEvent
+  form(selector).dispatchEvent(event)
+  return event
+}
+
+beforeEach(() => render())
+
+describe('l’attesa su Salva e Pubblica', () => {
+  it('Salva mette in attesa il suo pulsante, ferma anche Pubblica e lo annuncia', () => {
+    const event = submit('[data-panel-busy="save"]')
+    expect(event.defaultPrevented).toBe(false)
+    expect(form('[data-panel-busy="save"]').getAttribute('aria-busy')).toBe('true')
+    expect(button('[data-panel-busy="save"]')).toMatchObject({ disabled: true, textContent: 'Salvataggio in corso…' })
+    expect(button('[data-panel-busy="publish"]')).toMatchObject({ disabled: true, textContent: 'Pubblica' })
+    expect(status().textContent).toBe('Salvataggio in corso…')
+  })
+
+  it('un secondo invio mentre il primo è in corso non parte', () => {
+    submit('[data-panel-busy="publish"]')
+    expect(button('[data-panel-busy="publish"]').textContent).toBe('Pubblicazione in corso…')
+    expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
+    expect(button('[data-panel-busy="save"]').textContent).toBe('Salva le modifiche')
+  })
+
+  it('Salva aspetta la fine del caricamento di una foto', () => {
+    ;(form('[data-panel-busy="save"]').querySelector('[data-image-file]') as HTMLInputElement).disabled = true
+    expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
+    expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
+    expect(status().textContent).toBe('Aspetta che la foto finisca di caricarsi, poi salva.')
+    expect(status().classList.contains('panel-status--error')).toBe(true)
+  })
+
+  it('gli altri moduli non cambiano', () => {
+    expect(submit('.other').defaultPrevented).toBe(false)
+    expect(button('.other').disabled).toBe(false)
+    const outside = new Event('submit', { bubbles: true, cancelable: true }) as SubmitEvent
+    document.body.dispatchEvent(outside)
+    expect(outside.defaultPrevented).toBe(false)
+  })
+
+  it('tornando indietro dalla cache del browser i pulsanti si riattivano', () => {
+    submit('[data-panel-busy="save"]')
+    onPageShow({ persisted: false } as PageTransitionEvent)
+    expect(button('[data-panel-busy="save"]').disabled).toBe(true)
+    onPageShow({ persisted: true } as PageTransitionEvent)
+    expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
+    expect(button('[data-panel-busy="save"]')).toMatchObject({ disabled: false, textContent: 'Salva le modifiche' })
+    expect(button('[data-panel-busy="publish"]')).toMatchObject({ disabled: false, textContent: 'Pubblica' })
+  })
+})

@@ -11,14 +11,22 @@ export interface PublishResult {
   number: number
 }
 
+export interface Preview {
+  state: 'pending' | 'ready' | 'failed'
+  url?: string
+}
+
 export interface ContentStore {
   mode: 'local' | 'github'
   read(path: string): Promise<StoredFile>
   write(path: string, text: string, baseSha: string, message: string): Promise<StoredFile>
   publish?(): Promise<PublishResult>
+  preview?(): Promise<Preview | undefined>
 }
 
 export class StaleShaError extends Error {}
+
+export class UnprotectedBaseError extends Error {}
 
 export function gitBlobSha(text: string): string {
   const bytes = Buffer.from(text, 'utf8')

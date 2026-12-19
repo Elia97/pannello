@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js lists.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -68,6 +68,8 @@ grep -q 'name="content.title"' <<< "${PAGE}" || fail "la pagina non ha il campo 
 grep -q 'noindex' <<< "${PAGE}" || fail "la pagina non porta noindex"
 SHA="$(sed -n 's/.*name="sha" value="\([0-9a-f]*\)".*/\1/p' <<< "${PAGE}" | head -n 1)"
 [ -n "${SHA}" ] || fail "la pagina non porta lo SHA del file"
+grep -q 'data-panel-busy="save"' <<< "${PAGE}" || fail "Salva non ha lo stato di attesa"
+grep -q 'data-panel-preview' <<< "${PAGE}" && fail "in locale la pagina offre l'anteprima di Vercel"
 echo "✓ GET /pannello da loopback mostra il modulo"
 
 grep -qE '<h2 class="panel-menu-title"[^>]*>Contact</h2>' <<< "${PAGE}" || fail "il menu non raggruppa le sezioni per pagina"
@@ -114,6 +116,24 @@ grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev log
 EXPECTED="$(printf 'section: hero\ntitle: Saved title # resta dopo il salvataggio\nbuttons:\n  - label: Contact\n    url: /contact')"
 [ "$(cat src/content/homepage/hero.yml)" = "${EXPECTED}" ] || { cat src/content/homepage/hero.yml; fail "il file salvato non è quello atteso"; }
 echo "✓ Salva riscrive solo la riga del titolo, con il commento"
+
+STALE="$(curl -sS --max-time 10 "${URL}?_action=panel.save" \
+  --form-string page=homepage --form-string section=hero --form-string lang=it --form-string "sha=${SHA}" \
+  --form-string content.section=hero --form-string 'content.title=Mine after all' \
+  --form-string content.buttons.0.label=Contact --form-string content.buttons.0.url=/contact)"
+CURRENT="$(git hash-object src/content/homepage/hero.yml)"
+grep -q 'Il contenuto è cambiato' <<< "${STALE}" || fail "un salvataggio su una versione superata non lo dice"
+grep -q 'value="Mine after all"' <<< "${STALE}" || fail "dopo il conflitto il modulo non tiene quanto scritto"
+grep -q "name=\"sha\" value=\"${CURRENT}\"" <<< "${STALE}" || fail "dopo il conflitto il modulo non prende la versione attuale"
+grep -q 'Ricarica la versione attuale' <<< "${STALE}" || fail "dopo il conflitto la pagina non offre di ricaricare"
+grep -q 'title: Saved title' src/content/homepage/hero.yml || fail "il salvataggio superato ha scritto il file"
+LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save" \
+  --form-string page=homepage --form-string section=hero --form-string lang=it --form-string "sha=${CURRENT}" \
+  --form-string content.section=hero --form-string 'content.title=Mine after all' \
+  --form-string content.buttons.0.label=Contact --form-string content.buttons.0.url=/contact)"
+grep -q 'outcome=saved' <<< "${LOCATION}" || fail "dopo il conflitto il secondo Salva non scrive: ${LOCATION}"
+grep -q 'title: Mine after all # resta dopo il salvataggio' src/content/homepage/hero.yml || fail "il secondo Salva non ha sostituito la versione attuale"
+echo "✓ su una versione superata il modulo tiene quanto scritto, e il secondo Salva sostituisce"
 
 grep -q 'name="email"' <<< "$(curl -fsS --max-time 10 "${REMOTE[@]}" "${LOGIN}")" || fail "la pagina d'accesso non chiede l'email"
 request_link() {
