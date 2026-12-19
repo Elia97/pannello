@@ -21,7 +21,8 @@
       "types": "./dist/actions.d.ts",
       "default": "./dist/actions.js"
     },
-    "./page.astro": "./dist/page.astro"
+    "./page.astro": "./dist/page.astro",
+    "./login.astro": "./dist/login.astro"
   },
   "files": [
     "dist",

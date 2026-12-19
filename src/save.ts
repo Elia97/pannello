@@ -6,7 +6,7 @@ import { messages } from './messages.ts'
 import { findSection, type PanelSections } from './sections.ts'
 import { rewriteYaml } from './yaml-document.ts'
 
-export type PanelErrorCode = 'BAD_REQUEST' | 'FORBIDDEN' | 'CONFLICT'
+export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'CONFLICT'
 
 export class PanelError extends Error {
   readonly code: PanelErrorCode

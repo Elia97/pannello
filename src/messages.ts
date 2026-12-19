@@ -28,4 +28,18 @@ export const messages = {
   commit: (id: string) => `fix(content): ${id} aggiornata dal pannello`,
   pullTitle: 'fix(content): contenuti aggiornati dal pannello',
   pullBody: 'Modifiche ai contenuti salvate dal pannello.',
+  signInTitle: 'Accesso al pannello',
+  signInIntro: 'Scrivi la tua email: ti mandiamo un link per entrare, valido 15 minuti.',
+  email: 'Email',
+  sendLink: 'Mandami il link',
+  linkSent: 'Se questo indirizzo può entrare nel pannello, il link è in arrivo: controlla la posta.',
+  linkExpired: 'Il link è scaduto o non è valido: chiedine uno nuovo.',
+  signInAs: (email: string) => `Entri nel pannello come ${email}.`,
+  enter: 'Entra',
+  signOut: 'Esci',
+  signedOut: 'Sei uscito dal pannello.',
+  mailSender: 'Pannello dei contenuti',
+  mailSubject: 'Il link per entrare nel pannello',
+  mailBody: (href: string) =>
+    `<p>Per entrare nel pannello dei contenuti apri questo link, valido 15 minuti:</p><p><a href="${href}">Entra nel pannello</a></p><p>Se non l'hai chiesto tu, ignora questa email.</p>`,
 } as const

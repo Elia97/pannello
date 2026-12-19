@@ -6,12 +6,16 @@ import { isDirectLocalRequest } from './loopback.ts'
 
 interface StoreOptions {
   dev: boolean
+  signedIn: boolean
   env?: Record<string, string | undefined>
 }
 
-export function resolveStore(headers: Headers, { dev, env = process.env }: StoreOptions): ContentStore | undefined {
+export function resolveStore(
+  headers: Headers,
+  { dev, signedIn, env = process.env }: StoreOptions,
+): ContentStore | undefined {
+  if (!(signedIn || (dev && isDirectLocalRequest(headers)))) return undefined
   const github = readGitHubConfig(env)
   if (github) return createGitHubStore(github)
-  if (dev && isDirectLocalRequest(headers)) return localStore
-  return undefined
+  return dev ? localStore : undefined
 }

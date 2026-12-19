@@ -1,7 +1,18 @@
 import { type ActionAPIContext, type ActionClient, ActionError, defineAction, isActionError } from 'astro:actions'
-import { sections } from 'virtual:pannello/sections'
+import { route, sections, site } from 'virtual:pannello/sections'
 
+import {
+  accessLink,
+  createLinkToken,
+  endSession,
+  normalizeEmail,
+  readAccessConfig,
+  readSession,
+  startSession,
+  verifyLinkToken,
+} from './access.ts'
 import type { PublishResult } from './content-store.ts'
+import { sendAccessLink } from './mail.ts'
 import { messages } from './messages.ts'
 import { PanelError, publishContent, type SaveResult, saveSection } from './save.ts'
 import { resolveStore } from './store.ts'
@@ -30,10 +41,57 @@ export function defineFormAction<T>(scope: string, handler: FormHandler<T>): For
 }
 
 function storeFor(context: ActionAPIContext) {
-  return resolveStore(context.request.headers, { dev: import.meta.env.DEV })
+  const signedIn = readSession(readAccessConfig(), context.cookies) !== undefined
+  return resolveStore(context.request.headers, { dev: import.meta.env.DEV, signedIn })
 }
 
-export const panelActions: { save: FormAction<SaveResult>; publish: FormAction<PublishResult> } = {
+function requireAccessConfig() {
+  const config = readAccessConfig()
+  if (!config) throw new PanelError('FORBIDDEN', messages.inactive)
+  return config
+}
+
+export const REQUEST_LINK_MIN_MS = 2_000
+
+function linkBase(context: ActionAPIContext): string {
+  return import.meta.env.DEV ? context.url.origin : (site ?? context.url.origin)
+}
+
+async function requestLink(data: FormData, context: ActionAPIContext): Promise<{ sent: true }> {
+  const config = requireAccessConfig()
+  const floor = new Promise((resolve) => setTimeout(resolve, REQUEST_LINK_MIN_MS))
+  const email = normalizeEmail(data.get('email'))
+  if (config.allowed.has(email)) {
+    const link = accessLink(linkBase(context), route, createLinkToken(config, email))
+    await sendAccessLink(config, email, link, { dev: import.meta.env.DEV })
+  }
+  await floor
+  return { sent: true }
+}
+
+async function signIn(data: FormData, context: ActionAPIContext): Promise<{ email: string }> {
+  const config = requireAccessConfig()
+  const email = verifyLinkToken(config, data.get('link'))
+  if (!email) throw new PanelError('UNAUTHORIZED', messages.linkExpired)
+  startSession(config, context.cookies, email, route)
+  return { email }
+}
+
+async function signOut(_data: FormData, context: ActionAPIContext): Promise<{ signedOut: true }> {
+  endSession(context.cookies, route)
+  return { signedOut: true }
+}
+
+export const panelActions: {
+  save: FormAction<SaveResult>
+  publish: FormAction<PublishResult>
+  requestLink: FormAction<{ sent: true }>
+  signIn: FormAction<{ email: string }>
+  signOut: FormAction<{ signedOut: true }>
+} = {
   save: defineFormAction('panel:save', (data, context) => saveSection(sections, storeFor(context), data)),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
+  requestLink: defineFormAction('panel:request-link', requestLink),
+  signIn: defineFormAction('panel:sign-in', signIn),
+  signOut: defineFormAction('panel:sign-out', signOut),
 }

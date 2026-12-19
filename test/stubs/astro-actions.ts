@@ -1,4 +1,6 @@
-export type ActionAPIContext = { request: Request }
+import type { CookieJar } from '../../src/access.ts'
+
+export type ActionAPIContext = { request: Request; url: URL; cookies: CookieJar }
 
 export class ActionError extends Error {
   readonly code: string

@@ -1,0 +1,48 @@
+---
+import { actions } from 'astro:actions'
+import { route } from 'virtual:pannello/sections'
+
+import { loginPath, readAccessConfig, readSession, verifyLinkToken } from './access.js'
+import { messages } from './messages.js'
+import PanelLayout from './panel-layout.astro'
+
+const access = readAccessConfig()
+if (!access) return new Response(messages.inactive, { status: 403 })
+Astro.response.headers.set('cache-control', 'no-store')
+
+const requested = Astro.getActionResult(actions.panel.requestLink)
+const entered = Astro.getActionResult(actions.panel.signIn)
+if (requested?.data) return Astro.redirect(`${loginPath(route)}?outcome=link-sent`, 303)
+if (entered?.data || readSession(access, Astro.cookies)) return Astro.redirect(route, 303)
+
+const OUTCOMES: Record<string, string> = { 'link-sent': messages.linkSent, 'signed-out': messages.signedOut }
+const link = Astro.url.searchParams.get('link')
+const email = link === null ? undefined : verifyLinkToken(access, link)
+const failure = requested?.error ?? entered?.error
+const expired = link !== null && email === undefined
+const status =
+  failure?.message ?? (expired ? messages.linkExpired : (OUTCOMES[Astro.url.searchParams.get('outcome') ?? ''] ?? ''))
+---
+
+<PanelLayout title={messages.signInTitle}>
+  <main>
+    <h1>{messages.signInTitle}</h1>
+    <p role="status" class:list={['panel-status', { 'panel-status--error': failure || expired }]}>{status}</p>
+    {email ? (
+      <form method="POST" action={actions.panel.signIn} class="panel-form">
+        <p>{messages.signInAs(email)}</p>
+        <input type="hidden" name="link" value={link} />
+        <button type="submit" class="panel-button panel-button--primary">{messages.enter}</button>
+      </form>
+    ) : (
+      <form method="POST" action={actions.panel.requestLink} class="panel-form">
+        <p class="panel-note">{messages.signInIntro}</p>
+        <div class="panel-field">
+          <label for="panel-email">{messages.email}</label>
+          <input id="panel-email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <button type="submit" class="panel-button panel-button--primary">{messages.sendLink}</button>
+      </form>
+    )}
+  </main>
+</PanelLayout>
