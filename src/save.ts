@@ -1,4 +1,10 @@
-import { type ContentStore, type PublishResult, StaleShaError } from './content-store.ts'
+import {
+  type ContentStore,
+  type Preview,
+  type PublishResult,
+  StaleShaError,
+  UnprotectedBaseError,
+} from './content-store.ts'
 import { describeObject, formDataToValues } from './fields.ts'
 import { messages } from './messages.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
@@ -62,5 +68,15 @@ export async function saveSection(
 export async function publishContent(store: ContentStore | undefined): Promise<PublishResult> {
   const active = requireStore(store)
   if (!active.publish) throw new PanelError('BAD_REQUEST', messages.localPublish)
-  return active.publish()
+  try {
+    return await active.publish()
+  } catch (error) {
+    if (error instanceof UnprotectedBaseError) throw new PanelError('FORBIDDEN', messages.unprotected)
+    throw error
+  }
+}
+
+export async function previewContent(store: ContentStore | undefined): Promise<Preview | null> {
+  const active = requireStore(store)
+  return (await active.preview?.()) ?? null
 }

@@ -9,6 +9,7 @@ import { languageName, submittedForm } from './form-state.js'
 import { messages } from './messages.js'
 import PanelField from './panel-field.astro'
 import PanelLayout from './panel-layout.astro'
+import PanelMenu from './panel-menu.astro'
 import { resolveTarget, targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
 
@@ -38,9 +39,10 @@ if (target === undefined) return new Response(messages.inactive, { status: 404 }
 if (published?.data) return Astro.redirect(`${route}?${targetQuery(target)}&pr=${published.data.number}`, 303)
 
 const OUTCOMES: Record<string, string> = { saved: messages.saved, unchanged: messages.unchanged }
-const current = submitted ? undefined : await store.read(target.file)
+const stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
+const current = submitted && !stale ? undefined : await store.read(target.file)
 const values = submitted?.values ?? (parse(current?.text ?? '') as Record<string, unknown>)
-const sha = submitted?.sha ?? current?.sha
+const sha = submitted && !stale ? submitted.sha : current?.sha
 const errors = submitted?.errors ?? {}
 const focus = Object.keys(errors)[0]
 const fields = describeObject(target.entry.schema)
@@ -55,25 +57,7 @@ const here = (action: string) => `${action}&${targetQuery(target)}`
 ---
 
 <PanelLayout title={title}>
-  <nav aria-label={messages.sections}>
-    {Object.entries(pages).map(([pageId, group]) => (
-      <section class="panel-menu-group">
-        <h2 class="panel-menu-title">{group.title}</h2>
-        <ul>
-          {Object.entries(group.sections).map(([sectionId, entry]) => (
-            <li>
-              <a
-                href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang: target.lang })}`}
-                aria-current={pageId === target.page && sectionId === target.section ? 'page' : undefined}
-              >
-                {entry.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-  </nav>
+  <PanelMenu pages={pages} route={route} target={target} />
   {switchable && (
     <nav aria-label={messages.language} class="panel-languages">
       <ul>
@@ -91,7 +75,9 @@ const here = (action: string) => `${action}&${targetQuery(target)}`
     <h1>{title}{switchable && target.lang ? ` (${languageName(target.lang)})` : ''}</h1>
     <p class="panel-note">{store.mode === 'local' ? messages.localMode : messages.githubMode}</p>
     <p role="status" data-panel-status class:list={['panel-status', { 'panel-status--error': failure }]}>{outcome}</p>
-    <form method="POST" action={here(actions.panel.save)} class="panel-form" aria-labelledby="form-title">
+    {stale && <p><a href={`${route}?${targetQuery(target)}`}>{messages.reloadCurrent}</a></p>}
+    {store.preview && <p class="panel-note" data-panel-preview aria-live="polite" hidden></p>}
+    <form method="POST" action={here(actions.panel.save)} class="panel-form" aria-labelledby="form-title" data-panel-busy="save">
       <h2 id="form-title" class="panel-sr-only">{messages.formTitle}</h2>
       <input type="hidden" name="page" value={target.page} />
       <input type="hidden" name="section" value={target.section} />
@@ -103,7 +89,7 @@ const here = (action: string) => `${action}&${targetQuery(target)}`
       <button type="submit" class="panel-button panel-button--primary">{messages.save}</button>
     </form>
     {store.publish && (
-      <form method="POST" action={here(actions.panel.publish)} class="panel-publish">
+      <form method="POST" action={here(actions.panel.publish)} class="panel-publish" data-panel-busy="publish">
         <button type="submit" class="panel-button">{messages.publish}</button>
       </form>
     )}
@@ -114,7 +100,9 @@ const here = (action: string) => `${action}&${targetQuery(target)}`
     )}
   </main>
   <script>
+    import './busy.js'
     import './lists.js'
+    import './preview.js'
     import './upload.js'
   </script>
 </PanelLayout>

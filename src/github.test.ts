@@ -1,62 +1,12 @@
-import { createVerify, generateKeyPairSync } from 'node:crypto'
+import { createVerify } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { BRANCH, ENV, FILE, fakeGitHub, PEM, publicKey, store, TOKEN } from '../test/fake-github.ts'
 import { StaleShaError } from './content-store.ts'
-import { createGitHubStore, readGitHubConfig } from './github.ts'
-
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
-
-const ENV = {
-  PANEL_GITHUB_APP_ID: '123',
-  PANEL_GITHUB_INSTALLATION_ID: '456',
-  PANEL_GITHUB_PRIVATE_KEY: PEM.replaceAll('\n', '\\n'),
-  PANEL_GITHUB_REPO: 'owner/site',
-}
-
-type Route = (body: unknown) => { status: number; body?: unknown }
-interface Call {
-  method: string
-  path: string
-  auth: string | null
-  body: unknown
-}
-
-function fakeGitHub(routes: Record<string, Route>) {
-  const calls: Call[] = []
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    const path = url.replace('https://api.github.com', '')
-    const method = init.method ?? 'GET'
-    const body = init.body === undefined ? undefined : JSON.parse(String(init.body))
-    calls.push({ method, path, auth: new Headers(init.headers).get('authorization'), body })
-    const route = routes[`${method} ${path}`]
-    const result = route ? route(body) : { status: 404, body: { message: 'Not Found' } }
-    const text = result.body === undefined ? '' : JSON.stringify(result.body)
-    return new Response(text, { status: result.status })
-  })
-  return calls
-}
-
-const TOKEN: Route = () => ({
-  status: 201,
-  body: { token: 'tok', expires_at: new Date(Date.now() + 3_600_000).toISOString() },
-})
-const BRANCH =
-  (sha: string): Route =>
-  () => ({ status: 200, body: { object: { sha } } })
-const FILE: Route = () => ({
-  status: 200,
-  body: { content: Buffer.from('title: Old\n').toString('base64'), sha: 'blob1' },
-})
-
-function store() {
-  const config = readGitHubConfig(ENV)
-  if (!config) throw new Error('config expected')
-  return createGitHubStore(config)
-}
+import { readGitHubConfig } from './github.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -151,40 +101,5 @@ describe('read e write', () => {
       'GET /repos/owner/site/git/ref/heads/content/pannello': () => ({ status: 500, body: { message: 'boom' } }),
     })
     await expect(store().read('a.yml')).rejects.toThrow('GitHub 500')
-  })
-})
-
-describe('publish', () => {
-  it('Pubblica apre la PR, o riusa quella aperta, e attiva l’unione automatica in squash', async () => {
-    const pr = { number: 7, html_url: 'https://github.com/owner/site/pull/7', node_id: 'PR_7' }
-    let open: unknown[] = []
-    const calls = fakeGitHub({
-      'POST /app/installations/456/access_tokens': TOKEN,
-      'GET /repos/owner/site/pulls?state=open&head=owner:content%2Fpannello': () => ({ status: 200, body: open }),
-      'POST /repos/owner/site/pulls': () => ({ status: 201, body: pr }),
-      'POST /graphql': () => ({ status: 200, body: { data: {} } }),
-    })
-    const github = store()
-    expect(await github.publish?.()).toEqual({ url: pr.html_url, number: 7 })
-    expect(calls.find((call) => call.path === '/repos/owner/site/pulls')?.body).toMatchObject({
-      head: 'content/pannello',
-      base: 'main',
-    })
-    expect(calls.at(-1)?.body).toMatchObject({ variables: { id: 'PR_7' } })
-    open = [pr]
-    await github.publish?.()
-    expect(calls.filter((call) => call.path === '/repos/owner/site/pulls')).toHaveLength(1)
-  })
-
-  it('Pubblica dice perché GitHub rifiuta l’unione automatica', async () => {
-    fakeGitHub({
-      'POST /app/installations/456/access_tokens': TOKEN,
-      'GET /repos/owner/site/pulls?state=open&head=owner:content%2Fpannello': () => ({
-        status: 200,
-        body: [{ number: 7, html_url: 'u', node_id: 'PR_7' }],
-      }),
-      'POST /graphql': () => ({ status: 200, body: { errors: [{ message: 'Pull request is in clean status' }] } }),
-    })
-    await expect(store().publish?.()).rejects.toThrow('auto-merge refused: Pull request is in clean status')
   })
 })

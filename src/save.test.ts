@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { languages, pages } from '../test/fixtures/sections.ts'
-import { type ContentStore, gitBlobSha, StaleShaError } from './content-store.ts'
-import { PanelError, publishContent, saveSection } from './save.ts'
+import { type ContentStore, gitBlobSha, StaleShaError, UnprotectedBaseError } from './content-store.ts'
+import { PanelError, previewContent, publishContent, saveSection } from './save.ts'
 
 const SOURCE = 'section: hero\ntitle: Old title\n'
 const NEW = 'section: hero\ntitle: New title\n'
@@ -110,5 +110,30 @@ describe('publishContent', () => {
       url: 'https://github.com/o/r/pull/7',
       number: 7,
     })
+  })
+})
+
+describe('publishContent senza il controllo ci', () => {
+  it('traduce il ramo principale senza regole in FORBIDDEN, e lascia passare gli altri errori', async () => {
+    const refused = async () => {
+      throw new UnprotectedBaseError('main')
+    }
+    const error = await rejection(publishContent({ ...memoryStore(), publish: refused }))
+    expect(error.code).toBe('FORBIDDEN')
+    expect(error.message).toContain('«ci»')
+    const broken = async () => {
+      throw new Error('boom')
+    }
+    await expect(publishContent({ ...memoryStore(), publish: broken })).rejects.toThrow('boom')
+  })
+})
+
+describe('previewContent', () => {
+  it('rifiuta senza archivio, è null in locale e passa l’anteprima dell’archivio', async () => {
+    expect((await rejection(previewContent(undefined))).code).toBe('FORBIDDEN')
+    expect(await previewContent(memoryStore())).toBeNull()
+    expect(await previewContent({ ...memoryStore(), preview: async () => undefined })).toBeNull()
+    const ready = { state: 'ready' as const, url: 'https://site-abc.vercel.app' }
+    expect(await previewContent({ ...memoryStore(), preview: async () => ready })).toEqual(ready)
   })
 })

@@ -82,6 +82,12 @@ describe('panelActions', () => {
     const publish = handlerOf(panelActions.publish)(new FormData(), context('localhost:4321'))
     expect((await rejection(publish)).code).toBe('BAD_REQUEST')
   })
+
+  it('l’anteprima risponde solo a chi può modificare, e in locale non c’è', async () => {
+    const outside = handlerOf(panelActions.preview)(new FormData(), context('site.example'))
+    expect((await rejection(outside)).code).toBe('FORBIDDEN')
+    expect(await handlerOf(panelActions.preview)(new FormData(), context('localhost:4321'))).toBeNull()
+  })
 })
 
 describe('la firma del caricamento', () => {

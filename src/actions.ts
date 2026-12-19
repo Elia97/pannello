@@ -12,10 +12,10 @@ import {
   verifyLinkToken,
 } from './access.ts'
 import { readCloudinaryConfig, type SignedUpload, signUpload } from './cloudinary.ts'
-import type { PublishResult } from './content-store.ts'
+import type { Preview, PublishResult } from './content-store.ts'
 import { sendAccessLink } from './mail.ts'
 import { messages } from './messages.ts'
-import { PanelError, publishContent, type SaveResult, saveSection } from './save.ts'
+import { PanelError, previewContent, publishContent, type SaveResult, saveSection } from './save.ts'
 import { canEdit, resolveStore } from './store.ts'
 
 type FormHandler<T> = (data: FormData, context: ActionAPIContext) => Promise<T>
@@ -97,6 +97,7 @@ async function signOut(_data: FormData, context: ActionAPIContext): Promise<{ si
 export const panelActions: {
   save: FormAction<SaveResult>
   publish: FormAction<PublishResult>
+  preview: FormAction<Preview | null>
   signUpload: FormAction<SignedUpload>
   requestLink: FormAction<{ sent: true }>
   signIn: FormAction<{ email: string }>
@@ -104,6 +105,7 @@ export const panelActions: {
 } = {
   save: defineFormAction('panel:save', (data, context) => saveSection(pages, languages, storeFor(context), data)),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
+  preview: defineFormAction('panel:preview', (_data, context) => previewContent(storeFor(context))),
   signUpload: defineFormAction('panel:sign-upload', signImageUpload),
   requestLink: defineFormAction('panel:request-link', requestLink),
   signIn: defineFormAction('panel:sign-in', signIn),

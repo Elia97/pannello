@@ -94,7 +94,7 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 
 ## Dove scrive
 
-- **Con la GitHub App** configurata, ovunque: legge e scrive sul ramo dei contenuti, che crea dal principale al primo salvataggio, e Pubblica apre la PR con l'unione automatica in squash. Una versione superata torna 409 da GitHub e il pannello chiede di ricaricare. L'unione automatica si fida solo delle regole del ramo: senza il controllo `ci` obbligatorio su `main` la PR si unisce subito.
+- **Con la GitHub App** configurata, ovunque: legge e scrive sul ramo dei contenuti, che crea dal principale al primo salvataggio, e Pubblica apre la PR con l'unione automatica in squash. L'unione automatica si fida solo delle regole del ramo, e senza il controllo `ci` obbligatorio la PR si unirebbe subito: per questo Pubblica legge prima le regole del ramo principale e, se il ruleset non chiede `ci`, rifiuta senza aprire la PR.
 - **Senza App**, solo con `astro dev`: scrive sui file del sito, da loopback o con una sessione. Un host esterno o un `X-Forwarded-For`, come quello di un tunnel, senza sessione vanno all'accesso.
 - Altrimenti la pagina risponde 403 e le Action `FORBIDDEN`.
 
@@ -107,7 +107,11 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 | `PANEL_BASE_BRANCH` | il ramo principale, `main` se manca |
 | `PANEL_CONTENT_BRANCH` | il ramo dei contenuti, `content/pannello` se manca |
 
-L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrittura.
+L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrittura, e *Deployments* in lettura per l'anteprima.
+
+**Salva e Pubblica.** Durano qualche secondo: il pulsante dice che cosa sta facendo, e fino alla risposta non si salva né si pubblica una seconda volta; Salva aspetta anche una foto che si sta caricando. Se nel frattempo qualcuno ha salvato la stessa sezione, da un'altra scheda o da un altro dispositivo, il pannello lo dice e il modulo tiene quanto scritto: salvarlo di nuovo sostituisce la versione attuale, «Ricarica la versione attuale» la mostra e scarta le modifiche.
+
+**L'anteprima.** Con la GitHub App, sopra il modulo c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
 
 **Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave, e il resto del file non si tocca.
 
