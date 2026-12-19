@@ -1,0 +1,28 @@
+---
+import { entryQuery } from './collections.js'
+import type { ListedEntry } from './entries.js'
+import { messages } from './messages.js'
+
+interface Props {
+  route: string
+  collection: string
+  lang: string | undefined
+  entries: ListedEntry[]
+}
+
+const { route, collection, lang, entries } = Astro.props
+---
+
+{entries.length === 0 ? (
+  <p>{messages.noEntries}</p>
+) : (
+  <ul class="panel-entries">
+    {entries.map((entry) => (
+      <li>
+        <a href={`${route}?${entryQuery({ collection, entry: entry.id, lang })}`}>{entry.title}</a>
+        <span class="panel-hint">{entry.id}</span>
+      </li>
+    ))}
+  </ul>
+)}
+<p><a class="panel-button" href={`${route}?${entryQuery({ collection, lang })}&new`}>{messages.newEntry}</a></p>

@@ -1,6 +1,7 @@
 ---
 import type { Field } from './fields.js'
 import { messages } from './messages.js'
+import PanelCheck from './panel-check.astro'
 import PanelInput from './panel-input.astro'
 import PanelItemActions from './panel-item-actions.astro'
 import type { FieldErrors } from './validation.js'
@@ -16,20 +17,30 @@ interface Props {
 
 const { field, name, value, errors = {}, focus, insideOptional = false } = Astro.props
 const htmlRequired = field.required && !insideOptional
-const text = typeof value === 'string' ? value : ''
+const text = typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : ''
 const items = Array.isArray(value) ? value : []
 const record = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
 const optional = field.required ? '' : messages.optional
 const itemValue = (item: unknown, key: string) =>
   typeof item === 'object' && item !== null ? (item as Record<string, unknown>)[key] : item
+type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' }>
+type CheckField = Extract<Field, { kind: 'choice' | 'toggle' }>
+const INPUTS: readonly Field['kind'][] = ['text', 'image', 'textarea', 'date']
+const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(candidate.kind)
+const isCheck = (candidate: Field): candidate is CheckField =>
+  candidate.kind === 'choice' || candidate.kind === 'toggle'
 const error = errors[name]
 const errorId = `${name.replaceAll('.', '-')}-error`
 ---
 
 {field.kind === 'fixed' && <input type="hidden" name={name} value={field.value} />}
 
-{(field.kind === 'text' || field.kind === 'image' || field.kind === 'textarea' || field.kind === 'choice') && (
+{isInput(field) && (
   <PanelInput field={field} name={name} value={text} required={htmlRequired} error={error} focus={name === focus} />
+)}
+
+{isCheck(field) && (
+  <PanelCheck field={field} name={name} value={text} error={error} focus={name === focus} />
 )}
 
 {field.kind === 'group' && (

@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -101,6 +101,56 @@ grep -q 'value="Kept label"' <<< "${INVALID}" || fail "dopo l'errore il modulo n
 grep -q 'name="lang" value="en"' <<< "${INVALID}" || fail "dopo l'errore il modulo non resta nella sua lingua"
 [ "$(cat src/content/homepage/en/hero.yml)" = "$(printf 'section: hero\ntitle: English title\nbuttons: []')" ] || fail "un modulo rifiutato ha scritto il file"
 echo "✓ un errore dello schema sta sul campo, e il modulo tiene quanto scritto"
+
+LIST="$(curl -fsS --max-time 10 "${URL}?collection=services")" || fail "GET dell'elenco dei servizi"
+grep -qE '<h2 class="panel-menu-title"[^>]*>Raccolte</h2>' <<< "${LIST}" || fail "il menu non ha le raccolte"
+grep -q 'href="/pannello?collection=services&amp;entry=web&amp;lang=it"' <<< "${LIST}" || fail "l'elenco non porta alla voce"
+grep -q '>Web design</a>' <<< "${LIST}" || fail "l'elenco non mostra il titolo della voce"
+grep -q '>Web design EN</a>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=services&lang=en")" || fail "l'elenco inglese non legge la cartella en/"
+echo "✓ il menu ha le raccolte, e l'elenco mostra le voci della lingua"
+
+create_entry() {
+  curl -sS --max-time 10 "$@" "${URL}?_action=panel.createEntry&collection=services&lang=it&new" \
+    --form-string collection=services --form-string lang=it --form-string 'content.title=SEO'
+}
+LOCATION="$(create_entry -o /dev/null -w '%{redirect_url}' --form-string entry=seo)"
+grep -q 'collection=services&entry=seo&lang=it&outcome=created' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la voce nuova non rimanda alla voce: ${LOCATION}"; }
+[ "$(cat src/content/services/seo.yml)" = 'title: SEO' ] || fail "la voce nuova non è nella lingua di default"
+[ "$(cat src/content/services/en/seo.yml)" = 'title: SEO' ] || fail "la voce nuova non è in inglese"
+TAKEN="$(create_entry --form-string entry=seo)"
+grep -q 'Esiste già una voce con questo indirizzo' <<< "${TAKEN}" || fail "un indirizzo già usato non lo dice"
+grep -q 'value="SEO"' <<< "${TAKEN}" || fail "con l'indirizzo già usato il modulo non tiene quanto scritto"
+grep -q 'lettere minuscole' <<< "$(create_entry --form-string 'entry=Con Spazi')" || fail "un indirizzo non valido non lo dice"
+[ ! -e 'src/content/services/con-spazi.yml' ] && [ ! -e 'src/content/services/Con Spazi.yml' ] || fail "un indirizzo non valido ha scritto un file"
+echo "✓ la voce nuova nasce in tutte le lingue, e un indirizzo già usato o non valido si rifiuta sul campo"
+
+POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&entry=hello&lang=en")" || fail "GET del post"
+grep -q 'type="date"' <<< "${POST}" || fail "il post non ha il campo data"
+grep -q 'type="checkbox"' <<< "${POST}" || fail "il post non ha il sì/no"
+grep -q 'name="body"' <<< "${POST}" || fail "il post non ha il corpo"
+LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=posts&entry=hello&lang=en" \
+  --form-string collection=posts --form-string entry=hello --form-string lang=en \
+  --form-string "sha=$(git hash-object src/content/posts/en/hello.md)" \
+  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string content.draft=true \
+  --form-string "body=$(printf 'Changed paragraph.\r\nSecond line.')")"
+grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il salvataggio del post non rimanda all'esito: ${LOCATION}"; }
+EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # until it is ready\n---\n\nChanged paragraph.\nSecond line.')"
+[ "$(cat src/content/posts/en/hello.md)" = "${EXPECTED}" ] || { cat src/content/posts/en/hello.md; fail "il post salvato non è quello atteso"; }
+grep -q 'First paragraph.' src/content/posts/hello.md || fail "il salvataggio in inglese ha toccato il post italiano"
+echo "✓ un post Markdown salva frontmatter e corpo, con il commento"
+
+CONFIRM="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=seo&lang=it&remove")" || fail "GET della conferma"
+grep -q 'Togliere «SEO»?' <<< "${CONFIRM}" || fail "la conferma non nomina la voce"
+remove_entry() {
+  curl -sS --max-time 10 "$@" "${URL}?_action=panel.removeEntry&collection=services&entry=seo&lang=it" \
+    --form-string collection=services --form-string entry=seo --form-string lang=it
+}
+grep -q 'non è stata tolta' <<< "$(remove_entry --form-string sha=0000)" || fail "togliere una versione superata non lo dice"
+[ -e src/content/services/seo.yml ] || fail "togliere una versione superata ha tolto il file"
+LOCATION="$(remove_entry -o /dev/null -w '%{redirect_url}' --form-string "sha=$(git hash-object src/content/services/seo.yml)")"
+grep -q 'collection=services&lang=it&outcome=removed' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "togliere non rimanda all'elenco: ${LOCATION}"; }
+[ ! -e src/content/services/seo.yml ] && [ ! -e src/content/services/en/seo.yml ] || fail "la voce non è stata tolta da tutte le lingue"
+echo "✓ togliere chiede conferma, rifiuta una versione superata e toglie la voce da tutte le lingue"
 
 REMOTE=(-H 'x-forwarded-for: 203.0.113.7')
 LOGIN="${URL}/accesso"

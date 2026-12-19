@@ -1,0 +1,95 @@
+import type { z } from 'astro/zod'
+
+import type { PanelLanguages } from './sections.ts'
+
+export type EntryFormat = 'yaml' | 'markdown'
+
+export interface PanelCollection {
+  title: string
+  folder: string
+  format: EntryFormat
+  schema: z.ZodObject
+}
+
+export type PanelCollections = Record<string, PanelCollection>
+
+export interface EntryTarget {
+  collection: string
+  entry: string
+  lang: string | undefined
+  definition: PanelCollection
+  file: string
+}
+
+export interface EntryRequest {
+  collection?: unknown
+  entry?: unknown
+  lang?: unknown
+}
+
+export function definePanelCollections<T extends PanelCollections>(collections: T): T {
+  return collections
+}
+
+const ENTRY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export function isEntryId(id: unknown, languages: PanelLanguages | null): id is string {
+  return typeof id === 'string' && ENTRY_ID.test(id) && !languages?.all.includes(id)
+}
+
+function extension(format: EntryFormat): string {
+  return format === 'markdown' ? '.md' : '.yml'
+}
+
+export function entryFolder(folder: string, lang: string | undefined, languages: PanelLanguages | null): string {
+  if (!languages || lang === undefined || lang === languages.default) return folder
+  return `${folder}/${lang}`
+}
+
+export function entryFile(
+  definition: PanelCollection,
+  id: string,
+  lang: string | undefined,
+  languages: PanelLanguages | null,
+): string {
+  return `${entryFolder(definition.folder, lang, languages)}/${id}${extension(definition.format)}`
+}
+
+export function entryFiles(definition: PanelCollection, id: string, languages: PanelLanguages | null): string[] {
+  const langs = languages ? languages.all : [undefined]
+  return langs.map((lang) => entryFile(definition, id, lang, languages))
+}
+
+export function findCollection(collections: PanelCollections, id: unknown): PanelCollection | undefined {
+  return typeof id === 'string' && Object.hasOwn(collections, id) ? collections[id] : undefined
+}
+
+export function pickLanguage(languages: PanelLanguages | null, lang: unknown): string | undefined {
+  if (!languages) return undefined
+  return typeof lang === 'string' && languages.all.includes(lang) ? lang : languages.default
+}
+
+export function findEntry(
+  collections: PanelCollections,
+  languages: PanelLanguages | null,
+  request: EntryRequest,
+): EntryTarget | undefined {
+  const definition = findCollection(collections, request.collection)
+  if (!definition || !isEntryId(request.entry, languages)) return undefined
+  if (languages && (typeof request.lang !== 'string' || !languages.all.includes(request.lang))) return undefined
+  const lang = pickLanguage(languages, request.lang)
+  const file = entryFile(definition, request.entry, lang, languages)
+  return { collection: String(request.collection), entry: request.entry, lang, definition, file }
+}
+
+export function entryQuery(target: { collection: string; entry?: string; lang: string | undefined }): string {
+  const params = new URLSearchParams({ collection: target.collection })
+  if (target.entry !== undefined) params.set('entry', target.entry)
+  if (target.lang !== undefined) params.set('lang', target.lang)
+  return params.toString()
+}
+
+export function entryIdOf(name: string, format: EntryFormat): string | undefined {
+  const ext = extension(format)
+  return name.endsWith(ext) ? name.slice(0, -ext.length) : undefined
+}

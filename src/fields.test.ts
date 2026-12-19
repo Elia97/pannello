@@ -33,6 +33,16 @@ describe('describeObject', () => {
     expect(fields.find((field) => field.key === 'tags')).not.toHaveProperty('max')
   })
 
+  it('una data e un sì/no, come li scrive gen:collection per un documento', () => {
+    expect(describeField('pubDate', z.coerce.date().meta({ label: 'Published on' }))).toEqual({
+      key: 'pubDate',
+      label: 'Published on',
+      required: true,
+      kind: 'date',
+    })
+    expect(describeField('draft', z.boolean().default(false))).toMatchObject({ kind: 'toggle', required: true })
+  })
+
   it('si ferma su un tipo che il pannello non sa ancora rendere', () => {
     expect(() => describeField('count', z.number())).toThrow('unsupported schema type "number" at "count"')
   })
@@ -73,6 +83,15 @@ describe('formDataToValues', () => {
       buttons: [],
       tags: [],
     })
+  })
+
+  it('un sì/no spuntato è true, uno non spuntato false', () => {
+    const fields = [describeField('draft', z.boolean()), describeField('pubDate', z.coerce.date())]
+    const data = new FormData()
+    data.set('content.pubDate', '2026-02-01')
+    expect(formDataToValues(fields, data)).toEqual({ draft: false, pubDate: '2026-02-01' })
+    data.set('content.draft', 'true')
+    expect(formDataToValues(fields, data)).toEqual({ draft: true, pubDate: '2026-02-01' })
   })
 
   it('lo stesso schema rifiuta lato server un collegamento javascript:', () => {

@@ -10,6 +10,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`
 
 export interface PanelOptions {
   pages: string
+  collections?: string
   route?: string
 }
 
@@ -19,12 +20,15 @@ export function panelLanguages(i18n: AstroConfig['i18n']): PanelLanguages | null
   return { default: i18n.defaultLocale, all }
 }
 
-export function sectionsModule(
-  pagesPath: string,
-  route: string,
-  site?: string,
-  languages: PanelLanguages | null = null,
-) {
+interface ModuleOptions {
+  pages: string
+  collections?: string | undefined
+  route: string
+  site?: string | undefined
+  languages?: PanelLanguages | null
+}
+
+export function sectionsModule({ pages, collections, route, site, languages = null }: ModuleOptions) {
   return {
     name: 'pannello:sections',
     resolveId(id: string) {
@@ -33,7 +37,10 @@ export function sectionsModule(
     load(id: string) {
       if (id !== RESOLVED_ID) return undefined
       return [
-        `export { pages } from ${JSON.stringify(pagesPath)}`,
+        `export { pages } from ${JSON.stringify(pages)}`,
+        collections === undefined
+          ? 'export const collections = {}'
+          : `export { collections } from ${JSON.stringify(collections)}`,
         `export const route = ${JSON.stringify(route)}`,
         `export const site = ${JSON.stringify(site ?? null)}`,
         `export const languages = ${JSON.stringify(languages)}`,
@@ -43,18 +50,26 @@ export function sectionsModule(
   }
 }
 
-export default function panel({ pages, route = '/pannello' }: PanelOptions): AstroIntegration {
+export default function panel({ pages, collections, route = '/pannello' }: PanelOptions): AstroIntegration {
   return {
     name: '@elia97/pannello',
     hooks: {
       'astro:config:setup': ({ config, injectRoute, updateConfig }) => {
         const root = fileURLToPath(config.root)
-        const pagesPath = isAbsolute(pages) ? pages : resolve(root, pages)
+        const fromRoot = (path: string) => (isAbsolute(path) ? path : resolve(root, path))
         injectRoute({ pattern: route, entrypoint: '@elia97/pannello/page.astro', prerender: false })
         injectRoute({ pattern: loginPath(route), entrypoint: '@elia97/pannello/login.astro', prerender: false })
         updateConfig({
           vite: {
-            plugins: [sectionsModule(pagesPath, route, config.site, panelLanguages(config.i18n))],
+            plugins: [
+              sectionsModule({
+                pages: fromRoot(pages),
+                collections: collections === undefined ? undefined : fromRoot(collections),
+                route,
+                site: config.site,
+                languages: panelLanguages(config.i18n),
+              }),
+            ],
             ssr: { noExternal: ['@elia97/pannello'] },
           },
         })

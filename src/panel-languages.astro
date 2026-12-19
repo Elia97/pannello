@@ -1,0 +1,22 @@
+---
+import { languageName } from './form-state.js'
+import { messages } from './messages.js'
+
+interface Props {
+  all: readonly string[]
+  current: string | undefined
+  href: (lang: string) => string
+}
+
+const { all, current, href } = Astro.props
+---
+
+<nav aria-label={messages.language} class="panel-languages">
+  <ul>
+    {all.map((code) => (
+      <li>
+        <a href={href(code)} lang={code} aria-current={code === current ? 'page' : undefined}>{languageName(code)}</a>
+      </li>
+    ))}
+  </ul>
+</nav>

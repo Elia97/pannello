@@ -48,9 +48,32 @@ import { panelActions } from '@elia97/pannello/actions'
 export const server = { contact, panel: panelActions }
 ```
 
-Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, immagine (§ Le immagini), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
+Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, data da `z.coerce.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
+
+## Le collection
+
+Le voci di una collection — i servizi, gli articoli — si elencano, si aggiungono, si modificano e si tolgono. Il registro sta in un secondo modulo del sito, che `gen:collection` di officina scrive con una chiave per collection:
+
+```js
+// astro.config.mjs
+panel({ pages: './src/lib/panel/pages.ts', collections: './src/lib/panel/collections.ts' })
+```
+
+```ts
+// src/lib/panel/collections.ts
+import { definePanelCollections } from '@elia97/pannello'
+
+export const collections = definePanelCollections({
+  services: { title: 'Servizi', folder: 'src/content/services', format: 'yaml', schema: servicesSchema },
+  blog: { title: 'Articoli', folder: 'src/content/blog', format: 'markdown', schema: blogSchema },
+})
+```
+
+Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo. Nell'elenco una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha.
+
+L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente.
 
 ## Le immagini
 
@@ -113,7 +136,7 @@ L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrit
 
 **L'anteprima.** Con la GitHub App, sopra il modulo c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
 
-**Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave, e il resto del file non si tocca.
+**Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte, anche il frontmatter di un documento. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave, e il resto del file non si tocca.
 
 ## Sviluppo
 

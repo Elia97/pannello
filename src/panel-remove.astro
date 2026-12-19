@@ -1,0 +1,25 @@
+---
+import type { EntryTarget } from './collections.js'
+import { messages } from './messages.js'
+
+interface Props {
+  action: string
+  cancel: string
+  target: EntryTarget
+  sha: string
+}
+
+const { action, cancel, target, sha } = Astro.props
+---
+
+<form method="POST" action={action} class="panel-form" data-panel-busy="remove">
+  <p>{messages.removeAllLanguages}</p>
+  <input type="hidden" name="collection" value={target.collection} />
+  <input type="hidden" name="entry" value={target.entry} />
+  {target.lang !== undefined && <input type="hidden" name="lang" value={target.lang} />}
+  <input type="hidden" name="sha" value={sha} />
+  <div class="panel-actions">
+    <button type="submit" class="panel-button panel-button--primary">{messages.removeConfirm}</button>
+    <a class="panel-button" href={cancel}>{messages.cancel}</a>
+  </div>
+</form>

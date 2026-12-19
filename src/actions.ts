@@ -1,5 +1,5 @@
 import { type ActionAPIContext, type ActionClient, ActionError, defineAction, isActionError } from 'astro:actions'
-import { languages, pages, route, site } from 'virtual:pannello/sections'
+import { collections, languages, pages, route, site } from 'virtual:pannello/sections'
 
 import {
   accessLink,
@@ -13,9 +13,10 @@ import {
 } from './access.ts'
 import { readCloudinaryConfig, type SignedUpload, signUpload } from './cloudinary.ts'
 import type { Preview, PublishResult } from './content-store.ts'
+import { addEntry, type EntryRef, removeEntry, saveEntry } from './entries.ts'
 import { sendAccessLink } from './mail.ts'
 import { messages } from './messages.ts'
-import { PanelError, previewContent, publishContent, type SaveResult, saveSection } from './save.ts'
+import { PanelError, previewContent, publishContent, type Saved, type SaveResult, saveSection } from './save.ts'
 import { canEdit, resolveStore } from './store.ts'
 
 type FormHandler<T> = (data: FormData, context: ActionAPIContext) => Promise<T>
@@ -98,6 +99,9 @@ export const panelActions: {
   save: FormAction<SaveResult>
   publish: FormAction<PublishResult>
   preview: FormAction<Preview | null>
+  saveEntry: FormAction<EntryRef & Saved>
+  createEntry: FormAction<EntryRef>
+  removeEntry: FormAction<Omit<EntryRef, 'entry'>>
   signUpload: FormAction<SignedUpload>
   requestLink: FormAction<{ sent: true }>
   signIn: FormAction<{ email: string }>
@@ -106,6 +110,15 @@ export const panelActions: {
   save: defineFormAction('panel:save', (data, context) => saveSection(pages, languages, storeFor(context), data)),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
   preview: defineFormAction('panel:preview', (_data, context) => previewContent(storeFor(context))),
+  saveEntry: defineFormAction('panel:save-entry', (data, context) =>
+    saveEntry(collections, languages, storeFor(context), data),
+  ),
+  createEntry: defineFormAction('panel:create-entry', (data, context) =>
+    addEntry(collections, languages, storeFor(context), data),
+  ),
+  removeEntry: defineFormAction('panel:remove-entry', (data, context) =>
+    removeEntry(collections, languages, storeFor(context), data),
+  ),
   signUpload: defineFormAction('panel:sign-upload', signImageUpload),
   requestLink: defineFormAction('panel:request-link', requestLink),
   signIn: defineFormAction('panel:sign-in', signIn),

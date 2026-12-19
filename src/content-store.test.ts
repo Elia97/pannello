@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { gitBlobSha, localStore, StaleShaError } from './content-store.ts'
+import { EntryExistsError, gitBlobSha, localStore, StaleShaError } from './content-store.ts'
 
 describe('gitBlobSha', () => {
   it('coincide con lo SHA del blob di git, quello che la Contents API di GitHub confronta', () => {
@@ -31,5 +31,55 @@ describe('localStore', () => {
     const path = file()
     await expect(localStore.write(path, 'title: New\n', 'stale', 'unused')).rejects.toBeInstanceOf(StaleShaError)
     expect(readFileSync(path, 'utf8')).toBe('title: Old\n')
+  })
+})
+
+describe('localStore e le voci', () => {
+  const folder = () => {
+    const root = mkdtempSync(join(tmpdir(), 'pannello-'))
+    mkdirSync(join(root, 'en'))
+    writeFileSync(join(root, 'web.yml'), 'title: Web\n')
+    writeFileSync(join(root, 'app.yml'), 'title: App\n')
+    writeFileSync(join(root, 'en', 'web.yml'), 'title: Web EN\n')
+    return root
+  }
+
+  it('elenca i file della cartella in ordine, senza le sottocartelle, e una cartella che manca è vuota', async () => {
+    const root = folder()
+    expect(await localStore.list(root)).toEqual([
+      { name: 'app.yml', text: 'title: App\n', sha: gitBlobSha('title: App\n') },
+      { name: 'web.yml', text: 'title: Web\n', sha: gitBlobSha('title: Web\n') },
+    ])
+    expect(await localStore.list(join(root, 'missing'))).toEqual([])
+    await expect(localStore.list(join(root, 'web.yml'))).rejects.toMatchObject({ code: 'ENOTDIR' })
+  })
+
+  it('crea tutti i file, con le cartelle che mancano, o nessuno se uno esiste già', async () => {
+    const root = folder()
+    const created = [
+      { path: join(root, 'seo.yml'), text: 'title: SEO\n' },
+      { path: join(root, 'de', 'seo.yml'), text: 'title: SEO\n' },
+    ]
+    await localStore.create(created, 'unused')
+    expect(readFileSync(join(root, 'de', 'seo.yml'), 'utf8')).toBe('title: SEO\n')
+    const clash = [
+      { path: join(root, 'fr', 'web.yml'), text: 'x' },
+      { path: join(root, 'web.yml'), text: 'x' },
+    ]
+    await expect(localStore.create(clash, 'unused')).rejects.toBeInstanceOf(EntryExistsError)
+    expect(existsSync(join(root, 'fr', 'web.yml'))).toBe(false)
+  })
+
+  it('toglie la voce in tutte le lingue solo se la versione è quella letta', async () => {
+    const root = folder()
+    const removal = { path: join(root, 'web.yml'), baseSha: 'stale', others: [join(root, 'en', 'web.yml')] }
+    await expect(localStore.remove(removal, 'unused')).rejects.toBeInstanceOf(StaleShaError)
+    expect(existsSync(join(root, 'web.yml'))).toBe(true)
+    const others = [join(root, 'en', 'web.yml'), join(root, 'de', 'web.yml')]
+    await localStore.remove({ path: join(root, 'web.yml'), baseSha: gitBlobSha('title: Web\n'), others }, 'unused')
+    expect(existsSync(join(root, 'web.yml'))).toBe(false)
+    expect(existsSync(join(root, 'en', 'web.yml'))).toBe(false)
+    const gone = { path: join(root, 'web.yml'), baseSha: gitBlobSha('title: Web\n'), others: [] }
+    await expect(localStore.remove(gone, 'unused')).rejects.toBeInstanceOf(StaleShaError)
   })
 })

@@ -3,7 +3,7 @@ import type { Field } from './fields.js'
 import { isPanelImageSrc } from './image-src.js'
 import { messages } from './messages.js'
 
-type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'choice' }>
+type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' }>
 
 interface Props {
   field: InputField
@@ -83,24 +83,20 @@ const preview = field.kind === 'image' && isPanelImageSrc(text)
   </div>
 )}
 
-{field.kind === 'choice' && (
-  <fieldset class="panel-group" aria-describedby={errorId}>
-    <legend>{field.label}{optional}</legend>
+{field.kind === 'date' && (
+  <div class="panel-field">
+    <label for={id}>{field.label}{optional}</label>
+    <input
+      id={id}
+      name={name}
+      type="date"
+      value={text.slice(0, 10)}
+      required={htmlRequired}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+      autofocus={focus}
+    />
+    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
     {error && <p id={errorId} class="panel-error">{error}</p>}
-    {!field.required && (
-      <label><input type="radio" name={name} value="" checked={text === ''} autofocus={focus} /> {messages.none}</label>
-    )}
-    {field.options.map((option, index) => (
-      <label>
-        <input
-          type="radio"
-          name={name}
-          value={option}
-          checked={text === option}
-          autofocus={focus && field.required && index === 0}
-        />
-        {option}
-      </label>
-    ))}
-  </fieldset>
+  </div>
 )}

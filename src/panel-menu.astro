@@ -1,14 +1,18 @@
 ---
+import { entryQuery, type PanelCollections } from './collections.js'
 import { messages } from './messages.js'
-import { type PanelPages, type PanelTarget, targetQuery } from './sections.js'
+import { type PanelPages, targetQuery } from './sections.js'
 
 interface Props {
   pages: PanelPages
+  collections: PanelCollections
   route: string
-  target: PanelTarget
+  current: { page?: string; section?: string; collection?: string; lang: string | undefined }
 }
 
-const { pages, route, target } = Astro.props
+const { pages, collections, route, current } = Astro.props
+const lang = current.lang
+const collectionIds = Object.keys(collections)
 ---
 
 <nav aria-label={messages.sections}>
@@ -19,8 +23,8 @@ const { pages, route, target } = Astro.props
         {Object.entries(group.sections).map(([sectionId, entry]) => (
           <li>
             <a
-              href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang: target.lang })}`}
-              aria-current={pageId === target.page && sectionId === target.section ? 'page' : undefined}
+              href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang })}`}
+              aria-current={pageId === current.page && sectionId === current.section ? 'page' : undefined}
             >
               {entry.title}
             </a>
@@ -29,4 +33,21 @@ const { pages, route, target } = Astro.props
       </ul>
     </section>
   ))}
+  {collectionIds.length > 0 && (
+    <section class="panel-menu-group">
+      <h2 class="panel-menu-title">{messages.collections}</h2>
+      <ul>
+        {collectionIds.map((collection) => (
+          <li>
+            <a
+              href={`${route}?${entryQuery({ collection, lang })}`}
+              aria-current={collection === current.collection ? 'page' : undefined}
+            >
+              {collections[collection]?.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </nav>

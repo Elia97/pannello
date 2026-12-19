@@ -1,0 +1,58 @@
+---
+import type { Field } from './fields.js'
+import { messages } from './messages.js'
+import PanelField from './panel-field.astro'
+import type { FieldErrors } from './validation.js'
+
+interface Props {
+  action: string
+  busy: 'save' | 'create'
+  heading: string
+  submit: string
+  hidden: Record<string, string | undefined>
+  fields: Field[]
+  values: Record<string, unknown>
+  errors: FieldErrors
+  body?: string | undefined
+  entryId?: string | undefined
+}
+
+const { action, busy, heading, submit, hidden, fields, values, errors, body, entryId } = Astro.props
+const focus = Object.keys(errors)[0]
+const idError = errors.entry
+---
+
+<form method="POST" action={action} class="panel-form" aria-labelledby="form-title" data-panel-busy={busy}>
+  <h2 id="form-title" class="panel-sr-only">{heading}</h2>
+  {Object.entries(hidden).map(([name, value]) => value !== undefined && <input type="hidden" name={name} value={value} />)}
+  {entryId !== undefined && (
+    <div class="panel-field">
+      <label for="entry">{messages.entryId}</label>
+      <input
+        id="entry"
+        name="entry"
+        type="text"
+        value={entryId}
+        required
+        pattern="[a-z0-9]+(-[a-z0-9]+)*"
+        autocapitalize="none"
+        spellcheck="false"
+        aria-invalid={idError ? 'true' : undefined}
+        aria-describedby={idError ? 'entry-hint entry-error' : 'entry-hint'}
+        autofocus={focus === 'entry'}
+      />
+      <p id="entry-hint" class="panel-hint">{messages.entryIdHint}</p>
+      {idError && <p id="entry-error" class="panel-error">{idError}</p>}
+    </div>
+  )}
+  {fields.map((field) => (
+    <PanelField field={field} name={`content.${field.key}`} value={values[field.key]} errors={errors} focus={focus} />
+  ))}
+  {body !== undefined && (
+    <div class="panel-field">
+      <label for="body">{messages.body}</label>
+      <textarea id="body" name="body" rows="12">{body}</textarea>
+    </div>
+  )}
+  <button type="submit" class="panel-button panel-button--primary">{submit}</button>
+</form>

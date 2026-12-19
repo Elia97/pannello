@@ -1,5 +1,6 @@
 import { z } from 'astro/zod'
 
+import { definePanelCollections } from '../../src/collections.ts'
 import { backgroundSchema, imageSchema } from '../../src/image.ts'
 import { definePanelPages } from '../../src/sections.ts'
 
@@ -42,6 +43,22 @@ export const pages = definePanelPages({
       intro: { title: 'Intro', file: 'test/fixtures/contact/intro.yml', schema: introSchema },
     },
   },
+})
+
+export const serviceSchema = z.strictObject({
+  title: z.string().min(1).meta({ label: 'Title' }),
+  summary: z.string().meta({ label: 'Summary', widget: 'textarea' }).optional(),
+})
+
+export const postSchema = z.strictObject({
+  title: z.string().min(1).meta({ label: 'Title' }),
+  pubDate: z.coerce.date().meta({ label: 'Published on' }),
+  draft: z.boolean().default(false).meta({ label: 'Draft' }),
+})
+
+export const collections = definePanelCollections({
+  services: { title: 'Services', folder: 'content/services', format: 'yaml', schema: serviceSchema },
+  posts: { title: 'Posts', folder: 'content/posts', format: 'markdown', schema: postSchema },
 })
 
 export const languages = { default: 'it', all: ['it', 'en'] }

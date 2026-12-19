@@ -1,17 +1,25 @@
 ---
 import { actions } from 'astro:actions'
-import { languages, pages, route } from 'virtual:pannello/sections'
+import { collections, languages, pages, route } from 'virtual:pannello/sections'
 import { parse } from 'yaml'
 
 import { loginPath, readAccessConfig, readSession } from './access.js'
+import { entryQuery } from './collections.js'
+import { entryTitle, listEntries } from './entries.js'
+import { readEntry } from './entry-document.js'
 import { describeObject } from './fields.js'
-import { languageName, submittedForm } from './form-state.js'
+import { languageName, submittedEntry, submittedForm } from './form-state.js'
 import { messages } from './messages.js'
-import PanelField from './panel-field.astro'
+import PanelEntries from './panel-entries.astro'
+import PanelForm from './panel-form.astro'
+import PanelLanguages from './panel-languages.astro'
 import PanelLayout from './panel-layout.astro'
 import PanelMenu from './panel-menu.astro'
-import { resolveTarget, targetQuery } from './sections.js'
+import PanelRemove from './panel-remove.astro'
+import { targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
+import type { FieldErrors } from './validation.js'
+import { type PanelView, resolveView, viewLang, viewQuery } from './view.js'
 
 if (Astro.getActionResult(actions.panel.signOut)?.data)
   return Astro.redirect(`${loginPath(route)}?outcome=signed-out`, 303)
@@ -24,70 +32,188 @@ if (!store)
   return access && !signedIn ? Astro.redirect(loginPath(route)) : new Response(messages.inactive, { status: 403 })
 
 const saved = Astro.getActionResult(actions.panel.save)
+const savedEntry = Astro.getActionResult(actions.panel.saveEntry)
+const created = Astro.getActionResult(actions.panel.createEntry)
+const removed = Astro.getActionResult(actions.panel.removeEntry)
 const published = Astro.getActionResult(actions.panel.publish)
 // Post/Redirect/Get: scrivere sotto src/content fa ricaricare la pagina al dev server, e il
 // browser ripeterebbe il POST con lo SHA ormai superato.
-if (saved?.data) {
-  const outcome = saved.data.changed ? 'saved' : 'unchanged'
-  return Astro.redirect(`${route}?${targetQuery(saved.data)}&outcome=${outcome}`, 303)
-}
+const outcomeOf = (changed: boolean) => (changed ? 'saved' : 'unchanged')
+if (saved?.data)
+  return Astro.redirect(`${route}?${targetQuery(saved.data)}&outcome=${outcomeOf(saved.data.changed)}`, 303)
+if (savedEntry?.data)
+  return Astro.redirect(`${route}?${entryQuery(savedEntry.data)}&outcome=${outcomeOf(savedEntry.data.changed)}`, 303)
+if (created?.data) return Astro.redirect(`${route}?${entryQuery(created.data)}&outcome=created`, 303)
+if (removed?.data) return Astro.redirect(`${route}?${entryQuery(removed.data)}&outcome=removed`, 303)
 
 // Astro dà all'Action un clone della richiesta: il corpo qui è ancora da leggere.
-const submitted = saved?.error ? submittedForm(pages, languages, await Astro.request.formData()) : undefined
-const target = submitted?.target ?? resolveTarget(pages, languages, Object.fromEntries(Astro.url.searchParams))
-if (target === undefined) return new Response(messages.inactive, { status: 404 })
-if (published?.data) return Astro.redirect(`${route}?${targetQuery(target)}&pr=${published.data.number}`, 303)
+const form = saved?.error || savedEntry?.error || created?.error ? await Astro.request.formData() : undefined
+const submitted = saved?.error && form ? submittedForm(pages, languages, form) : undefined
+const view: PanelView | undefined = submitted
+  ? { kind: 'section', target: submitted.target }
+  : resolveView(pages, collections, languages, Astro.url.searchParams)
+if (view === undefined) return new Response(messages.inactive, { status: 404 })
+if (published?.data) return Astro.redirect(`${route}?${viewQuery(view)}&pr=${published.data.number}`, 303)
 
-const OUTCOMES: Record<string, string> = { saved: messages.saved, unchanged: messages.unchanged }
-const stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
-const current = submitted && !stale ? undefined : await store.read(target.file)
-const values = submitted?.values ?? (parse(current?.text ?? '') as Record<string, unknown>)
-const sha = submitted && !stale ? submitted.sha : current?.sha
-const errors = submitted?.errors ?? {}
-const focus = Object.keys(errors)[0]
-const fields = describeObject(target.entry.schema)
-const failure = saved?.error ?? published?.error
+const OUTCOMES: Record<string, string> = {
+  saved: messages.saved,
+  unchanged: messages.unchanged,
+  created: messages.created,
+  removed: messages.removed,
+}
+const failure = saved?.error ?? savedEntry?.error ?? created?.error ?? removed?.error ?? published?.error
 const pr = Astro.url.searchParams.get('pr')
 const outcome =
   failure?.message ?? OUTCOMES[Astro.url.searchParams.get('outcome') ?? ''] ?? (pr ? messages.published(pr) : '')
-const page = pages[target.page]
-const title = `${page?.title} · ${target.entry.title}`
+const lang = viewLang(view)
+const here = (action: string) => `${action}&${viewQuery(view)}`
+
+interface Editor {
+  action: string
+  busy: 'save' | 'create'
+  submit: string
+  hidden: Record<string, string | undefined>
+  fields: ReturnType<typeof describeObject>
+  values: Record<string, unknown>
+  errors: FieldErrors
+  body?: string | undefined
+  entryId?: string | undefined
+}
+
+let title = ''
+let editor: Editor | undefined
+let stale = false
+let entries: Awaited<ReturnType<typeof listEntries>> = []
+let removal: { sha: string; label: string } | undefined
+let back: { href: string; label: string } | undefined
+
+if (view.kind === 'section') {
+  const { target } = view
+  stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
+  const current = submitted && !stale ? undefined : await store.read(target.file)
+  title = `${pages[target.page]?.title} · ${target.entry.title}`
+  editor = {
+    action: here(actions.panel.save),
+    busy: 'save',
+    submit: messages.save,
+    hidden: {
+      page: target.page,
+      section: target.section,
+      lang: target.lang,
+      sha: submitted && !stale ? submitted.sha : current?.sha,
+    },
+    fields: describeObject(target.entry.schema),
+    values: submitted?.values ?? (parse(current?.text ?? '') as Record<string, unknown>),
+    errors: submitted?.errors ?? {},
+  }
+} else if (view.kind === 'entry') {
+  const { target } = view
+  const { definition } = target
+  const kept = savedEntry?.error && form ? submittedEntry(definition, languages, form) : undefined
+  stale = kept !== undefined && savedEntry?.error?.code === 'CONFLICT'
+  const current = kept && !stale ? undefined : await store.read(target.file)
+  const read = current ? readEntry(current.text, definition.format) : undefined
+  const values = kept?.values ?? read?.values ?? {}
+  title = `${definition.title} · ${current ? entryTitle(current.text, definition, target.entry) : target.entry}`
+  editor = {
+    action: here(actions.panel.saveEntry),
+    busy: 'save',
+    submit: messages.save,
+    hidden: {
+      collection: target.collection,
+      entry: target.entry,
+      lang: target.lang,
+      sha: kept && !stale ? kept.sha : current?.sha,
+    },
+    fields: describeObject(definition.schema),
+    values,
+    errors: kept?.errors ?? {},
+    body: definition.format === 'markdown' ? (kept?.body ?? read?.body ?? '') : undefined,
+  }
+  back = {
+    href: `${route}?${entryQuery({ collection: target.collection, lang })}`,
+    label: messages.backToEntries(definition.title),
+  }
+} else if (view.kind === 'new') {
+  const { definition } = view
+  const kept = created?.error && form ? submittedEntry(definition, languages, form) : undefined
+  const errors = { ...kept?.errors }
+  if (created?.error?.code === 'CONFLICT') errors.entry = created.error.message
+  title = messages.newEntryTitle(definition.title)
+  editor = {
+    action: here(actions.panel.createEntry),
+    busy: 'create',
+    submit: messages.create,
+    hidden: { collection: view.collection, lang: view.lang },
+    fields: describeObject(definition.schema),
+    values: kept?.values ?? {},
+    errors,
+    body: definition.format === 'markdown' ? (kept?.body ?? '') : undefined,
+    entryId: kept?.entry ?? '',
+  }
+  back = {
+    href: `${route}?${viewQuery({ ...view, kind: 'entries' })}`,
+    label: messages.backToEntries(definition.title),
+  }
+} else if (view.kind === 'remove') {
+  const { target } = view
+  const current = await store.read(target.file)
+  const label = entryTitle(current.text, target.definition, target.entry)
+  title = messages.removeTitle(label)
+  removal = { sha: current.sha, label }
+} else {
+  title = messages.entriesTitle(view.definition.title)
+  entries = await listEntries(store, view.definition, view.lang, languages)
+}
+
 const switchable = languages !== null && languages.all.length > 1
-const here = (action: string) => `${action}&${targetQuery(target)}`
+const current = {
+  ...(view.kind === 'section' ? { page: view.target.page, section: view.target.section } : {}),
+  ...(view.kind === 'section' ? {} : { collection: 'target' in view ? view.target.collection : view.collection }),
+  lang,
+}
 ---
 
 <PanelLayout title={title}>
-  <PanelMenu pages={pages} route={route} target={target} />
+  <PanelMenu pages={pages} collections={collections} route={route} current={current} />
   {switchable && (
-    <nav aria-label={messages.language} class="panel-languages">
-      <ul>
-        {languages.all.map((lang) => (
-          <li>
-            <a href={`${route}?${targetQuery({ ...target, lang })}`} lang={lang} aria-current={lang === target.lang ? 'page' : undefined}>
-              {languageName(lang)}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <PanelLanguages all={languages.all} current={lang} href={(code: string) => `${route}?${viewQuery(view, code)}`} />
   )}
   <main>
-    <h1>{title}{switchable && target.lang ? ` (${languageName(target.lang)})` : ''}</h1>
+    <h1>{title}{switchable && lang && view.kind !== 'remove' ? ` (${languageName(lang)})` : ''}</h1>
     <p class="panel-note">{store.mode === 'local' ? messages.localMode : messages.githubMode}</p>
     <p role="status" data-panel-status class:list={['panel-status', { 'panel-status--error': failure }]}>{outcome}</p>
-    {stale && <p><a href={`${route}?${targetQuery(target)}`}>{messages.reloadCurrent}</a></p>}
+    {stale && <p><a href={`${route}?${viewQuery(view)}`}>{messages.reloadCurrent}</a></p>}
     {store.preview && <p class="panel-note" data-panel-preview aria-live="polite" hidden></p>}
-    <form method="POST" action={here(actions.panel.save)} class="panel-form" aria-labelledby="form-title" data-panel-busy="save">
-      <h2 id="form-title" class="panel-sr-only">{messages.formTitle}</h2>
-      <input type="hidden" name="page" value={target.page} />
-      <input type="hidden" name="section" value={target.section} />
-      {target.lang !== undefined && <input type="hidden" name="lang" value={target.lang} />}
-      <input type="hidden" name="sha" value={sha} />
-      {fields.map((field) => (
-        <PanelField field={field} name={`content.${field.key}`} value={values[field.key]} errors={errors} focus={focus} />
-      ))}
-      <button type="submit" class="panel-button panel-button--primary">{messages.save}</button>
-    </form>
+    {back && <p><a href={back.href}>{back.label}</a></p>}
+    {view.kind === 'entries' && (
+      <PanelEntries route={route} collection={view.collection} lang={view.lang} entries={entries} />
+    )}
+    {editor && (
+      <PanelForm
+        action={editor.action}
+        busy={editor.busy}
+        heading={view.kind === 'section' ? messages.formTitle : title}
+        submit={editor.submit}
+        hidden={editor.hidden}
+        fields={editor.fields}
+        values={editor.values}
+        errors={editor.errors}
+        body={editor.body}
+        entryId={editor.entryId}
+      />
+    )}
+    {view.kind === 'entry' && (
+      <p class="panel-remove"><a href={`${route}?${viewQuery(view)}&remove`}>{messages.removeEntry}</a></p>
+    )}
+    {view.kind === 'remove' && removal && (
+      <PanelRemove
+        action={`${actions.panel.removeEntry}&${entryQuery(view.target)}`}
+        cancel={`${route}?${entryQuery(view.target)}`}
+        target={view.target}
+        sha={removal.sha}
+      />
+    )}
     {store.publish && (
       <form method="POST" action={here(actions.panel.publish)} class="panel-publish" data-panel-busy="publish">
         <button type="submit" class="panel-button">{messages.publish}</button>

@@ -1,7 +1,12 @@
 import { messages } from './messages.ts'
 import { announce } from './status.ts'
 
-const LABELS: Record<string, string> = { save: messages.saving, publish: messages.publishing }
+const LABELS: Record<string, string> = {
+  save: messages.saving,
+  publish: messages.publishing,
+  create: messages.creating,
+  remove: messages.removing,
+}
 
 function buttons(): NodeListOf<HTMLButtonElement> {
   return document.querySelectorAll<HTMLButtonElement>('[data-panel-busy] button[type="submit"]')

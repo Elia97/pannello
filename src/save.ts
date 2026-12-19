@@ -1,3 +1,6 @@
+import type { z } from 'astro/zod'
+
+import type { EntryFormat } from './collections.ts'
 import {
   ContentConflictError,
   type ContentStore,
@@ -7,11 +10,11 @@ import {
   StaleShaError,
   UnprotectedBaseError,
 } from './content-store.ts'
+import { type EntryContent, rewriteEntry } from './entry-document.ts'
 import { describeObject, formDataToValues } from './fields.ts'
 import { messages } from './messages.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
 import { validateContent } from './validation.ts'
-import { rewriteYaml } from './yaml-document.ts'
 
 export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'CONFLICT'
 
@@ -32,9 +35,47 @@ export interface SaveResult {
   changed: boolean
 }
 
-function requireStore(store: ContentStore | undefined): ContentStore {
+export interface EditTarget {
+  file: string
+  schema: z.ZodObject
+  format: EntryFormat
+}
+
+export interface Saved {
+  sha: string
+  changed: boolean
+}
+
+export function requireStore(store: ContentStore | undefined): ContentStore {
   if (!store) throw new PanelError('FORBIDDEN', messages.inactive)
   return store
+}
+
+export function submittedBody(data: FormData): string {
+  const body = data.get('body')
+  return typeof body === 'string' ? body.replaceAll('\r\n', '\n') : ''
+}
+
+export function validContent(schema: z.ZodObject, format: EntryFormat, data: FormData): EntryContent {
+  const values = formDataToValues(describeObject(schema), data)
+  if (!validateContent(schema, values).success) throw new PanelError('BAD_REQUEST', messages.invalid)
+  return { values, body: format === 'markdown' ? submittedBody(data) : '' }
+}
+
+export async function saveFile(store: ContentStore, target: EditTarget, data: FormData): Promise<Saved> {
+  const baseSha = data.get('sha')
+  if (typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
+  const content = validContent(target.schema, target.format, data)
+  const current = await store.read(target.file)
+  const text = rewriteEntry(current.text, target.format, content)
+  if (text === current.text && current.sha === baseSha) return { sha: current.sha, changed: false }
+  try {
+    const saved = await store.write(target.file, text, baseSha, messages.commit(target.file))
+    return { sha: saved.sha, changed: true }
+  } catch (error) {
+    if (error instanceof StaleShaError) throw new PanelError('CONFLICT', messages.stale)
+    throw error
+  }
 }
 
 export async function saveSection(
@@ -49,22 +90,10 @@ export async function saveSection(
     section: data.get('section'),
     lang: data.get('lang'),
   })
-  const baseSha = data.get('sha')
-  if (!target || typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
-  const values = formDataToValues(describeObject(target.entry.schema), data)
-  if (!validateContent(target.entry.schema, values).success) throw new PanelError('BAD_REQUEST', messages.invalid)
-
+  if (!target) throw new PanelError('BAD_REQUEST', messages.missingSection)
   const { page, section, lang } = target
-  const current = await active.read(target.file)
-  const text = rewriteYaml(current.text, values as Parameters<typeof rewriteYaml>[1])
-  if (text === current.text && current.sha === baseSha) return { page, section, lang, sha: current.sha, changed: false }
-  try {
-    const saved = await active.write(target.file, text, baseSha, messages.commit(target.file))
-    return { page, section, lang, sha: saved.sha, changed: true }
-  } catch (error) {
-    if (error instanceof StaleShaError) throw new PanelError('CONFLICT', messages.stale)
-    throw error
-  }
+  const saved = await saveFile(active, { file: target.file, schema: target.entry.schema, format: 'yaml' }, data)
+  return { page, section, lang, ...saved }
 }
 
 export async function publishContent(store: ContentStore | undefined): Promise<PublishResult> {
