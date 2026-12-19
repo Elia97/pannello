@@ -1,6 +1,6 @@
 {
   "name": "@elia97/pannello",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Il pannello dei contenuti dei siti nati dal template vetrina: moduli dagli schemi Zod, salvataggio con la GitHub App su un ramo content/.",
   "type": "module",
   "license": "MIT",
