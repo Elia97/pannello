@@ -11,11 +11,12 @@ import {
   startSession,
   verifyLinkToken,
 } from './access.ts'
+import { readCloudinaryConfig, type SignedUpload, signUpload } from './cloudinary.ts'
 import type { PublishResult } from './content-store.ts'
 import { sendAccessLink } from './mail.ts'
 import { messages } from './messages.ts'
 import { PanelError, publishContent, type SaveResult, saveSection } from './save.ts'
-import { resolveStore } from './store.ts'
+import { canEdit, resolveStore } from './store.ts'
 
 type FormHandler<T> = (data: FormData, context: ActionAPIContext) => Promise<T>
 
@@ -40,9 +41,20 @@ export function defineFormAction<T>(scope: string, handler: FormHandler<T>): For
   return defineAction({ accept: 'form', handler: guardFormHandler(scope, handler) })
 }
 
-function storeFor(context: ActionAPIContext) {
+function editorOf(context: ActionAPIContext) {
   const signedIn = readSession(readAccessConfig(), context.cookies) !== undefined
-  return resolveStore(context.request.headers, { dev: import.meta.env.DEV, signedIn })
+  return { dev: import.meta.env.DEV, signedIn }
+}
+
+function storeFor(context: ActionAPIContext) {
+  return resolveStore(context.request.headers, editorOf(context))
+}
+
+async function signImageUpload(_data: FormData, context: ActionAPIContext): Promise<SignedUpload> {
+  if (!canEdit(context.request.headers, editorOf(context))) throw new PanelError('FORBIDDEN', messages.inactive)
+  const config = readCloudinaryConfig()
+  if (!config) throw new PanelError('FORBIDDEN', messages.uploadInactive)
+  return signUpload(config)
 }
 
 function requireAccessConfig() {
@@ -85,12 +97,14 @@ async function signOut(_data: FormData, context: ActionAPIContext): Promise<{ si
 export const panelActions: {
   save: FormAction<SaveResult>
   publish: FormAction<PublishResult>
+  signUpload: FormAction<SignedUpload>
   requestLink: FormAction<{ sent: true }>
   signIn: FormAction<{ email: string }>
   signOut: FormAction<{ signedOut: true }>
 } = {
   save: defineFormAction('panel:save', (data, context) => saveSection(pages, languages, storeFor(context), data)),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
+  signUpload: defineFormAction('panel:sign-upload', signImageUpload),
   requestLink: defineFormAction('panel:request-link', requestLink),
   signIn: defineFormAction('panel:sign-in', signIn),
   signOut: defineFormAction('panel:sign-out', signOut),

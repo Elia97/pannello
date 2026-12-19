@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js lists.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js lists.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js page.astro login.astro panel-layout.astro panel-field.astro panel-input.astro panel-item-actions.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -53,8 +53,8 @@ echo "→ astro build"
 ./node_modules/.bin/astro build > build.log 2>&1 || { cat build.log; fail "astro build del sito di prova"; }
 echo "✓ il sito si costruisce con il pannello"
 
-echo "→ astro dev sulla porta ${PORT}, con l'accesso configurato e senza Brevo"
-PANEL_SESSION_SECRET=pack-test-secret-of-at-least-32-characters \
+echo "→ astro dev sulla porta ${PORT}, con l'accesso e Cloudinary configurati e senza Brevo"
+CLOUDINARY_URL=cloudinary://123:pack-test-secret@demo PANEL_SESSION_SECRET=pack-test-secret-of-at-least-32-characters \
   PANEL_ALLOWED_EMAILS=editor@example.com PANEL_EMAIL_FROM=panel@example.com \
   ./node_modules/.bin/astro dev --background --port "${PORT}" > dev.log 2>&1 || { cat dev.log; fail "astro dev"; }
 URL="http://localhost:${PORT}/pannello"
@@ -76,6 +76,17 @@ grep -q '>inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua ingl
 EN="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=en")" || fail "GET della sezione in inglese"
 grep -q 'value="English title"' <<< "${EN}" || fail "in inglese il modulo non legge il file della cartella en/"
 echo "✓ il menu raggruppa per pagina, e la lingua inglese legge il suo file"
+
+grep -q 'name="content.photo.src"' <<< "${PAGE}" || fail "la pagina non ha il campo immagine"
+grep -q 'type="file"' <<< "${PAGE}" || fail "il campo immagine non ha il caricamento"
+grep -q 'name="content.photo.alt"' <<< "${PAGE}" || fail "il campo immagine non ha il testo alternativo"
+SIGNED="$(curl -fsS --max-time 10 -H 'accept: application/json' "http://localhost:${PORT}/_actions/panel.signUpload" --form-string x=1)" \
+  || fail "da loopback la firma del caricamento non risponde"
+grep -q 'https://api.cloudinary.com/v1_1/demo/image/upload' <<< "${SIGNED}" || fail "la firma non porta l'indirizzo di Cloudinary: ${SIGNED}"
+UNSIGNED="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'x-forwarded-for: 203.0.113.7' \
+  "http://localhost:${PORT}/_actions/panel.signUpload" --form-string x=1)"
+[ "${UNSIGNED}" = 403 ] || fail "da fuori, senza sessione, la firma risponde ${UNSIGNED}"
+echo "✓ il campo immagine ha il caricamento, e la firma risponde solo a chi può modificare"
 
 INVALID="$(curl -sS --max-time 10 "${URL}?_action=panel.save" \
   --form-string page=homepage --form-string section=hero --form-string lang=en \

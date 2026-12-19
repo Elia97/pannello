@@ -84,6 +84,20 @@ describe('panelActions', () => {
   })
 })
 
+describe('la firma del caricamento', () => {
+  it('risponde solo a chi può modificare, e solo con Cloudinary configurato', async () => {
+    const sign = handlerOf(panelActions.signUpload)
+    expect((await rejection(sign(new FormData(), context('site.example')))).code).toBe('FORBIDDEN')
+    const inactive = await rejection(sign(new FormData(), context('localhost:4321')))
+    expect([inactive.code, inactive.message]).toEqual(['FORBIDDEN', expect.stringContaining('non è configurato')])
+    vi.stubEnv('CLOUDINARY_URL', 'cloudinary://123:secret@demo')
+    expect(await sign(new FormData(), context('localhost:4321'))).toMatchObject({
+      url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
+      fields: { api_key: '123', signature: expect.stringMatching(/^[0-9a-f]{40}$/) },
+    })
+  })
+})
+
 async function request(data: FormData) {
   let settled = false
   const pending = handlerOf(panelActions.requestLink)(data, context()).finally(() => {
