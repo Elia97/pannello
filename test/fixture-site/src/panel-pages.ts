@@ -1,4 +1,4 @@
-import { definePanelPages } from '@elia97/pannello'
+import { definePanelPages, imageSchema } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
 export const pages = definePanelPages({
@@ -11,6 +11,7 @@ export const pages = definePanelPages({
         schema: z.strictObject({
           section: z.literal('hero'),
           title: z.string().min(1).meta({ label: 'Title' }),
+          photo: imageSchema().meta({ label: 'Photo' }).optional(),
           buttons: z
             .array(z.strictObject({ label: z.string().min(1).meta({ label: 'Button text' }), url: z.string().min(1) }))
             .max(2)

@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
 
-  // Lo carica la pagina del pannello con un tag script, che fallow non segue.
-  "entry": ["src/lists.ts"],
+  // Li carica la pagina del pannello con un tag script, che fallow non segue.
+  "entry": ["src/lists.ts", "src/upload.ts"],
 
   // Un sito Astro di prova, che scripts/pack-test.sh installa con il tarball.
   "ignorePatterns": ["test/fixture-site/**"]

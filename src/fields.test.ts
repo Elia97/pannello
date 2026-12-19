@@ -20,7 +20,7 @@ describe('describeObject', () => {
     expect(fields.find((field) => field.key === 'title')).toMatchObject({ minLength: 1, maxLength: 80 })
     expect(fields.find((field) => field.key === 'align')).toMatchObject({ options: ['start', 'center'] })
     expect(fields.find((field) => field.key === 'image')).toMatchObject({
-      fields: [{ key: 'src', kind: 'image', label: 'Background image' }],
+      fields: [{ key: 'src', kind: 'image', label: 'Immagine', required: true }],
     })
     expect(fields.find((field) => field.key === 'buttons')).toMatchObject({
       max: 2,

@@ -103,6 +103,19 @@ const { title } = Astro.props
     border-color: #991b1b;
     border-width: 2px;
   }
+  .panel-preview {
+    max-width: 100%;
+    max-height: 12rem;
+    align-self: flex-start;
+    border-radius: 0.25rem;
+    object-fit: contain;
+  }
+  .panel-preview[hidden] {
+    display: none;
+  }
+  .panel-upload {
+    margin-top: 0.5rem;
+  }
   .panel-group {
     border: 1px solid #d4d4d4;
     border-radius: 0.25rem;

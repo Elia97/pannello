@@ -1,4 +1,5 @@
 import { messages } from './messages.ts'
+import { announce } from './status.ts'
 
 const ITEMS = ':scope > ol > [data-item]'
 
@@ -28,11 +29,6 @@ export function renumber(list: HTMLElement): void {
   const max = Number(list.dataset.max ?? Number.POSITIVE_INFINITY)
   const add = list.querySelector<HTMLButtonElement>(':scope > [data-add]')
   if (add) add.disabled = list.querySelectorAll(ITEMS).length >= max
-}
-
-function announce(message: string): void {
-  const status = document.querySelector('[data-panel-status]')
-  if (status) status.textContent = message
 }
 
 function addItem(list: HTMLElement, items: HTMLOListElement): void {

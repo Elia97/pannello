@@ -1,5 +1,6 @@
 ---
 import type { Field } from './fields.js'
+import { isPanelImageSrc } from './image-src.js'
 import { messages } from './messages.js'
 
 type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'choice' }>
@@ -20,9 +21,10 @@ const errorId = error ? `${id}-error` : undefined
 const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
 const invalid = error ? 'true' : undefined
 const optional = field.required ? '' : messages.optional
+const preview = field.kind === 'image' && isPanelImageSrc(text)
 ---
 
-{(field.kind === 'text' || field.kind === 'image') && (
+{field.kind === 'text' && (
   <div class="panel-field">
     <label for={id}>{field.label}{optional}</label>
     <input
@@ -37,7 +39,29 @@ const optional = field.required ? '' : messages.optional
       aria-describedby={describedBy}
       autofocus={focus}
     />
-    {field.kind === 'image' && <p class="panel-hint">{messages.imagePath}</p>}
+    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
+    {error && <p id={errorId} class="panel-error">{error}</p>}
+  </div>
+)}
+
+{field.kind === 'image' && (
+  <div class="panel-field" data-image>
+    <label for={id}>{field.label}{optional}</label>
+    <img class="panel-preview" src={preview ? text : undefined} alt={messages.imagePreview} hidden={!preview} data-image-preview />
+    <input
+      id={id}
+      name={name}
+      type="text"
+      inputmode="url"
+      value={text}
+      required={htmlRequired}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+      autofocus={focus}
+      data-image-src
+    />
+    <label for={`${id}-file`} class="panel-upload">{messages.imageChoose}</label>
+    <input id={`${id}-file`} type="file" accept="image/*" data-image-file />
     {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
     {error && <p id={errorId} class="panel-error">{error}</p>}
   </div>

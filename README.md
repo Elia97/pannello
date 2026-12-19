@@ -48,9 +48,30 @@ import { panelActions } from '@elia97/pannello/actions'
 export const server = { contact, panel: panelActions }
 ```
 
-Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, immagine (`widget: 'image'`), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
+Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, immagine (§ Le immagini), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
+
+## Le immagini
+
+Il pacchetto esporta lo schema dell'immagine, da usare al posto di `image()` di Astro, che accetta solo file locali:
+
+```ts
+import { backgroundSchema, imageSchema } from '@elia97/pannello'
+
+z.strictObject({
+  photo: imageSchema().meta({ label: 'Foto' }),           // { src, alt }: il testo alternativo è obbligatorio
+  background: backgroundSchema().optional(),              // { src }: uno sfondo non ne ha
+})
+```
+
+`src` è un indirizzo di Cloudinary, `https://res.cloudinary.com/…`, o un percorso del sito che comincia con `/`, come i segnaposto in `public/`. Nel modulo il campo mostra l'anteprima e «Carica una foto»: il browser chiede la firma all'Action `panel.signUpload`, che risponde solo a chi può salvare, manda la foto direttamente a Cloudinary e scrive nel campo l'indirizzo che Cloudinary restituisce; la foto resta nel contenuto quando si salva. La firma vale un'ora e ammette solo jpg, png, webp, avif e gif.
+
+| Variabile | |
+|---|---|
+| `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@<cloud_name>`, come la dà la console di Cloudinary del committente |
+
+Senza la variabile il campo resta un indirizzo da scrivere, e «Carica una foto» risponde che il caricamento non è configurato. La CSP del sito deve ammettere `https://res.cloudinary.com` fra le immagini e `https://api.cloudinary.com` fra le connessioni della pagina del pannello.
 
 ## Chi entra
 

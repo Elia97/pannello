@@ -10,11 +10,15 @@ interface StoreOptions {
   env?: Record<string, string | undefined>
 }
 
+export function canEdit(headers: Headers, { dev, signedIn }: Pick<StoreOptions, 'dev' | 'signedIn'>): boolean {
+  return signedIn || (dev && isDirectLocalRequest(headers))
+}
+
 export function resolveStore(
   headers: Headers,
   { dev, signedIn, env = process.env }: StoreOptions,
 ): ContentStore | undefined {
-  if (!(signedIn || (dev && isDirectLocalRequest(headers)))) return undefined
+  if (!canEdit(headers, { dev, signedIn })) return undefined
   const github = readGitHubConfig(env)
   if (github) return createGitHubStore(github)
   return dev ? localStore : undefined

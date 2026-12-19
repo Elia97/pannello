@@ -1,5 +1,6 @@
 import { z } from 'astro/zod'
 
+import { backgroundSchema, imageSchema } from '../../src/image.ts'
 import { definePanelPages } from '../../src/sections.ts'
 
 function isAllowedCtaUrl(value: string): boolean {
@@ -17,10 +18,7 @@ export const heroSchema = z.strictObject({
   title: z.string().min(1).max(80).meta({ label: 'Title' }),
   subtitle: z.string().meta({ label: 'Subtitle', widget: 'textarea' }).optional(),
   align: z.enum(['start', 'center']).meta({ label: 'Alignment' }).optional(),
-  image: z
-    .strictObject({ src: z.string().min(1).meta({ label: 'Background image', widget: 'image' }) })
-    .meta({ label: 'Background' })
-    .optional(),
+  image: backgroundSchema().meta({ label: 'Background' }).optional(),
   buttons: z.array(ctaSchema).max(2).meta({ label: 'Buttons' }).default([]),
   tags: z.array(z.string()).optional(),
 })
@@ -28,6 +26,7 @@ export const heroSchema = z.strictObject({
 export const introSchema = z.strictObject({
   section: z.literal('intro'),
   body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
+  photo: imageSchema().meta({ label: 'Photo' }).optional(),
 })
 
 export const pages = definePanelPages({
