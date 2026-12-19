@@ -15,6 +15,9 @@ export const messages = {
   localPublish: 'In locale non si pubblica.',
   unprotected:
     'Pubblica non è attivo: il ramo principale non chiede il controllo «ci», e la pubblicazione si unirebbe senza verifica.',
+  publishConflict:
+    'Pubblica si è fermata: sul sito sono cambiati gli stessi contenuti che hai salvato. Le tue modifiche restano salvate; serve chi segue il sito per riallinearle.',
+  nothingToPublish: 'Niente da pubblicare: salva prima una modifica.',
   saving: 'Salvataggio in corso…',
   publishing: 'Pubblicazione in corso…',
   waitUpload: 'Aspetta che la foto finisca di caricarsi, poi salva.',
@@ -57,6 +60,7 @@ export const messages = {
   uploadFailed: 'La foto non si è caricata: riprova.',
   uploadInactive: 'Il caricamento delle foto non è configurato su questo sito.',
   commit: (file: string) => `fix(content): ${file} aggiornato dal pannello`,
+  mergeBase: (base: string) => `chore(content): ${base} nel ramo dei contenuti`,
   pullTitle: 'fix(content): contenuti aggiornati dal pannello',
   pullBody: 'Modifiche ai contenuti salvate dal pannello.',
   signInTitle: 'Accesso al pannello',

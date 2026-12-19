@@ -28,6 +28,10 @@ export class StaleShaError extends Error {}
 
 export class UnprotectedBaseError extends Error {}
 
+export class ContentConflictError extends Error {}
+
+export class NothingToPublishError extends Error {}
+
 export function gitBlobSha(text: string): string {
   const bytes = Buffer.from(text, 'utf8')
   return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')

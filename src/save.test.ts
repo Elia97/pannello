@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { languages, pages } from '../test/fixtures/sections.ts'
-import { type ContentStore, gitBlobSha, StaleShaError, UnprotectedBaseError } from './content-store.ts'
+import {
+  ContentConflictError,
+  type ContentStore,
+  gitBlobSha,
+  NothingToPublishError,
+  StaleShaError,
+  UnprotectedBaseError,
+} from './content-store.ts'
 import { PanelError, previewContent, publishContent, saveSection } from './save.ts'
 
 const SOURCE = 'section: hero\ntitle: Old title\n'
@@ -125,6 +132,19 @@ describe('publishContent senza il controllo ci', () => {
       throw new Error('boom')
     }
     await expect(publishContent({ ...memoryStore(), publish: broken })).rejects.toThrow('boom')
+  })
+
+  it('traduce il conflitto con main in CONFLICT e il ramo senza modifiche in BAD_REQUEST', async () => {
+    const conflict = async () => {
+      throw new ContentConflictError('content/pannello')
+    }
+    const error = await rejection(publishContent({ ...memoryStore(), publish: conflict }))
+    expect(error.code).toBe('CONFLICT')
+    expect(error.message).toContain('restano salvate')
+    const nothing = async () => {
+      throw new NothingToPublishError('content/pannello')
+    }
+    expect((await rejection(publishContent({ ...memoryStore(), publish: nothing }))).code).toBe('BAD_REQUEST')
   })
 })
 
