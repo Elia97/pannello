@@ -11,7 +11,7 @@
 
 | # | Milestone | gg | Status |
 |---|---|---|---|
-| 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟡 seeded |
+| 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -47,10 +47,10 @@ che fa l'accesso con un POST, così un filtro della posta che apre i link da sol
 posto di chi scrive.
 
 Checklist:
-- [ ] Il link firmato, a scadenza breve, e la pagina con «Entra» che lo scambia con la sessione
-- [ ] La sessione in un cookie firmato, `HttpOnly` e `Secure`, con la sua scadenza e l'uscita
-- [ ] Pagina e Action del pannello rispondono solo a una sessione valida, in locale anche da loopback
-- [ ] La stessa risposta per un indirizzo ammesso e per uno che non lo è, perché la pagina non dica chi può entrare
+- [x] Il link firmato, a scadenza breve, e la pagina con «Entra» che lo scambia con la sessione
+- [x] La sessione in un cookie firmato, `HttpOnly` e `Secure`, con la sua scadenza e l'uscita
+- [x] Pagina e Action del pannello rispondono solo a una sessione valida, in locale anche da loopback
+- [x] La stessa risposta per un indirizzo ammesso e per uno che non lo è, perché la pagina non dica chi può entrare
 
 ### 1.3 feat(panel): i moduli di tutte le sezioni
 
@@ -62,9 +62,9 @@ schema torna come un messaggio solo in cima, e la pagina si ricarica dall'archiv
 scritto.
 
 Checklist:
-- [ ] Il registro con la pagina e la lingua di ogni sezione, nella forma che `gen:section` di officina scrive, senza elenchi tenuti a mano
-- [ ] Il menu raggruppato per pagina, e la lingua da scegliere dove ce n'è più di una
-- [ ] Gli errori dello schema in italiano, sul campo che li ha, e il modulo che tiene quanto scritto
+- [x] Il registro con la pagina e la lingua di ogni sezione, nella forma che `gen:section` di officina scrive, senza elenchi tenuti a mano
+- [x] Il menu raggruppato per pagina, e la lingua da scegliere dove ce n'è più di una
+- [x] Gli errori dello schema in italiano, sul campo che li ha, e il modulo che tiene quanto scritto
 
 ### 1.4 feat(panel): le immagini su Cloudinary con l'upload firmato
 
@@ -79,9 +79,9 @@ di Astro, che accetta solo file locali e che il generatore dei campi non riconos
 immagine è un testo con il percorso.
 
 Checklist:
-- [ ] Lo schema dell'immagine esportato dal pacchetto, con e senza testo alternativo
-- [ ] La rotta che firma l'upload, solo con una sessione valida
-- [ ] Il campo con il caricamento, l'anteprima e il testo alternativo obbligatorio dove lo schema lo ha
+- [x] Lo schema dell'immagine esportato dal pacchetto, con e senza testo alternativo
+- [x] La rotta che firma l'upload, solo con una sessione valida
+- [x] Il campo con il caricamento, l'anteprima e il testo alternativo obbligatorio dove lo schema lo ha
 
 ### 1.5 feat(panel): l'anteprima e le salvaguardie di Salva e Pubblica
 
@@ -94,10 +94,10 @@ deploy che Vercel scrive su GitHub per il commit, con la GitHub App del sito e s
 Vercel: il permesso in lettura che serve all'App va nel README.
 
 Checklist:
-- [ ] L'anteprima di Vercel del ramo dopo il salvataggio
-- [ ] Lo stato di attesa su Salva e Pubblica, che durano secondi
-- [ ] Pubblica rifiuta se il ramo principale non ha il controllo `ci` obbligatorio, perché senza regole l'unione automatica unisce subito
-- [ ] Un salvataggio su una versione superata chiede di ricaricare, con il modulo della 1.3 che tiene quanto scritto
+- [x] L'anteprima di Vercel del ramo dopo il salvataggio
+- [x] Lo stato di attesa su Salva e Pubblica, che durano secondi
+- [x] Pubblica rifiuta se il ramo principale non ha il controllo `ci` obbligatorio, perché senza regole l'unione automatica unisce subito
+- [x] Un salvataggio su una versione superata chiede di ricaricare, con il modulo della 1.3 che tiene quanto scritto
 
 ### 1.7 feat(panel): le voci delle collection
 
@@ -108,10 +108,10 @@ creazione. Oggi l'archivio sa soltanto leggere e riscrivere un file che esiste: 
 sono nuovi, in locale e con GitHub.
 
 Checklist:
-- [ ] Il registro delle collection, nella forma che `gen:collection` di officina scrive
-- [ ] L'elenco delle voci di una collection, e la voce nuova con l'indirizzo che non cambia dopo
-- [ ] Creare e togliere un file nell'archivio locale e in quello GitHub, con la stessa protezione dalle versioni superate
-- [ ] Togliere una voce chiede conferma
+- [x] Il registro delle collection, nella forma che `gen:collection` di officina scrive
+- [x] L'elenco delle voci di una collection, e la voce nuova con l'indirizzo che non cambia dopo
+- [x] Creare e togliere un file nell'archivio locale e in quello GitHub, con la stessa protezione dalle versioni superate
+- [x] Togliere una voce chiede conferma
 
 Sovrapposizioni: la 1.3 e la 1.4 toccano lo stesso generatore dei campi, che la 1.4 estende con il
 campo immagine; la 1.3 e la 1.5 lo stesso ritorno del modulo dopo un errore; la 1.3 e la 1.7 il
