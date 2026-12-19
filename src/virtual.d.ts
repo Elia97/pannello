@@ -1,5 +1,6 @@
 declare module 'virtual:pannello/sections' {
-  export const sections: import('./sections.ts').PanelSections
+  export const pages: import('./sections.ts').PanelPages
   export const route: string
   export const site: string | null
+  export const languages: import('./sections.ts').PanelLanguages | null
 }

@@ -3,15 +3,18 @@ import type { Field } from './fields.js'
 import { messages } from './messages.js'
 import PanelInput from './panel-input.astro'
 import PanelItemActions from './panel-item-actions.astro'
+import type { FieldErrors } from './validation.js'
 
 interface Props {
   field: Field
   name: string
   value: unknown
+  errors?: FieldErrors
+  focus?: string | undefined
   insideOptional?: boolean
 }
 
-const { field, name, value, insideOptional = false } = Astro.props
+const { field, name, value, errors = {}, focus, insideOptional = false } = Astro.props
 const htmlRequired = field.required && !insideOptional
 const text = typeof value === 'string' ? value : ''
 const items = Array.isArray(value) ? value : []
@@ -19,29 +22,48 @@ const record = (typeof value === 'object' && value !== null ? value : {}) as Rec
 const optional = field.required ? '' : messages.optional
 const itemValue = (item: unknown, key: string) =>
   typeof item === 'object' && item !== null ? (item as Record<string, unknown>)[key] : item
+const error = errors[name]
+const errorId = `${name.replaceAll('.', '-')}-error`
 ---
 
 {field.kind === 'fixed' && <input type="hidden" name={name} value={field.value} />}
 
 {(field.kind === 'text' || field.kind === 'image' || field.kind === 'textarea' || field.kind === 'choice') && (
-  <PanelInput field={field} name={name} value={text} required={htmlRequired} />
+  <PanelInput field={field} name={name} value={text} required={htmlRequired} error={error} focus={name === focus} />
 )}
 
 {field.kind === 'group' && (
-  <fieldset class="panel-group">
+  <fieldset class="panel-group" aria-describedby={error ? errorId : undefined}>
     <legend>{field.label}{optional}</legend>
-    {field.fields.map((child) => <Astro.self field={child} name={`${name}.${child.key}`} value={record[child.key]} insideOptional={insideOptional || !field.required} />)}
+    {error && <p id={errorId} class="panel-error">{error}</p>}
+    {field.fields.map((child) => (
+      <Astro.self
+        field={child}
+        name={`${name}.${child.key}`}
+        value={record[child.key]}
+        errors={errors}
+        focus={focus}
+        insideOptional={insideOptional || !field.required}
+      />
+    ))}
   </fieldset>
 )}
 
 {field.kind === 'list' && (
-  <fieldset class="panel-group" data-list={name} data-max={field.max}>
+  <fieldset class="panel-group" data-list={name} data-max={field.max} aria-describedby={error ? errorId : undefined}>
     <legend>{field.label}{field.max ? messages.atMost(field.max) : ''}</legend>
+    {error && <p id={errorId} class="panel-error">{error}</p>}
     <ol class="panel-items" data-items>
       {items.map((item, index) => (
         <li class="panel-item" data-item>
           {field.item.map((child) => (
-            <Astro.self field={child} name={`${name}.${index}.${child.key}`} value={itemValue(item, child.key)} />
+            <Astro.self
+              field={child}
+              name={`${name}.${index}.${child.key}`}
+              value={itemValue(item, child.key)}
+              errors={errors}
+              focus={focus}
+            />
           ))}
           <PanelItemActions />
         </li>

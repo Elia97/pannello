@@ -1,9 +1,8 @@
-import { z } from 'astro/zod'
-
 import { type ContentStore, type PublishResult, StaleShaError } from './content-store.ts'
 import { describeObject, formDataToValues } from './fields.ts'
 import { messages } from './messages.ts'
-import { findSection, type PanelSections } from './sections.ts'
+import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
+import { validateContent } from './validation.ts'
 import { rewriteYaml } from './yaml-document.ts'
 
 export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'CONFLICT'
@@ -18,7 +17,9 @@ export class PanelError extends Error {
 }
 
 export interface SaveResult {
+  page: string
   section: string
+  lang: string | undefined
   sha: string
   changed: boolean
 }
@@ -29,27 +30,29 @@ function requireStore(store: ContentStore | undefined): ContentStore {
 }
 
 export async function saveSection(
-  sections: PanelSections,
+  pages: PanelPages,
+  languages: PanelLanguages | null,
   store: ContentStore | undefined,
   data: FormData,
 ): Promise<SaveResult> {
   const active = requireStore(store)
-  const id = data.get('section')
+  const target = findTarget(pages, languages, {
+    page: data.get('page'),
+    section: data.get('section'),
+    lang: data.get('lang'),
+  })
   const baseSha = data.get('sha')
-  const section = findSection(sections, id)
-  if (!section || typeof id !== 'string' || typeof baseSha !== 'string') {
-    throw new PanelError('BAD_REQUEST', messages.missingSection)
-  }
-  const values = formDataToValues(describeObject(section.schema), data)
-  const parsed = section.schema.safeParse(values)
-  if (!parsed.success) throw new PanelError('BAD_REQUEST', z.prettifyError(parsed.error))
+  if (!target || typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
+  const values = formDataToValues(describeObject(target.entry.schema), data)
+  if (!validateContent(target.entry.schema, values).success) throw new PanelError('BAD_REQUEST', messages.invalid)
 
-  const current = await active.read(section.file)
+  const { page, section, lang } = target
+  const current = await active.read(target.file)
   const text = rewriteYaml(current.text, values as Parameters<typeof rewriteYaml>[1])
-  if (text === current.text && current.sha === baseSha) return { section: id, sha: current.sha, changed: false }
+  if (text === current.text && current.sha === baseSha) return { page, section, lang, sha: current.sha, changed: false }
   try {
-    const saved = await active.write(section.file, text, baseSha, messages.commit(id))
-    return { section: id, sha: saved.sha, changed: true }
+    const saved = await active.write(target.file, text, baseSha, messages.commit(target.file))
+    return { page, section, lang, sha: saved.sha, changed: true }
   } catch (error) {
     if (error instanceof StaleShaError) throw new PanelError('CONFLICT', messages.stale)
     throw error

@@ -10,25 +10,34 @@ Il pannello è nato dalla sonda di `vetrina` (Elia97/vetrina#289); le voci ancor
 pnpm add @elia97/pannello
 ```
 
-L'integrazione inietta la pagina `/pannello` e quella d'accesso `/pannello/accesso`, rese a richiesta, e legge le sezioni da un modulo del sito:
+L'integrazione inietta la pagina `/pannello` e quella d'accesso `/pannello/accesso`, rese a richiesta, e legge il registro delle pagine da un modulo del sito:
 
 ```js
 // astro.config.mjs
 import panel from '@elia97/pannello'
 
 export default defineConfig({
-  integrations: [panel({ sections: './src/lib/panel/sections.ts' })],
+  integrations: [panel({ pages: './src/lib/panel/pages.ts' })],
 })
 ```
 
 ```ts
-// src/lib/panel/sections.ts
-import { definePanelSections } from '@elia97/pannello'
+// src/lib/panel/pages.ts
+import { definePanelPages } from '@elia97/pannello'
 
-export const sections = definePanelSections({
-  hero: { title: 'Homepage · Hero', file: 'src/content/homepage/hero.yml', schema: heroSchema },
+export const pages = definePanelPages({
+  homepage: {
+    title: 'Homepage',
+    sections: {
+      hero: { title: 'Hero', file: 'src/content/homepage/hero.yml', schema: heroSectionSchema() },
+    },
+  },
 })
 ```
+
+Ogni sezione è un singleton, raggruppato nel menu sotto la sua pagina. Il registro è la forma che i generatori di officina scrivono: `gen:collection` apre la pagina, `gen:section` aggiunge la sezione nel suo `sections`.
+
+Le lingue non si elencano: il pannello le prende da `i18n` di `astro.config` (per una voce `{ path, codes }`, la cartella è `path`), e dove ce n'è più di una chi scrive la sceglie sopra il modulo. Il `file` del registro è quello della lingua di default; quello di un'altra lingua sta nella cartella della lingua accanto, `src/content/homepage/en/hero.yml`, come nel template.
 
 Le Action si registrano con la chiave `panel`, che la pagina chiama per nome:
 
@@ -39,7 +48,7 @@ import { panelActions } from '@elia97/pannello/actions'
 export const server = { contact, panel: panelActions }
 ```
 
-Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, immagine (`widget: 'image'`), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema, e un valore che lo schema rifiuta torna con il suo messaggio.
+Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), scelta da un `z.enum`, immagine (`widget: 'image'`), gruppi e liste, con le etichette da `.meta({ label, hint })`. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 

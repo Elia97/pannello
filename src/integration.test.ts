@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import panel, { sectionsModule } from './integration.ts'
+import panel, { panelLanguages, sectionsModule } from './integration.ts'
 
-function setup(options: Parameters<typeof panel>[0], site?: string) {
+function setup(options: Parameters<typeof panel>[0], site?: string, i18n?: unknown) {
   const injectRoute = vi.fn()
   const updateConfig = vi.fn()
   const hook = panel(options).hooks['astro:config:setup'] as (params: unknown) => void
-  hook({ config: { root: new URL('file:///site/'), site }, injectRoute, updateConfig })
+  hook({ config: { root: new URL('file:///site/'), site, i18n }, injectRoute, updateConfig })
   return { injectRoute, updateConfig }
 }
 
 describe('panel', () => {
   it('inietta la pagina a richiesta e porta le sezioni del sito nel modulo virtuale', async () => {
-    const { injectRoute, updateConfig } = setup({ sections: './src/panel.ts' })
+    const { injectRoute, updateConfig } = setup({ pages: './src/panel.ts' })
     expect(injectRoute).toHaveBeenCalledWith({
       pattern: '/pannello',
       entrypoint: '@elia97/pannello/page.astro',
@@ -29,18 +29,28 @@ describe('panel', () => {
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
     expect(plugin.load('\0virtual:pannello/sections')).toBe(
-      'export { sections } from "/site/src/panel.ts"\nexport const route = "/pannello"\nexport const site = null\n',
+      'export { pages } from "/site/src/panel.ts"\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\n',
     )
     expect(plugin.load('other')).toBeUndefined()
   })
 
-  it('accetta un percorso assoluto, un indirizzo diverso e il sito per il link d’accesso', () => {
-    const { injectRoute, updateConfig } = setup({ sections: '/abs/panel.ts', route: '/admin' }, 'https://site.example')
+  it('accetta un percorso assoluto, un indirizzo diverso, il sito per il link d’accesso e le lingue di i18n', () => {
+    const i18n = { defaultLocale: 'it', locales: ['it', { path: 'english', codes: ['en', 'en-US'] }] }
+    const { injectRoute, updateConfig } = setup(
+      { pages: '/abs/panel.ts', route: '/admin' },
+      'https://site.example',
+      i18n,
+    )
     expect(injectRoute).toHaveBeenCalledWith(expect.objectContaining({ pattern: '/admin' }))
     expect(injectRoute).toHaveBeenCalledWith(expect.objectContaining({ pattern: '/admin/accesso' }))
     const module = updateConfig.mock.calls[0]?.[0].vite.plugins[0].load('\0virtual:pannello/sections')
     expect(module).toContain('"/abs/panel.ts"')
     expect(module).toContain('export const site = "https://site.example"')
+    expect(module).toContain('export const languages = {"default":"it","all":["it","english"]}')
     expect(sectionsModule('/x.ts', '/p').name).toBe('pannello:sections')
+  })
+
+  it('senza i18n il sito non ha lingue', () => {
+    expect(panelLanguages(undefined)).toBeNull()
   })
 })
