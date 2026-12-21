@@ -27,7 +27,7 @@ Regole che il disegno non cambia:
 - **Una sezione è un modulo**: i campi vengono dallo schema del sito, in quell'ordine, con
   etichetta, aiuto e limiti dello schema.
 - **Niente JavaScript obbligatorio**: ogni azione è un modulo che funziona anche senza script; lo
-  script aggiunge l'attesa, le liste, l'anteprima e il caricamento delle foto.
+  script aggiunge l'attesa, le liste, l'anteprima, il caricamento delle foto e il canvas.
 - **L'aspetto è neutro e uguale per ogni sito**; del sito entrano soltanto il colore d'accento e
   il logo.
 
@@ -47,6 +47,9 @@ sezioni e con le raccolte, la lingua se il sito ne ha più d'una, Pubblica ed Es
 il menu sta a sinistra, sempre aperto; sul telefono si apre da un pulsante in alto e si chiude
 dopo la scelta.
 
+Accanto al modulo di P1 e di P3 c'è il **canvas**: la sezione, o la voce, com'è sul sito, che si
+aggiorna mentre si scrive (§ Il canvas di anteprima).
+
 ## I casi limite
 
 | Codice | Quando succede | Che cosa serve | Il messaggio |
@@ -57,6 +60,8 @@ dopo la scelta.
 | CL-CA2 | Una lista è al massimo | «Aggiungi» spento, e il massimo detto nell'etichetta | «I servizi (al massimo 3)» |
 | CL-FO1 | Si salva mentre una foto si carica | Fermare il salvataggio e dire perché | «Aspetta che la foto finisca di caricarsi, poi salva.» |
 | CL-FO2 | La foto non si carica | Il campo torna com'era, e si può riprovare | «La foto non si è caricata: riprova.» |
+| CL-AN1 | Mentre si scrive un campo non è valido | Il canvas tiene l'ultima versione buona, attenuata, e dice che cosa aspetta | «L'anteprima aspetta i campi segnati» e il campo che manca |
+| CL-AN2 | Il canvas non si costruisce: il componente del sito si rompe, o il server non risponde | Il modulo funziona lo stesso; dopo Salva resta l'anteprima del sito intero | «L'anteprima qui accanto non si carica: le modifiche si salvano lo stesso.» |
 | CL-SA1 | Qualcun altro ha cambiato la sezione dopo l'apertura | Tenere quanto scritto, e scegliere fra sostituire e ricaricare | il messaggio `stale` e «Ricarica la versione attuale» |
 | CL-SA2 | Si salva senza aver cambiato niente | Dirlo, senza un errore | «Niente da salvare: il contenuto è identico.» |
 | CL-SA3 | L'anteprima non si costruisce, o tarda | Le modifiche restano salvate; dirlo senza allarmare | `previewFailed`, `previewLate` |
@@ -85,6 +90,9 @@ per gli esiti, rosso per gli errori, con un'icona, perché il colore da solo non
 2. Cambia il titolo, un servizio, la foto: «Carica una foto» → «Caricamento della foto in corso…» →
    l'anteprima dell'immagine e «Foto caricata: salva le modifiche per tenerla».
    - Salva durante il caricamento → CL-FO1; caricamento fallito → CL-FO2.
+   - Mentre scrive, il canvas accanto si aggiorna: «Si aggiorna…» → «Aggiornata». Un clic su un
+     testo del canvas apre l'elemento e mette a fuoco il suo campo; un campo a fuoco si vede
+     segnato nel canvas. Un campo non valido → CL-AN1; il canvas non si carica → CL-AN2.
 3. «Salva le modifiche» → «Salvataggio in corso…», i pulsanti spenti → «Salvato.»
    - Campi sbagliati → CL-CA1; nessuna modifica → CL-SA2; sezione cambiata da altri → CL-SA1.
 4. Sotto l'esito, «Anteprima in preparazione…» → «Apri l'anteprima», in una scheda nuova.
@@ -149,9 +157,71 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
 - **La riga sul modo di salvare** compare solo in locale, come un'etichetta sotto il titolo: la
   legge chi segue il sito. In produzione non si mostra.
 
+## Il canvas di anteprima
+
+Chiesto da Elia il 21/12, dopo l'approvazione delle schermate: vedere le modifiche mentre si
+scrive, senza salvare e senza aspettare Vercel, e arrivare a un campo cliccando sul sito. Le
+schermate stanno nella pagina Wireframe, nella sezione «Canvas · L'anteprima accanto al modulo».
+
+**Come si vede**
+
+- **Su schermo largo** il modulo si stringe in una colonna di 448 px che scorre da sola, con Salva
+  in fondo; il resto è il canvas. In cima al canvas: «Anteprima», le larghezze Computer, Tablet e
+  Telefono (schede segmentate del kit) e lo stato, «Aggiornata», «Si aggiorna…» o «Aspetta i campi
+  segnati». Sotto, la sezione com'è sul sito, rimpicciolita per stare nel canvas, con la scala
+  detta in una riga.
+- **Sul telefono** due schede sotto la barra in alto, «Modulo» e «Anteprima»; la barra di
+  salvataggio resta in fondo a tutte e due. L'anteprima è la sezione alla larghezza vera, già
+  scorsa sul campo che si stava scrivendo.
+- **Dal canvas al campo**: passando sopra un testo compare il suo contorno con il nome del campo
+  («Titolo · servizio 2»); il clic, o il tocco, apre l'elemento della lista e mette a fuoco il
+  campo, e sul telefono torna alla scheda Modulo. Al contrario, il campo a fuoco nel modulo è
+  segnato nel canvas, con l'accento del sito. Da tastiera e con il lettore di schermo la strada
+  resta il modulo: il canvas è una scorciatoia, e ha un titolo per chi non vede.
+- **Si scrive soltanto nel modulo**: il canvas non è modificabile, perché limiti, liste e formati
+  stanno nel modulo.
+- **Senza JavaScript** il canvas non c'è, e P1 e P3 sono quelli di sempre.
+- **L'anteprima di Vercel** resta, dopo Salva, come controllo del sito intero; il canvas mostra
+  la sola sezione.
+
+**Come funziona: la prova del 21/12**
+
+La prova, su una copia del portfolio, ha retto:
+
+- una route del pannello, `prerender = false`, riceve i valori del modulo, li valida con lo schema
+  della sezione e rende il componente del sito con il CSS del sito: circa 6 ms;
+- dalla fine della scrittura al canvas aggiornato passano circa 160 ms, con 300 ms di attesa
+  dopo l'ultimo tasto;
+- i testi si riconoscono senza toccare i componenti: nella sola anteprima ogni valore di testo
+  porta in coda il percorso del campo in caratteri invisibili, che il canvas legge e toglie. Si
+  marcano soltanto i campi di testo, mai indirizzi, scelte e immagini: le foto avranno un
+  attributo nel componente;
+- un clic finiva sul link che copre tutta la scheda (`after:inset-0`) invece che sul titolo: il
+  canvas sceglie il testo marcato la cui area contiene il punto.
+
+Che cosa chiede ai siti, e va nella voce della milestone:
+
+- **ogni sezione dichiara il suo componente** in `definePanelPages`, e ogni raccolta quello della
+  sua voce; il testo in Markdown di una voce si trasforma al momento;
+- **la CSP del pannello** ammette l'iframe della stessa origine (`frame-src 'self'`);
+- **`vercel.json`** oggi vieta l'iframe a tutto il sito (`X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`): la route del canvas ha bisogno di un'eccezione con `SAMEORIGIN` e
+  `'self'`, nel template `vetrina` e in ogni sito, come quella che c'è già per la protezione dai
+  bot;
+- **il canvas si aggiorna senza ricaricare l'iframe**, così non perde lo scorrimento né il segno
+  del campo.
+
+**Da decidere**
+
+- **La pagina intera nel canvas**, con le altre sezioni intorno: più fedele, ma ogni pagina del
+  sito deve diventare una vista che riceve le sezioni; la prova ha fatto la sola sezione.
+- **La pagina d'ingresso** dopo «Entra», da valutare quando il canvas è deciso.
+
 ## Decise con Elia, il 21/12
 
 - **Il disegno è approvato**: le schermate di P0–P5, su schermo largo e telefono, con i loro stati.
+  La sera stessa Elia lo ha riaperto per il canvas di anteprima, e ha approvato anche quello:
+  lo schermo largo, gli stati «Si aggiorna» e «Aspetta i campi segnati», il telefono a schede.
 - **Il font resta `system-ui`**: il pannello non serve un font suo; Geist resta soltanto nel file
   Figma, che è il kit.
 - **«Bozza» nell'elenco delle voci**: accanto alle voci con il campo `draft` vero, dove lo schema
