@@ -189,6 +189,7 @@ ENTRY="$(curl -sS --max-time 10 "${CANVAS}" --form-string collection=posts --for
 grep -q '<p>One <strong>two</strong>.</p>' <<< "${ENTRY}" || fail "il canvas non trasforma il Markdown della voce"
 grep -rlE 'site-hero' dist/server | grep -q . || fail "la build non ha il CSS del sito per il canvas"
 grep -oE '"route":"/pannello","[^}]*"styles":\[[^]]*' -r dist/server | grep -q 'site-hero' && fail "nella build il CSS del sito è nella pagina del pannello"
+grep -rqE '\.panel-canvas-frame\{[^}]*overflow:clip' dist || fail "il riquadro del canvas può scorrere: un clic su un testo decentrato lo sposta"
 echo "✓ il canvas rende sezioni e voci con il CSS del sito, solo a chi può modificare, e il pannello resta senza"
 
 CONFIRM="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=seo&lang=it&remove")" || fail "GET della conferma"
