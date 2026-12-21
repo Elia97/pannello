@@ -96,6 +96,31 @@ export function viewQuery(view: PanelView, lang = viewLang(view)): string {
   }
 }
 
+export function canvasPath(route: string, languages: PanelLanguages | null, lang?: string): string {
+  const path = `${route.replace(/\/$/, '')}/anteprima`
+  // Con la lingua di default nell'indirizzo il routing i18n di Astro risponde 404 (prefixDefaultLocale: false).
+  return languages && lang !== undefined && lang !== languages.default ? `${path}/${lang}` : path
+}
+
+export interface ViewCanvas {
+  action: string
+  place: string
+  kind: 'section' | 'entry'
+}
+
+export function viewCanvas(
+  view: PanelView,
+  route: string,
+  languages: PanelLanguages | null,
+  trail: { parent?: string | undefined; current: string },
+): ViewCanvas | undefined {
+  if (view.kind !== 'section' && view.kind !== 'entry') return undefined
+  const { component } = view.kind === 'section' ? view.target.entry : view.target.definition
+  if (!component) return undefined
+  const place = [trail.parent, trail.current].filter(Boolean).join(' › ')
+  return { action: canvasPath(route, languages, view.target.lang), place, kind: view.kind }
+}
+
 export function panelUrl(route: string, query: string, outcome?: string): string {
   const params = [query, outcome && `outcome=${outcome}`].filter(Boolean).join('&')
   return params ? `${route}?${params}` : route

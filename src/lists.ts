@@ -1,3 +1,4 @@
+import { openAround } from './details.ts'
 import { messages } from './messages.ts'
 import { announce } from './status.ts'
 
@@ -118,11 +119,7 @@ export function onInput(event: Event): void {
 
 // Un campo dentro un <details> chiuso non può prendere il fuoco, e il browser ferma l'invio senza dirlo.
 export function onInvalid(event: Event): void {
-  let details = event.target instanceof Element ? event.target.closest('details') : null
-  while (details) {
-    details.open = true
-    details = details.parentElement?.closest('details') ?? null
-  }
+  if (event.target instanceof Element) openAround(event.target)
 }
 
 document.addEventListener('click', onClick)

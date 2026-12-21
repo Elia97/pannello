@@ -66,6 +66,45 @@ panel({ pages: './src/lib/panel/pages.ts', accent: '#9a3412', logo: '/favicon.sv
 
 Dopo «Entra» si arriva all'ingresso, `/pannello` senza parametri: le pagine con le loro sezioni e le raccolte con il numero delle voci. «Inizio», in cima al menu, ci riporta. Su schermo largo il menu sta a sinistra, sempre aperto; sotto i 768 px si apre dal pulsante in alto e si chiude con ✕, con Esc o scegliendo una voce, anche senza JavaScript.
 
+## L'anteprima mentre si scrive
+
+Accanto al modulo di una sezione o di una voce c'è il canvas: la sezione com'è sul sito, che si aggiorna mentre si scrive. Un clic su un suo testo apre il campo nel modulo, e il campo a fuoco si vede segnato nel canvas. Su schermo largo sta a destra del modulo, con le larghezze Computer, Tablet e Telefono; sotto i 1152 px modulo e anteprima sono due schede. Senza JavaScript non c'è. Il sito intero lo mostra l'anteprima di Vercel, dopo Salva (§ Dove scrive).
+
+Il sito dà all'integrazione il suo layout, e al registro il componente di ogni sezione:
+
+```js
+// astro.config.mjs
+panel({ pages: './src/lib/panel/pages.ts', layout: './src/layouts/document.astro' })
+```
+
+```ts
+// src/lib/panel/pages.ts
+import Hero from '@/components/homepage/hero.astro'
+
+hero: { title: 'Hero', file: 'src/content/homepage/hero.yml', schema: heroSectionSchema(), component: Hero },
+```
+
+- `layout` è un componente che rende il documento, con il CSS e i font del sito, e mette la sezione nel suo `<slot />`: riceve soltanto `title`. Meglio quello senza testata e piè di pagina. Senza `layout`, o per una sezione senza `component`, il pannello resta come senza canvas.
+- `component` di una sezione riceve come props i valori dello schema, come `<Hero {...data} />`. Quello di una collection, facoltativo anche lui, riceve `entry` con `id`, `collection` e `data`, e il corpo di un documento Markdown nel suo `<slot />`.
+
+I componenti li importa soltanto la route del canvas, `/pannello/anteprima`: il pannello e le Action leggono il registro senza, e il CSS del sito non arriva nel pannello. La route risponde a chi può salvare, riceve i valori del modulo, li valida con lo schema e non scrive niente. Il Markdown lo trasforma [marked](https://marked.js.org), che può scostarsi dal sito nelle virgolette tipografiche e nei colori del codice.
+
+Per riconoscere i testi, nel solo canvas ogni valore di testo porta in coda il nome del suo campo in caratteri invisibili, che il pannello legge e toglie. Un componente che confronta un testo con un valore fisso (`kind === 'Ecommerce'`) lì non lo trova: per quello lo schema ha `z.enum`, che non si marca, come non si marcano indirizzi e immagini. Quando si aggiungono o si tolgono elementi il pannello lancia `astro:page-load` nella pagina del canvas, l'evento di `<ClientRouter />`, così gli script del sito si legano agli elementi nuovi.
+
+Il canvas è un iframe della stessa origine, che il sito deve ammettere. Nella CSP della pagina del pannello serve `frame-src 'self'`; se `vercel.json` vieta gli iframe a tutto il sito, un'eccezione per la sola route del canvas, dopo la regola generale:
+
+```json
+{
+  "source": "/pannello/anteprima/:path*",
+  "headers": [
+    { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+    { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+  ]
+}
+```
+
+Se il browser lo vieta, o un componente si rompe, il canvas dice che non si carica e il modulo continua a salvare.
+
 ## Le collection
 
 Le voci di una collection — i servizi, gli articoli — si elencano, si aggiungono, si modificano e si tolgono. Il registro sta in un secondo modulo del sito, che `gen:collection` di officina scrive con una chiave per collection:

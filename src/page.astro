@@ -1,6 +1,6 @@
 ---
 import { actions } from 'astro:actions'
-import { collections, languages, pages, route } from 'virtual:pannello/sections'
+import { collections, hasCanvas, languages, pages, route } from 'virtual:pannello/sections'
 import { parse } from 'yaml'
 
 import { loginPath, readAccessConfig, readSession } from './access.js'
@@ -11,6 +11,7 @@ import { describeObject } from './fields.js'
 import { languageName, submittedEntry, submittedForm } from './form-state.js'
 import { messages } from './messages.js'
 import { notice, pageNotice } from './notices.js'
+import PanelCanvas from './panel-canvas.astro'
 import PanelEntries from './panel-entries.astro'
 import PanelForm from './panel-form.astro'
 import PanelFrame from './panel-frame.astro'
@@ -28,7 +29,7 @@ import PanelSubmit from './panel-submit.astro'
 import { targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
 import type { FieldErrors } from './validation.js'
-import { type PanelView, panelUrl, resolveView, viewLang, viewPlace, viewQuery } from './view.js'
+import { type PanelView, panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.js'
 
 if (Astro.getActionResult(actions.panel.signOut)?.data)
   return Astro.redirect(`${loginPath(route)}?outcome=signed-out`, 303)
@@ -186,6 +187,7 @@ if (view.kind === 'home') {
   note = entries.length > 0 ? messages.entryCount(entries.length) : messages.emptyCollection
 }
 
+const canvas = hasCanvas ? viewCanvas(view, route, languages, trail) : undefined
 const switchable = languages !== null && languages.all.length > 1
 const named = view.kind === 'new' ? title : trail.current
 const heading =
@@ -194,7 +196,7 @@ const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searc
 ---
 
 <PanelLayout title={shown ? `${shown.title} · ${title}` : title}>
-  <PanelFrame trail={trail} email={email}>
+  <PanelFrame trail={trail} email={email} canvas={canvas !== undefined}>
     <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={viewPlace(view)} />
     {store.publish && (
       <form slot="actions" method="POST" action={here(actions.panel.publish)} data-panel-busy="publish">
@@ -256,9 +258,11 @@ const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searc
         sha={removal.sha}
       />
     )}
+    {canvas && <PanelCanvas slot="canvas" {...canvas} />}
   </PanelFrame>
   <script>
     import './busy.js'
+    import './canvas.js'
     import './lists.js'
     import './preview.js'
     import './upload.js'

@@ -1,6 +1,8 @@
 import { definePanelCollections } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
+import Post from './components/post.astro'
+
 export const collections = definePanelCollections({
   services: {
     title: 'Services',
@@ -19,6 +21,7 @@ export const collections = definePanelCollections({
   posts: {
     title: 'Posts',
     folder: 'src/content/posts',
+    component: Post,
     format: 'markdown',
     schema: z.strictObject({
       title: z.string().min(1).meta({ label: 'Title' }),

@@ -1,7 +1,7 @@
 import type { z } from 'astro/zod'
 
 import { describeObject } from './fields.ts'
-import type { PanelLanguages } from './sections.ts'
+import type { PanelComponent, PanelLanguages } from './sections.ts'
 
 export type EntryFormat = 'yaml' | 'markdown'
 
@@ -10,6 +10,7 @@ export interface PanelCollection {
   folder: string
   format: EntryFormat
   schema: z.ZodObject
+  component?: PanelComponent
 }
 
 export type PanelCollections = Record<string, PanelCollection>

@@ -25,11 +25,12 @@ describe('panel', () => {
     })
     const { vite } = updateConfig.mock.calls[0]?.[0] ?? {}
     expect(vite.ssr.noExternal).toEqual(['@elia97/pannello'])
+    expect(injectRoute).toHaveBeenCalledTimes(2)
     const plugin = vite.plugins[0]
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
     expect(plugin.load('\0virtual:pannello/sections')).toBe(
-      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\nexport const theme = {"accent":"#171717","accentForeground":"#ffffff","accentText":"#171717","accentSoft":"#e8e8e8","accentRing":"#171717","logo":null,"name":null,"initials":null}\n',
+      'export { pages } from "/site/src/panel.ts?pannello-registry"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\nexport const theme = {"accent":"#171717","accentForeground":"#ffffff","accentText":"#171717","accentSoft":"#e8e8e8","accentRing":"#171717","logo":null,"name":null,"initials":null}\nexport const hasCanvas = false\n',
     )
     expect(plugin.load('other')).toBeUndefined()
   })
@@ -44,8 +45,8 @@ describe('panel', () => {
     expect(injectRoute).toHaveBeenCalledWith(expect.objectContaining({ pattern: '/admin' }))
     expect(injectRoute).toHaveBeenCalledWith(expect.objectContaining({ pattern: '/admin/accesso' }))
     const module = updateConfig.mock.calls[0]?.[0].vite.plugins[0].load('\0virtual:pannello/sections')
-    expect(module).toContain('"/abs/panel.ts"')
-    expect(module).toContain('export { collections } from "/site/src/collections.ts"')
+    expect(module).toContain('"/abs/panel.ts?pannello-registry"')
+    expect(module).toContain('export { collections } from "/site/src/collections.ts?pannello-registry"')
     expect(module).toContain('export const site = "https://site.example"')
     expect(module).toContain('export const languages = {"default":"it","all":["it","english"]}')
     expect(sectionsModule({ pages: '/x.ts', route: '/p' }).name).toBe('pannello:sections')
@@ -65,5 +66,25 @@ describe('panel', () => {
 
   it('senza i18n il sito non ha lingue', () => {
     expect(panelLanguages(undefined)).toBeNull()
+  })
+})
+
+describe('il canvas', () => {
+  it('con il layout del sito inietta la route del canvas, l’unica che importa i componenti', () => {
+    const { injectRoute, updateConfig } = setup({ pages: './p.ts', collections: './c.ts', layout: './l.astro' })
+    expect(injectRoute).toHaveBeenCalledWith({
+      pattern: '/pannello/anteprima/[...lang]',
+      entrypoint: '@elia97/pannello/canvas.astro',
+      prerender: false,
+    })
+    const plugin = updateConfig.mock.calls[0]?.[0].vite.plugins[0]
+    expect(plugin.load('\0virtual:pannello/sections')).toContain('export const hasCanvas = true')
+    const canvas = plugin.resolveId('virtual:pannello/canvas')
+    expect(plugin.load(canvas)).toBe(
+      'export { pages } from "/site/p.ts"\nexport { collections } from "/site/c.ts"\nexport const languages = null\nexport { default as Layout } from "/site/l.astro"\n',
+    )
+    const stub = plugin.resolveId('@/hero.astro', '/site/p.ts?pannello-registry')
+    expect(plugin.load(stub)).toBe('export default () => null\n')
+    expect(plugin.resolveId('@/hero.astro', '/site/p.ts')).toBeUndefined()
   })
 })

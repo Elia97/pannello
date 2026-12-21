@@ -1,8 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
 
-  // Li carica la pagina del pannello con un tag script, che fallow non segue.
-  "entry": ["src/lists.ts", "src/upload.ts"],
+  // I moduli li carica la pagina del pannello con un tag script, il canvas l'integrazione con injectRoute:
+  // fallow non segue né l'uno né l'altra.
+  "entry": ["src/lists.ts", "src/upload.ts", "src/canvas.astro"],
 
   // Un sito Astro di prova, che scripts/pack-test.sh installa con il tarball.
   "ignorePatterns": ["test/fixture-site/**"]

@@ -1,0 +1,68 @@
+---
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  name: string
+  label: string
+  options: readonly { value: string; text: string; icon?: 'monitor' | 'tablet' | 'phone' }[]
+}
+
+const { name, label, options } = Astro.props
+---
+
+<fieldset class="panel-segments">
+  <legend class="panel-sr-only">{label}</legend>
+  {options.map(({ value, text, icon }, index) => (
+    <label>
+      <input class="panel-sr-only" type="radio" name={name} value={value} checked={index === 0} autocomplete="off" />
+      {icon && <PanelIcon name={icon} />}{text}
+    </label>
+  ))}
+</fieldset>
+
+<style is:global>
+  .panel-segments {
+    display: flex;
+    gap: var(--panel-space-3xs);
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    border-radius: var(--panel-radius-lg);
+    padding: 3px;
+    background: var(--panel-muted);
+  }
+  .panel-segments > label {
+    position: relative;
+    display: flex;
+    gap: var(--panel-space-2xs);
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 1.5rem;
+    border-radius: var(--panel-radius-md);
+    padding: 1px var(--panel-space-1-5);
+    font-size: var(--panel-text-xs);
+    font-weight: var(--panel-weight-medium);
+    line-height: var(--panel-leading-xs);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .panel-segments > label:has(:checked) {
+    background: var(--panel-background);
+    box-shadow: var(--panel-shadow-sm);
+  }
+  .panel-segments > label:has(:focus-visible) {
+    outline: 2px solid var(--panel-ring);
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    .panel-segments > label {
+      min-height: 2.75rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .panel-segments > label:has(:checked) {
+      outline: 1px solid;
+    }
+  }
+</style>

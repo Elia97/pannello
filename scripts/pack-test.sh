@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -168,6 +168,28 @@ EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # unt
 [ "$(cat src/content/posts/en/hello.md)" = "${EXPECTED}" ] || { cat src/content/posts/en/hello.md; fail "il post salvato non è quello atteso"; }
 grep -q 'First paragraph.' src/content/posts/hello.md || fail "il salvataggio in inglese ha toccato il post italiano"
 echo "✓ un post Markdown salva frontmatter e corpo, con il commento"
+
+grep -q 'data-action="/pannello/anteprima"' <<< "${PAGE}" || fail "la sezione con il componente non ha il canvas"
+grep -q 'data-panel-canvas-view' <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" && fail "una sezione senza componente ha il canvas"
+grep -qE 'site\.css|site-hero' <<< "${PAGE}" && fail "il CSS del sito è nella pagina del pannello"
+canvas() {
+  curl -sS --max-time 10 -w '%{http_code}' "$@" --form-string page=homepage --form-string section=hero --form-string content.section=hero
+}
+CANVAS="${URL}/anteprima"
+SECTION="$(canvas "${CANVAS}/en" --form-string lang=en --form-string 'content.title=Canvas title')"
+grep -q '200$' <<< "${SECTION}" || { ./node_modules/.bin/astro dev logs; fail "il canvas risponde ${SECTION}"; }
+grep -qE '<h1[^>]*>Canvas title' <<< "${SECTION}" || fail "il canvas non rende il componente con i valori del modulo"
+grep -q 'site.css' <<< "${SECTION}" || fail "il canvas non ha il CSS del sito"
+grep -q 'data-locale="en"' <<< "${SECTION}" || fail "il canvas non rende nella lingua della sezione"
+grep -q '"content.title":"Campo obbligatorio."}422$' <<< "$(canvas "${CANVAS}" --form-string lang=it --form-string content.title=)" || fail "un valore non valido non torna con l'errore del campo"
+grep -q '403$' <<< "$(canvas "${CANVAS}" -H 'x-forwarded-for: 203.0.113.7' --form-string lang=it --form-string content.title=x)" || fail "da fuori, senza sessione, il canvas risponde"
+[ "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "${CANVAS}")" = 405 ] || fail "il canvas risponde a un GET"
+ENTRY="$(curl -sS --max-time 10 "${CANVAS}" --form-string collection=posts --form-string entry=hello --form-string lang=it \
+  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string 'body=One **two**.')"
+grep -q '<p>One <strong>two</strong>.</p>' <<< "${ENTRY}" || fail "il canvas non trasforma il Markdown della voce"
+grep -rlE 'site-hero' dist/server | grep -q . || fail "la build non ha il CSS del sito per il canvas"
+grep -oE '"route":"/pannello","[^}]*"styles":\[[^]]*' -r dist/server | grep -q 'site-hero' && fail "nella build il CSS del sito è nella pagina del pannello"
+echo "✓ il canvas rende sezioni e voci con il CSS del sito, solo a chi può modificare, e il pannello resta senza"
 
 CONFIRM="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=seo&lang=it&remove")" || fail "GET della conferma"
 grep -q 'Togliere «SEO»?' <<< "${CONFIRM}" || fail "la conferma non nomina la voce"

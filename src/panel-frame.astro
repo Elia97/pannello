@@ -5,14 +5,20 @@ import { theme } from 'virtual:pannello/sections'
 import { messages } from './messages.js'
 import PanelIcon from './panel-icon.astro'
 import PanelMark from './panel-mark.astro'
+import PanelSegments from './panel-segments.astro'
 
 interface Props {
   trail: { parent?: string | undefined; current: string }
   email: string | undefined
+  canvas?: boolean
 }
 
-const { trail, email } = Astro.props
+const { trail, email, canvas = false } = Astro.props
 const MENU_ID = 'panel-menu'
+const tabs = [
+  { value: 'form', text: messages.canvasForm },
+  { value: 'preview', text: messages.canvas },
+]
 ---
 
 <div class="panel-frame">
@@ -64,10 +70,12 @@ const MENU_ID = 'panel-menu'
       </p>
       <slot name="actions" />
     </header>
-    <main class="panel-content">
+    <main class:list={['panel-content', { 'panel-content--canvas': canvas }]}>
+      {canvas && <div class="panel-tabs"><PanelSegments name="panel-view" label={messages.canvasTabs} options={tabs} /></div>}
       <div class="panel-column">
         <slot />
       </div>
+      <slot name="canvas" />
     </main>
   </div>
 </div>

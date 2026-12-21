@@ -1,0 +1,312 @@
+---
+import { messages } from './messages.js'
+import { notice } from './notices.js'
+import PanelIcon from './panel-icon.astro'
+import PanelNotice from './panel-notice.astro'
+import PanelSegments from './panel-segments.astro'
+import type { ViewCanvas } from './view.js'
+
+type Props = ViewCanvas
+
+const { action, place, kind } = Astro.props
+const devices = [
+  { value: 'computer', text: messages.canvasDevices.computer, icon: 'monitor' },
+  { value: 'tablet', text: messages.canvasDevices.tablet, icon: 'tablet' },
+  { value: 'phone', text: messages.canvasDevices.phone, icon: 'phone' },
+] as const
+---
+
+<section
+  class="panel-canvas"
+  aria-label={messages.canvas}
+  data-panel-canvas-view
+  data-action={action}
+  data-place={place}
+  data-kind={kind}
+  data-state="updating"
+>
+  <div class="panel-canvas-bar">
+    <h2>{messages.canvas}</h2>
+    <PanelSegments name="panel-device" label={messages.canvasWidths} options={devices} />
+    <p class="panel-canvas-state"><PanelIcon name="loader" /><span data-canvas-status>{messages.canvasStates.updating}</span></p>
+  </div>
+  <div class="panel-canvas-body">
+    <p class="panel-canvas-note panel-canvas-caption" data-canvas-caption></p>
+    <div class="panel-canvas-waiting">
+      <PanelIcon name="clock" />
+      <div>
+        <p class="panel-notice-title">{messages.canvasWaitingTitle}</p>
+        <p data-canvas-detail></p>
+      </div>
+    </div>
+    <div class="panel-canvas-failed"><PanelNotice {...notice('info', messages.canvasFailed)} /></div>
+    <div class="panel-canvas-stage" data-canvas-stage>
+      <div class="panel-canvas-frame">
+        <iframe name="panel-canvas" title={messages.canvasFrame} tabindex="-1"></iframe>
+        <div class="panel-canvas-mark" data-canvas-focus hidden><span></span></div>
+        <div class="panel-canvas-mark" data-canvas-hover hidden><span></span></div>
+      </div>
+      <p class="panel-canvas-note" data-canvas-hint>
+        <span class="panel-canvas-hint-mouse">{messages.canvasHint}</span>
+        <span class="panel-canvas-hint-touch">{messages.canvasHintTouch}</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .panel-tabs,
+  .panel-canvas {
+    display: none;
+  }
+  .panel-tabs > .panel-segments > label {
+    flex: 1;
+    min-height: 2rem;
+    font-size: var(--panel-text-sm);
+    line-height: var(--panel-leading-sm);
+  }
+  @media (pointer: coarse) {
+    .panel-tabs > .panel-segments > label {
+      min-height: 2.75rem;
+    }
+  }
+
+  .panel-canvas {
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .panel-canvas-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--panel-space-2xs) var(--panel-space-sm);
+    align-items: center;
+    border-bottom: 1px solid var(--panel-border);
+    padding: var(--panel-space-xs) var(--panel-space-md);
+  }
+  .panel-canvas-bar > h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: var(--panel-weight-medium);
+  }
+  .panel-canvas-state {
+    display: flex;
+    gap: var(--panel-space-1-5);
+    align-items: center;
+    margin: 0 0 0 auto;
+    color: var(--panel-muted-foreground);
+    font-size: var(--panel-text-xs);
+    line-height: var(--panel-leading-xs);
+  }
+  .panel-canvas-state::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--panel-success);
+    content: '';
+  }
+  .panel-canvas[data-state='waiting'] .panel-canvas-state::before {
+    background: var(--panel-wait);
+  }
+  .panel-canvas[data-state='failed'] .panel-canvas-state::before {
+    background: var(--panel-muted-foreground);
+  }
+  .panel-canvas[data-state='updating'] .panel-canvas-state::before,
+  .panel-canvas:not([data-state='updating']) .panel-canvas-state > svg,
+  .panel-canvas:not([data-state='waiting']) .panel-canvas-waiting,
+  .panel-canvas:not([data-state='failed']) .panel-canvas-failed,
+  .panel-canvas[data-state='failed'] :is(.panel-canvas-stage, .panel-canvas-caption) {
+    display: none;
+  }
+
+  .panel-canvas-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--panel-space-2-5);
+    min-height: 0;
+    padding: var(--panel-space-lg);
+  }
+  .panel-canvas-note {
+    margin: 0;
+    color: var(--panel-muted-foreground);
+    font-size: var(--panel-text-xs);
+    line-height: var(--panel-leading-xs);
+    text-wrap: pretty;
+  }
+  .panel-canvas-waiting {
+    display: flex;
+    gap: var(--panel-space-sm);
+    border: 1px solid var(--panel-wait);
+    border-radius: var(--panel-radius-lg);
+    padding: var(--panel-space-xs) var(--panel-space-sm);
+    background: var(--panel-wait-soft);
+    color: var(--panel-wait);
+  }
+  .panel-canvas-waiting > svg {
+    margin-top: var(--panel-space-3xs);
+  }
+  .panel-canvas-waiting p {
+    margin: 0;
+  }
+  .panel-canvas-stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--panel-space-2-5);
+    min-height: 0;
+  }
+  .panel-canvas-frame {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    align-self: center;
+    border-radius: var(--panel-radius-md);
+    box-shadow: 0 0 0 1px var(--panel-border);
+  }
+  .panel-canvas-frame > iframe {
+    display: block;
+    border: 0;
+    transform-origin: 0 0;
+  }
+  .panel-canvas:not([data-shown]) :is(.panel-canvas-frame, [data-canvas-hint]) {
+    visibility: hidden;
+  }
+  .panel-canvas[data-state='waiting'] .panel-canvas-frame > iframe {
+    opacity: 0.45;
+  }
+  .panel-canvas-mark {
+    position: absolute;
+    box-sizing: content-box;
+    margin: -0.25rem;
+    border: 2px solid var(--panel-accent);
+    border-radius: 3px;
+    padding: 2px;
+    pointer-events: none;
+  }
+  .panel-canvas-mark > span {
+    position: absolute;
+    inset: auto auto 100% -2px;
+    border-radius: 3px;
+    padding: var(--panel-space-3xs) var(--panel-space-1-5);
+    background: var(--panel-accent);
+    color: var(--panel-accent-foreground);
+    font-size: var(--panel-text-xs);
+    font-weight: var(--panel-weight-medium);
+    line-height: var(--panel-leading-xs);
+    white-space: nowrap;
+  }
+  .panel-canvas-mark[data-below] > span {
+    inset-block: 100% auto;
+  }
+  .panel-canvas[data-state='waiting'] [data-canvas-focus] {
+    border-color: var(--panel-wait);
+  }
+  .panel-canvas[data-state='waiting'] [data-canvas-focus] > span {
+    background: var(--panel-wait);
+    color: var(--panel-background);
+  }
+  .panel-canvas-hint-touch {
+    display: none;
+  }
+  @media (hover: none) {
+    .panel-canvas-hint-mouse {
+      display: none;
+    }
+    .panel-canvas-hint-touch {
+      display: inline;
+    }
+  }
+
+  @media (scripting: enabled) and (max-width: 71.99rem) {
+    html:has(.panel-tabs) {
+      scroll-padding-top: calc(var(--panel-topbar-height) + var(--panel-tabs-height) + var(--panel-space-md));
+    }
+    .panel-tabs {
+      position: sticky;
+      top: var(--panel-topbar-height);
+      z-index: 1;
+      display: block;
+      border-bottom: 1px solid var(--panel-border);
+      padding: var(--panel-space-xs) var(--panel-space-md);
+      background: var(--panel-background);
+    }
+    .panel-content.panel-content--canvas {
+      padding: 0;
+    }
+    .panel-content.panel-content--canvas > .panel-column {
+      padding: var(--panel-space-lg) var(--panel-space-md) var(--panel-space-2xl);
+    }
+    .panel-content.panel-content--canvas:has([name='panel-view'][value='preview']:checked) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--panel-topbar-height));
+
+      > .panel-canvas {
+        display: flex;
+        flex: 1;
+      }
+      > .panel-column {
+        order: 1;
+        max-width: none;
+        padding: 0;
+      }
+      > .panel-column > :not(.panel-form),
+      .panel-form > :not(.panel-save-bar) {
+        display: none;
+      }
+      .panel-save-bar {
+        padding-inline: var(--panel-space-md);
+      }
+    }
+    .panel-canvas-bar {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .panel-canvas-bar > :is(h2, .panel-segments),
+    .panel-canvas-caption {
+      display: none;
+    }
+    .panel-canvas-state {
+      margin: 0;
+    }
+    .panel-canvas-body {
+      padding: var(--panel-space-xs) 0;
+    }
+    .panel-canvas-frame {
+      border-radius: 0;
+    }
+    .panel-canvas-body > :is(.panel-canvas-waiting, .panel-canvas-failed),
+    .panel-canvas-stage > .panel-canvas-note {
+      margin-inline: var(--panel-space-md);
+    }
+  }
+
+  @media (scripting: enabled) and (min-width: 72rem) {
+    .panel-content.panel-content--canvas {
+      display: grid;
+      grid-template-columns: 28rem minmax(0, 1fr);
+      height: calc(100dvh - var(--panel-topbar-height));
+      padding: 0;
+
+      > .panel-column {
+        box-sizing: border-box;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        border-inline-end: 1px solid var(--panel-border);
+        padding: var(--panel-space-lg) var(--panel-space-lg) 0;
+        scroll-padding-block: var(--panel-space-md) 8rem;
+      }
+      > .panel-canvas {
+        display: flex;
+      }
+      .panel-save-bar {
+        margin-inline: calc(-1 * var(--panel-space-lg));
+        padding-inline: var(--panel-space-lg);
+      }
+      .panel-remove {
+        padding-bottom: var(--panel-space-lg);
+      }
+    }
+  }
+</style>
