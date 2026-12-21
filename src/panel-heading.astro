@@ -1,0 +1,64 @@
+---
+import { messages } from './messages.js'
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  title: string
+  note?: string | undefined
+  back?: { href: string; label: string } | undefined
+  local: boolean
+}
+
+const { title, note, back, local } = Astro.props
+---
+
+<div class="panel-heading">
+  {back && (
+    <a class="panel-button panel-button--ghost" href={back.href}><PanelIcon name="back" />{back.label}</a>
+  )}
+  <div class="panel-heading-row">
+    <div>
+      <h1>{title}</h1>
+      {note && <p class="panel-note">{note}</p>}
+    </div>
+    <slot />
+  </div>
+  {local && <p class="panel-badge">{messages.localMode}</p>}
+</div>
+
+<style is:global>
+  .panel-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-xs);
+    align-items: flex-start;
+  }
+  .panel-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--panel-space-sm);
+    align-items: center;
+    width: 100%;
+  }
+  .panel-heading-row > div {
+    flex: 1 1 15rem;
+    min-width: 0;
+  }
+  .panel-heading h1 {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .panel-heading .panel-note {
+    margin-top: var(--panel-space-2xs);
+  }
+  .panel-heading-row > .panel-button {
+    flex: 1 0 100%;
+    justify-content: center;
+    align-self: center;
+  }
+  @media (min-width: 48rem) {
+    .panel-heading-row > .panel-button {
+      flex: none;
+    }
+  }
+</style>

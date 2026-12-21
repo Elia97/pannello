@@ -33,6 +33,12 @@ export function normalizeEmail(value: unknown): string {
   return typeof value === 'string' ? value.trim().toLowerCase() : ''
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function isEmail(value: string): boolean {
+  return EMAIL.test(value)
+}
+
 export function readAccessConfig(env: Record<string, string | undefined> = process.env): AccessConfig | undefined {
   const { PANEL_SESSION_SECRET: secret, PANEL_ALLOWED_EMAILS: list, PANEL_EMAIL_FROM: from, BREVO_API_KEY } = env
   const allowed = new Set((list ?? '').split(',').map(normalizeEmail).filter(Boolean))

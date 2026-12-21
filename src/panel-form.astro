@@ -2,6 +2,7 @@
 import type { Field } from './fields.js'
 import { messages } from './messages.js'
 import PanelField from './panel-field.astro'
+import PanelSubmit from './panel-submit.astro'
 import type { FieldErrors } from './validation.js'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   busy: 'save' | 'create'
   heading: string
   submit: string
+  note?: string | undefined
   hidden: Record<string, string | undefined>
   fields: Field[]
   values: Record<string, unknown>
@@ -17,12 +19,12 @@ interface Props {
   entryId?: string | undefined
 }
 
-const { action, busy, heading, submit, hidden, fields, values, errors, body, entryId } = Astro.props
+const { action, busy, heading, submit, note, hidden, fields, values, errors, body, entryId } = Astro.props
 const focus = Object.keys(errors)[0]
 const idError = errors.entry
 ---
 
-<form method="POST" action={action} class="panel-form" aria-labelledby="form-title" data-panel-busy={busy}>
+<form id="panel-form" method="POST" action={action} class="panel-form" aria-labelledby="form-title" data-panel-busy={busy}>
   <h2 id="form-title" class="panel-sr-only">{heading}</h2>
   {Object.entries(hidden).map(([name, value]) => value !== undefined && <input type="hidden" name={name} value={value} />)}
   {entryId !== undefined && (
@@ -54,10 +56,57 @@ const idError = errors.entry
       <textarea id="body" name="body" rows="12" class="panel-body">{body}</textarea>
     </div>
   )}
-  <button type="submit" class="panel-button panel-button--primary">{submit}</button>
+  <div class="panel-save-bar">
+    <PanelSubmit label={submit} variant="primary" />
+    <p>
+      {note && <span class="panel-save-note">{note}</span>}
+      <span class="panel-save-busy">{messages.savingNote}</span>
+    </p>
+  </div>
 </form>
 
 <style is:global>
+  .panel-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-xs);
+    border-top: 1px solid var(--panel-border);
+    padding: var(--panel-space-sm) 0;
+    background: var(--panel-background);
+  }
+  .panel-save-bar > .panel-button {
+    align-self: stretch;
+    justify-content: center;
+  }
+  .panel-save-bar > p {
+    margin: 0;
+    color: var(--panel-muted-foreground);
+    font-size: var(--panel-text-xs);
+    line-height: var(--panel-leading-xs);
+  }
+  .panel-form:not([aria-busy='true']) .panel-save-busy,
+  .panel-form[aria-busy='true'] .panel-save-note {
+    display: none;
+  }
+  @media (min-width: 48rem) {
+    .panel-save-bar {
+      flex-direction: row;
+      gap: var(--panel-space-md);
+      align-items: center;
+    }
+    .panel-save-bar > .panel-button {
+      align-self: center;
+    }
+  }
+  @media (max-height: 26rem) {
+    .panel-save-bar {
+      position: static;
+    }
+  }
+
   .panel-field > legend {
     margin-bottom: var(--panel-space-xs);
   }
@@ -167,7 +216,7 @@ const idError = errors.entry
     border: 1px solid var(--panel-border);
     border-radius: var(--panel-radius-md);
     background: var(--panel-muted);
-    color: var(--panel-muted-foreground);
+    color: var(--panel-sidebar-foreground);
     font-size: var(--panel-text-xs);
     line-height: var(--panel-leading-xs);
   }
@@ -181,19 +230,6 @@ const idError = errors.entry
   .panel-photo:not([data-uploading]) .panel-photo-preview svg,
   .panel-photo[data-uploading] .panel-photo-preview > :not(svg) {
     display: none;
-  }
-  .panel-photo-preview svg {
-    animation: panel-spin 1s linear infinite;
-  }
-  @keyframes panel-spin {
-    to {
-      rotate: 1turn;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .panel-photo-preview svg {
-      animation: none;
-    }
   }
   .panel-photo-actions {
     display: flex;
@@ -209,7 +245,7 @@ const idError = errors.entry
     gap: var(--panel-space-2xs);
   }
   .panel-photo input:focus-visible + .panel-button {
-    outline: 2px solid var(--panel-accent);
+    outline: 2px solid var(--panel-ring);
     outline-offset: 2px;
   }
   .panel-photo input:disabled + .panel-button {

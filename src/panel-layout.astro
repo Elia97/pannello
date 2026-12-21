@@ -11,7 +11,7 @@ const { title } = Astro.props
 <!doctype html>
 <html
   lang="it"
-  style={`--panel-accent: ${theme.accent}; --panel-accent-foreground: ${theme.accentForeground}; --panel-accent-text: ${theme.accentText}`}
+  style={`--panel-accent: ${theme.accent}; --panel-accent-foreground: ${theme.accentForeground}; --panel-accent-text: ${theme.accentText}; --panel-accent-soft: ${theme.accentSoft}; --panel-ring: ${theme.accentRing}`}
 >
   <head>
     <meta charset="utf-8" />
@@ -36,6 +36,10 @@ const { title } = Astro.props
     --panel-sidebar: #fafafa;
     --panel-sidebar-foreground: #404040;
     --panel-destructive: #dc2626;
+    --panel-destructive-strong: #b91c1c;
+    --panel-destructive-soft: #fadfdf;
+    --panel-wait: #b45309;
+    --panel-wait-soft: #fffbeb;
     --panel-primary: #171717;
     --panel-switch-off: #c4c4c4;
     --panel-success: #15803d;
@@ -44,7 +48,8 @@ const { title } = Astro.props
     --panel-accent: #171717;
     --panel-accent-foreground: #fff;
     --panel-accent-text: #171717;
-    --panel-accent-soft: color-mix(in srgb, var(--panel-accent) 10%, var(--panel-background));
+    --panel-accent-soft: #e8e8e8;
+    --panel-ring: #171717;
 
     --panel-font: system-ui, sans-serif;
     --panel-text-xs: 0.75rem;
@@ -69,12 +74,18 @@ const { title } = Astro.props
 
     --panel-radius-md: 0.5rem;
     --panel-radius-lg: 0.625rem;
+    --panel-radius-xl: 0.875rem;
     --panel-shadow-xs: 0 1px 2px #0000000d;
+    --panel-shadow-lg: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;
 
     --panel-sidebar-width: 16.5rem;
     --panel-sheet-width: min(19rem, 85dvw);
     --panel-topbar-height: 3.5rem;
     --panel-column-width: 45rem;
+  }
+  /* 8rem è lo spazio in basso per .panel-save-bar di panel-form.astro. */
+  html {
+    scroll-padding-block: calc(var(--panel-topbar-height) + var(--panel-space-md)) 8rem;
   }
   body {
     margin: 0;
@@ -84,17 +95,12 @@ const { title } = Astro.props
     font-size: var(--panel-text-sm);
     line-height: var(--panel-leading-sm);
   }
-  body > main {
-    max-width: 42rem;
-    margin: 0 auto;
-    padding: var(--panel-space-lg);
-  }
   :focus-visible {
-    outline: 2px solid var(--panel-accent);
+    outline: 2px solid var(--panel-ring);
     outline-offset: 2px;
   }
   h1 {
-    margin: 0 0 var(--panel-space-2xs);
+    margin: 0;
     font-size: var(--panel-text-title);
     font-weight: var(--panel-weight-medium);
     line-height: var(--panel-leading-title);
@@ -296,10 +302,26 @@ const { title } = Astro.props
     width: 1rem;
     height: 1rem;
   }
+  .panel-icon--spin {
+    animation: panel-spin 1s linear infinite;
+  }
+  @keyframes panel-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel-icon--spin {
+      animation: none;
+    }
+  }
   .panel-content {
     padding: var(--panel-space-lg) var(--panel-space-md) var(--panel-space-2xl);
   }
   .panel-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-lg);
     max-width: var(--panel-column-width);
   }
 
@@ -347,27 +369,49 @@ const { title } = Astro.props
     }
   }
 
+  .panel-languages {
+    display: flex;
+    gap: var(--panel-space-xs);
+    align-items: baseline;
+    color: var(--panel-muted-foreground);
+  }
   .panel-languages ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--panel-space-sm);
-    margin: 0 0 var(--panel-space-md);
+    gap: var(--panel-space-xs);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
+  .panel-languages a {
+    display: block;
+    border-radius: var(--panel-radius-md);
+    padding: var(--panel-space-2xs) var(--panel-space-2-5);
+    color: var(--panel-foreground);
+    font-weight: var(--panel-weight-medium);
+    text-decoration: none;
+  }
+  .panel-languages a:hover,
   .panel-languages [aria-current='page'] {
-    font-weight: 600;
+    background: var(--panel-muted);
   }
   .panel-note {
+    margin: 0;
     color: var(--panel-muted-foreground);
-    font-size: var(--panel-text-sm);
+    text-wrap: pretty;
   }
-  .panel-status {
-    font-weight: var(--panel-weight-medium);
-    color: var(--panel-success);
+  .panel-badge {
+    flex: none;
+    margin: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 1px var(--panel-space-xs);
+    font-size: var(--panel-text-xs);
+    font-weight: 600;
+    line-height: var(--panel-leading-xs);
   }
-  .panel-status--error {
-    color: var(--panel-destructive);
+  .panel-status:empty {
+    margin-block-start: calc(-1 * var(--panel-space-lg));
   }
   .panel-form {
     display: flex;
@@ -450,6 +494,7 @@ const { title } = Astro.props
     gap: var(--panel-space-1-5);
     align-items: center;
     align-self: flex-start;
+    box-sizing: border-box;
     border: 1px solid var(--panel-border);
     border-radius: var(--panel-radius-lg);
     background: var(--panel-background);
@@ -466,8 +511,20 @@ const { title } = Astro.props
     cursor: default;
     opacity: 0.5;
   }
-  [data-panel-busy] > .panel-button:disabled {
+  .panel-button--primary:disabled {
+    opacity: 0.6;
+  }
+  .panel-button[data-label]:disabled {
     cursor: progress;
+  }
+  .panel-spinner {
+    display: none;
+  }
+  .panel-button[data-label] > .panel-spinner {
+    display: contents;
+  }
+  .panel-button[data-label] > .panel-icon {
+    display: none;
   }
   .panel-button--ghost {
     border-color: transparent;
@@ -479,25 +536,32 @@ const { title } = Astro.props
     background: var(--panel-accent);
     color: var(--panel-accent-foreground);
   }
+  .panel-button--destructive,
+  .panel-button--destructive:hover:not(:disabled) {
+    border-color: var(--panel-destructive-soft);
+    background: var(--panel-destructive-soft);
+    color: var(--panel-destructive-strong);
+  }
   a.panel-button {
-    color: inherit;
     text-decoration: none;
   }
-  .panel-entries {
+  .panel-remove {
     display: flex;
     flex-direction: column;
     gap: var(--panel-space-xs);
-    padding: 0;
-    list-style: none;
+    border-top: 1px solid var(--panel-border);
+    padding-top: var(--panel-space-md);
+    color: var(--panel-muted-foreground);
+    font-size: var(--panel-text-xs);
+    line-height: var(--panel-leading-xs);
   }
-  .panel-entries li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--panel-space-xs);
-    align-items: baseline;
+  .panel-remove p {
+    margin: 0;
   }
-  .panel-remove {
-    margin-top: var(--panel-space-md);
+  .panel-remove > .panel-button {
+    color: var(--panel-destructive);
+    font-size: var(--panel-text-sm);
+    line-height: var(--panel-leading-sm);
   }
   .panel-sr-only {
     position: absolute;

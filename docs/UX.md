@@ -55,7 +55,7 @@ aggiorna mentre si scrive (§ Il canvas di anteprima).
 
 | Codice | Quando succede | Che cosa serve | Il messaggio |
 |---|---|---|---|
-| CL-AC1 | Il link è scaduto o già usato | Chiederne un altro dalla stessa pagina | «Il link è scaduto o non è valido: chiedine uno nuovo.» |
+| CL-AC1 | Il link è scaduto o non è valido | Chiederne un altro dalla stessa pagina | «Il link è scaduto o non è valido: chiedine uno nuovo.» |
 | CL-AC2 | L'email non è fra quelle ammesse | Non dire se l'indirizzo esiste | «Se questo indirizzo può entrare nel pannello, il link è in arrivo: controlla la posta.» |
 | CL-CA1 | Un campo è vuoto, troppo lungo o nel formato sbagliato | L'errore sul campo, e il primo campo sbagliato a fuoco | «Il contenuto non è valido: correggi i campi segnati.» e il messaggio del campo |
 | CL-CA2 | Una lista è al massimo | «Aggiungi» spento, e il massimo detto nell'etichetta | «I servizi (al massimo 3)» |
@@ -160,8 +160,8 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   - `linkSent`: il titolo «Il link è in arrivo: controlla la posta.» e, sotto, «Se questo
     indirizzo può entrare nel pannello, trovi il link nella posta fra qualche istante. Non c'è?
     Guarda nello spam, o chiedine un altro.»; il pulsante diventa «Mandami un altro link»;
-  - `mailBody`: il nome del sito, «Il link vale 15 minuti e una volta sola», e «Se non l'hai
-    chiesto tu, ignora questa email: senza il link nessuno entra.»;
+  - la mail: il nome del sito, «Il link vale 15 minuti.», e «Se non l'hai chiesto tu, ignora questa
+    email: senza il link nessuno entra.»;
   - `stale`, `publishConflict`, `unprotected`, `previewFailed`: la prima frase diventa il titolo
     dell'esito e il resto la sua descrizione;
   - nuovi: la nota di Salva («Le modifiche salvate si vedono nell'anteprima; sul sito arrivano con
@@ -243,3 +243,9 @@ intero lo mostra già l'anteprima di Vercel dopo Salva.
   della raccolta lo ha, un'etichetta «Bozza»; entra nella 2.3.
 - **«Togli la foto»**, che in Figma non c'è: con l'indirizzo nascosto una foto facoltativa non si
   potrebbe più togliere.
+- **La mail non dice più «una volta sola»**, e l'elenco delle voci non dice più «nell'ordine del
+  sito»: il link si riapre finché non scade, e il pannello elenca le voci per indirizzo.
+- **Dove il contrasto non bastava il codice si scosta da Figma**: con un accento chiaro il contorno
+  del focus e la voce aperta del menu passano al nero, e «Togli la voce», nella conferma, è di un
+  rosso più scuro.
+- **Dopo CL-VO2** si torna alla voce, con l'avviso in cima, e non alla conferma: è lì che si rilegge.

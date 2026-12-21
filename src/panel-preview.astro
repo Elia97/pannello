@@ -1,0 +1,50 @@
+---
+import { messages } from './messages.js'
+import { notice } from './notices.js'
+import PanelIcon from './panel-icon.astro'
+import PanelNotice from './panel-notice.astro'
+---
+
+<div class="panel-preview" aria-live="polite" data-panel-preview>
+  <p class="panel-preview-row" data-preview="pending" hidden>
+    <PanelIcon name="loader" />{messages.previewPending}
+  </p>
+  <p class="panel-preview-row" data-preview="ready" hidden>
+    <span class="panel-preview-label">{messages.previewLabel}</span>
+    <a class="panel-button panel-button--ghost" target="_blank" rel="noopener" data-preview-link>
+      {messages.previewReady}<PanelIcon name="external" />
+    </a>
+  </p>
+  <div data-preview="failed" hidden><PanelNotice {...notice('wait', messages.previewFailed)} /></div>
+  <div data-preview="late" hidden><PanelNotice {...notice('wait', messages.previewLate)} /></div>
+</div>
+
+<style is:global>
+  .panel-preview:not(:has(> :not([hidden]))) {
+    margin-block-start: calc(-1 * var(--panel-space-lg));
+  }
+  .panel-preview-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--panel-space-xs);
+    align-items: center;
+    min-height: 2.125rem;
+    margin: 0;
+    color: var(--panel-muted-foreground);
+  }
+  .panel-preview-row[hidden],
+  .panel-preview-label {
+    display: none;
+  }
+  .panel-preview-row > .panel-button {
+    margin-inline-start: calc(-1 * var(--panel-space-2-5));
+  }
+  @media (min-width: 48rem) {
+    .panel-preview-label {
+      display: inline;
+    }
+    .panel-preview-row > .panel-button {
+      margin-inline-start: 0;
+    }
+  }
+</style>

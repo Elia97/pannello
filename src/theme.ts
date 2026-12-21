@@ -8,6 +8,8 @@ export interface PanelTheme {
   accent: string
   accentForeground: string
   accentText: string
+  accentSoft: string
+  accentRing: string
   logo: string | null
   name: string | null
   initials: string | null
@@ -16,6 +18,8 @@ export interface PanelTheme {
 export const DEFAULT_ACCENT = '#171717'
 const WHITE = '#ffffff'
 const BLACK = '#000000'
+export const MUTED = '#f5f5f5'
+const SOFT_SHARE = 0.1
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
 function channels(hex: string): [number, number, number] {
@@ -39,9 +43,19 @@ export function accentForeground(accent: string): string {
   return contrast(accent, WHITE) >= contrast(accent, BLACK) ? WHITE : BLACK
 }
 
+export function accentSoft(accent: string): string {
+  const mixed = channels(accent).map((channel) => Math.round((channel * SOFT_SHARE + 1 - SOFT_SHARE) * 255))
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+}
+
 // 4,5:1 è la soglia WCAG 2.2 AA per il testo normale (criterio 1.4.3).
 export function accentText(accent: string): string {
-  return contrast(accent, WHITE) >= 4.5 ? accent.toLowerCase() : BLACK
+  return contrast(accent, accentSoft(accent)) >= 4.5 ? accent.toLowerCase() : BLACK
+}
+
+// 3:1 è la soglia WCAG 2.2 AA per un indicatore di focus (criterio 1.4.11).
+export function accentRing(accent: string): string {
+  return contrast(accent, MUTED) >= 3 ? accent.toLowerCase() : BLACK
 }
 
 export function initials(name: string): string {
@@ -67,6 +81,8 @@ export function panelTheme(options: ThemeOptions, site?: string): PanelTheme {
     accent: accent.toLowerCase(),
     accentForeground: accentForeground(accent),
     accentText: accentText(accent),
+    accentSoft: accentSoft(accent),
+    accentRing: accentRing(accent),
     logo: options.logo ?? null,
     name,
     initials: name ? initials(name) : null,

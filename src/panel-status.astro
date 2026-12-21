@@ -1,0 +1,13 @@
+---
+import type { Notice } from './notices.js'
+import PanelNotice from './panel-notice.astro'
+
+interface Props {
+  notice?: Notice | undefined
+}
+
+const { notice } = Astro.props
+---
+
+<div role="status" class="panel-status" data-panel-status>{notice && <PanelNotice {...notice} />}</div>
+<p role="status" class="panel-sr-only" data-panel-live></p>

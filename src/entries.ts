@@ -25,6 +25,7 @@ export interface EntryRef {
 export interface ListedEntry {
   id: string
   title: string
+  draft: boolean
 }
 
 function requestedEntry(collections: PanelCollections, languages: PanelLanguages | null, data: FormData): EntryTarget {
@@ -96,13 +97,20 @@ export async function removeEntry(
   return { collection: target.collection, lang: target.lang }
 }
 
-export function entryTitle(text: string, definition: PanelCollection, fallback: string): string {
+function entryValues(text: string, definition: PanelCollection): Record<string, unknown> {
   try {
-    const { title } = readEntry(text, definition.format).values
-    return typeof title === 'string' && title.trim() !== '' ? title : fallback
+    return readEntry(text, definition.format).values
   } catch {
-    return fallback
+    return {}
   }
+}
+
+function titleOf({ title }: Record<string, unknown>, fallback: string): string {
+  return typeof title === 'string' && title.trim() !== '' ? title : fallback
+}
+
+export function entryTitle(text: string, definition: PanelCollection, fallback: string): string {
+  return titleOf(entryValues(text, definition), fallback)
 }
 
 export async function listEntries(
@@ -112,10 +120,28 @@ export async function listEntries(
   languages: PanelLanguages | null,
 ): Promise<ListedEntry[]> {
   const files = await store.list(entryFolder(definition.folder, lang, languages))
+  const drafts = Object.hasOwn(definition.schema.shape, 'draft')
   const entries: ListedEntry[] = []
   for (const file of files) {
     const id = entryIdOf(file.name, definition.format)
-    if (isEntryId(id, languages)) entries.push({ id, title: entryTitle(file.text, definition, id) })
+    if (!isEntryId(id, languages)) continue
+    const values = entryValues(file.text, definition)
+    entries.push({ id, title: titleOf(values, id), draft: drafts && values.draft === true })
   }
   return entries
+}
+
+export async function countEntries(
+  store: ContentStore,
+  collections: PanelCollections,
+  lang: string | undefined,
+  languages: PanelLanguages | null,
+): Promise<Record<string, number>> {
+  const counts = await Promise.all(
+    Object.entries(collections).map(async ([id, definition]) => {
+      const entries = await listEntries(store, definition, lang, languages)
+      return [id, entries.length] as const
+    }),
+  )
+  return Object.fromEntries(counts)
 }

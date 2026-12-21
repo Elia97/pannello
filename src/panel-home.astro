@@ -1,0 +1,52 @@
+---
+import { entryQuery, type PanelCollections } from './collections.js'
+import { messages } from './messages.js'
+import PanelRows from './panel-rows.astro'
+import { type PanelPages, targetQuery } from './sections.js'
+import { panelUrl } from './view.js'
+
+interface Props {
+  pages: PanelPages
+  collections: PanelCollections
+  counts: Record<string, number>
+  route: string
+  lang: string | undefined
+}
+
+const { pages, collections, counts, route, lang } = Astro.props
+const pageRows = Object.entries(pages).flatMap(([page, { title, sections }]) => {
+  const [section] = Object.keys(sections)
+  if (section === undefined) return []
+  const detail = Object.values(sections)
+    .map((entry) => entry.title)
+    .join(' · ')
+  return [{ href: panelUrl(route, targetQuery({ page, section, lang })), title, detail }]
+})
+const collectionRows = Object.entries(collections).map(([collection, { title }]) => ({
+  href: panelUrl(route, entryQuery({ collection, lang })),
+  title,
+  detail: messages.entryCount(counts[collection] ?? 0),
+}))
+---
+
+{pageRows.length > 0 && (
+  <section class="panel-group" aria-labelledby="home-pages">
+    <h2 id="home-pages" class="panel-group-title">{messages.pages}</h2>
+    <PanelRows rows={pageRows} />
+  </section>
+)}
+{collectionRows.length > 0 && (
+  <section class="panel-group" aria-labelledby="home-collections">
+    <h2 id="home-collections" class="panel-group-title">{messages.collections}</h2>
+    <PanelRows rows={collectionRows} />
+  </section>
+)}
+
+<style is:global>
+  .panel-group-title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: var(--panel-weight-medium);
+    line-height: inherit;
+  }
+</style>

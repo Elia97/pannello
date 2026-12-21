@@ -67,8 +67,8 @@ describe('submittedEntry', () => {
 
 describe('languageName', () => {
   it('dà il nome italiano della lingua, o il codice se non è una lingua', () => {
-    expect(languageName('en')).toBe('inglese')
-    expect(languageName('english')).toBe('english')
+    expect(languageName('en')).toBe('Inglese')
+    expect(languageName('english')).toBe('English')
     expect(languageName('not a code')).toBe('not a code')
   })
 })

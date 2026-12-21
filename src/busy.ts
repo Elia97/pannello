@@ -1,11 +1,12 @@
 import { messages } from './messages.ts'
-import { announce } from './status.ts'
+import { announce, showNotice } from './status.ts'
 
 const LABELS: Record<string, string> = {
   save: messages.saving,
   publish: messages.publishing,
   create: messages.creating,
   remove: messages.removing,
+  link: messages.sendingLink,
 }
 
 function labelOf(button: HTMLButtonElement): HTMLElement {
@@ -13,7 +14,7 @@ function labelOf(button: HTMLButtonElement): HTMLElement {
 }
 
 function buttons(): NodeListOf<HTMLButtonElement> {
-  return document.querySelectorAll<HTMLButtonElement>('[data-panel-busy] button[type="submit"]')
+  return document.querySelectorAll<HTMLButtonElement>('[data-panel-busy] button[type="submit"], button[form]')
 }
 
 function onSubmit(event: SubmitEvent): void {
@@ -23,7 +24,7 @@ function onSubmit(event: SubmitEvent): void {
   if (!label) return
   if (form.querySelector('[data-image-file]:disabled')) {
     event.preventDefault()
-    announce(messages.waitUpload, true)
+    showNotice('upload')
     return
   }
   if (document.querySelector('[data-panel-busy][aria-busy="true"]')) {
@@ -32,8 +33,8 @@ function onSubmit(event: SubmitEvent): void {
   }
   form.setAttribute('aria-busy', 'true')
   for (const button of buttons()) button.disabled = true
-  const submitter = form.querySelector<HTMLButtonElement>('button[type="submit"]')
-  if (submitter) {
+  const submitter = event.submitter ?? form.querySelector('button[type="submit"]')
+  if (submitter instanceof HTMLButtonElement) {
     submitter.dataset.label = labelOf(submitter).textContent ?? ''
     labelOf(submitter).textContent = label
   }

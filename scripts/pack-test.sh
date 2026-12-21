@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -63,14 +63,23 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-PAGE="$(curl -fsS --max-time 10 "${URL}")" || { ./node_modules/.bin/astro dev logs; fail "GET /pannello"; }
+HOME_PAGE="$(curl -fsS --max-time 10 "${URL}")" || { ./node_modules/.bin/astro dev logs; fail "GET /pannello"; }
+grep -q 'Che cosa vuoi aggiornare?' <<< "${HOME_PAGE}" || fail "senza parametri la pagina non è l'ingresso"
+grep -q 'href="/pannello?page=homepage&amp;section=hero&amp;lang=it"' <<< "${HOME_PAGE}" || fail "l'ingresso non porta alla prima sezione della pagina"
+grep -qE '>Services</span>.*>1 voce</span>' <<< "$(tr -d '\n' <<< "${HOME_PAGE}")" || fail "l'ingresso non conta le voci della raccolta"
+grep -qE 'aria-current="page"[^>]*>Inizio</a>' <<< "${HOME_PAGE}" || fail "nel menu Inizio non è la pagina corrente"
+echo "✓ GET /pannello da loopback mostra l'ingresso, con le pagine e le raccolte"
+
+PAGE="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=it")" || { ./node_modules/.bin/astro dev logs; fail "GET della sezione"; }
 grep -q 'name="content.title"' <<< "${PAGE}" || fail "la pagina non ha il campo del titolo"
 grep -q 'noindex' <<< "${PAGE}" || fail "la pagina non porta noindex"
 SHA="$(sed -n 's/.*name="sha" value="\([0-9a-f]*\)".*/\1/p' <<< "${PAGE}" | head -n 1)"
 [ -n "${SHA}" ] || fail "la pagina non porta lo SHA del file"
 grep -q 'data-panel-busy="save"' <<< "${PAGE}" || fail "Salva non ha lo stato di attesa"
 grep -q 'data-panel-preview' <<< "${PAGE}" && fail "in locale la pagina offre l'anteprima di Vercel"
-echo "✓ GET /pannello da loopback mostra il modulo"
+grep -q 'class="panel-save-bar"' <<< "${PAGE}" || fail "il modulo non ha la barra di Salva"
+grep -q 'Sviluppo locale' <<< "${PAGE}" || fail "in locale la pagina non dice dove si salva"
+echo "✓ la sezione mostra il modulo, con la barra di Salva"
 
 grep -qE '<summary[^>]*>.*Contact</summary>' <<< "${PAGE}" || fail "il menu non raggruppa le sezioni per pagina"
 grep -qE '<details[^>]* open[^>]*>\s*<summary[^>]*>.*Homepage</summary>' <<< "${PAGE}" || fail "il menu non apre la pagina della sezione corrente"
@@ -78,7 +87,7 @@ grep -qE 'id="panel-menu"[^>]* popover' <<< "${PAGE}" || fail "il menu non è un
 grep -q 'popovertarget="panel-menu"' <<< "${PAGE}" || fail "la barra in alto non ha il pulsante del menu"
 grep -q -- '--panel-accent: #171717' <<< "${PAGE}" || fail "la pagina non porta l'accento di default"
 grep -q 'href="/pannello?page=contact&amp;section=intro&amp;lang=it"' <<< "${PAGE}" || fail "il menu non porta alla sezione dell'altra pagina"
-grep -q '>inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua inglese"
+grep -q '>Inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua inglese"
 EN="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=en")" || fail "GET della sezione in inglese"
 grep -q 'value="English title"' <<< "${EN}" || fail "in inglese il modulo non legge il file della cartella en/"
 echo "✓ il menu raggruppa per pagina, e la lingua inglese legge il suo file"
@@ -111,9 +120,11 @@ echo "✓ un errore dello schema sta sul campo, e il modulo tiene quanto scritto
 LIST="$(curl -fsS --max-time 10 "${URL}?collection=services")" || fail "GET dell'elenco dei servizi"
 grep -qE '<h2 class="panel-menu-title"[^>]*>Raccolte</h2>' <<< "${LIST}" || fail "il menu non ha le raccolte"
 grep -q 'href="/pannello?collection=services&amp;entry=web&amp;lang=it"' <<< "${LIST}" || fail "l'elenco non porta alla voce"
-grep -q '>Web design</a>' <<< "${LIST}" || fail "l'elenco non mostra il titolo della voce"
-grep -q '>Web design EN</a>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=services&lang=en")" || fail "l'elenco inglese non legge la cartella en/"
-echo "✓ il menu ha le raccolte, e l'elenco mostra le voci della lingua"
+grep -qE '>Web design</span>' <<< "${LIST}" || fail "l'elenco non mostra il titolo della voce"
+grep -qE '>Web design EN</span>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=services&lang=en")" || fail "l'elenco inglese non legge la cartella en/"
+grep -qE '>Bozza</span>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=posts&lang=en")" || fail "l'elenco non segna la voce in bozza"
+grep -qE '>Bozza</span>' <<< "${LIST}" && fail "l'elenco segna come bozza una voce che non lo è"
+echo "✓ il menu ha le raccolte, e l'elenco mostra le voci della lingua, con le bozze"
 
 WEB="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=web&lang=it")" || { ./node_modules/.bin/astro dev logs; fail "GET della voce con il numero e l'indirizzo"; }
 grep -q 'type="number" value="1" min="0" step="1"' <<< "${WEB}" || fail "la voce non ha il campo numerico con i limiti dello schema"
@@ -195,6 +206,8 @@ grep -q 'Il contenuto è cambiato' <<< "${STALE}" || fail "un salvataggio su una
 grep -q 'value="Mine after all"' <<< "${STALE}" || fail "dopo il conflitto il modulo non tiene quanto scritto"
 grep -q "name=\"sha\" value=\"${CURRENT}\"" <<< "${STALE}" || fail "dopo il conflitto il modulo non prende la versione attuale"
 grep -q 'Ricarica la versione attuale' <<< "${STALE}" || fail "dopo il conflitto la pagina non offre di ricaricare"
+grep -q 'form="panel-form"' <<< "${STALE}" || fail "dopo il conflitto la pagina non offre Salva in cima"
+grep -q 'panel-notice--error' <<< "${STALE}" || fail "il conflitto non è nel riquadro degli errori"
 grep -q 'title: Saved title' src/content/homepage/hero.yml || fail "il salvataggio superato ha scritto il file"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save" \
   --form-string page=homepage --form-string section=hero --form-string lang=it --form-string "sha=${CURRENT}" \
@@ -206,13 +219,16 @@ echo "✓ su una versione superata il modulo tiene quanto scritto, e il secondo 
 
 grep -q 'name="email"' <<< "$(curl -fsS --max-time 10 "${REMOTE[@]}" "${LOGIN}")" || fail "la pagina d'accesso non chiede l'email"
 request_link() {
-  curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "${REMOTE[@]}" "${LOGIN}?_action=panel.requestLink" \
-    --form-string "email=$1"
+  curl -sS --max-time 10 -w '%{http_code}' "${REMOTE[@]}" "${LOGIN}?_action=panel.requestLink" \
+    --form-string "email=$1" | sed "s/$1/ADDRESS/g"
 }
 ALLOWED="$(request_link Editor@Example.com)"
 UNKNOWN="$(request_link stranger@example.com)"
-[ "${ALLOWED}" = "303 ${LOGIN}?outcome=link-sent" ] || { ./node_modules/.bin/astro dev logs; fail "la richiesta del link risponde ${ALLOWED}"; }
-[ "${UNKNOWN}" = "${ALLOWED}" ] || fail "un indirizzo non ammesso ha un'altra risposta: ${UNKNOWN}"
+grep -q 'Il link è in arrivo' <<< "${ALLOWED}" || { ./node_modules/.bin/astro dev logs; fail "la richiesta del link risponde ${ALLOWED}"; }
+grep -q '200$' <<< "${ALLOWED}" || fail "la richiesta del link non risponde 200"
+[ "${UNKNOWN}" = "${ALLOWED}" ] || { diff <(echo "${ALLOWED}") <(echo "${UNKNOWN}"); fail "un indirizzo non ammesso ha un'altra risposta"; }
+grep -q 'value="ADDRESS"' <<< "${ALLOWED}" || fail "dopo la richiesta il campo non tiene l'indirizzo"
+grep -q 'Scrivi un indirizzo email' <<< "$(request_link editor@example)" || fail "un indirizzo scritto male non ha l'errore sul campo"
 echo "✓ la richiesta del link risponde allo stesso modo per un indirizzo ammesso e per uno no"
 
 LINK="$(./node_modules/.bin/astro dev logs | grep -o 'http://[^ ]*/pannello/accesso?link=[A-Za-z0-9._-]*' | tail -n 1)"
@@ -233,9 +249,9 @@ SESSION="$(sed -E 's/^[Ss]et-[Cc]ookie: (pannello_sessione=[^;]*).*/\1/' <<< "${
 echo "✓ Entra apre la sessione in un cookie HttpOnly, Secure, con la sua scadenza"
 
 PAGE="$(curl -fsS --max-time 10 "${REMOTE[@]}" -H "cookie: ${SESSION}" "${URL}")" || fail "con la sessione la pagina non risponde"
-grep -q 'name="content.title"' <<< "${PAGE}" || fail "con la sessione la pagina non mostra il modulo"
+grep -q 'Che cosa vuoi aggiornare?' <<< "${PAGE}" || fail "con la sessione la pagina non mostra l'ingresso"
 grep -q '_action=panel.signOut' <<< "${PAGE}" || fail "con la sessione la pagina non ha Esci"
-echo "✓ con la sessione la pagina mostra il modulo, anche da fuori"
+echo "✓ con la sessione la pagina mostra l'ingresso, anche da fuori"
 
 for action in preview signUpload; do
   STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -b "${COOKIES}" "${REMOTE[@]}" -H 'accept: application/json' \

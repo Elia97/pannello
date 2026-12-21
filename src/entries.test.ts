@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { collections, languages } from '../test/fixtures/sections.ts'
 import { memoryFiles } from '../test/memory-store.ts'
 import { type ContentStore, gitBlobSha } from './content-store.ts'
-import { addEntry, entryTitle, listEntries, removeEntry, saveEntry } from './entries.ts'
+import { addEntry, countEntries, entryTitle, listEntries, removeEntry, saveEntry } from './entries.ts'
 import { PanelError } from './save.ts'
 
 const WEB = 'title: Web # kept\n'
@@ -163,11 +163,28 @@ describe('listEntries', () => {
     })
     const services = collections.services
     expect(await listEntries(store, services, 'it', languages)).toEqual([
-      { id: 'web', title: 'Web' },
-      { id: 'blank', title: 'blank' },
-      { id: 'broken', title: 'broken' },
+      { id: 'web', title: 'Web', draft: false },
+      { id: 'blank', title: 'blank', draft: false },
+      { id: 'broken', title: 'broken', draft: false },
     ])
-    expect(await listEntries(store, services, 'en', languages)).toEqual([{ id: 'web', title: 'Web EN' }])
+    expect(await listEntries(store, services, 'en', languages)).toEqual([{ id: 'web', title: 'Web EN', draft: false }])
+  })
+
+  it('segna le bozze, solo dove lo schema ha il campo', async () => {
+    const draft = '---\ntitle: Soon\ndraft: true\n---\n'
+    const { store } = memoryFiles({
+      'content/posts/hello.md': POST.replace('draft: true', 'draft: false'),
+      'content/posts/soon.md': draft,
+      'content/services/web.yml': 'title: Web\ndraft: true\n',
+    })
+    const posts = await listEntries(store, collections.posts, 'it', languages)
+    expect(posts.map(({ id, draft }) => [id, draft])).toEqual([
+      ['hello', false],
+      ['soon', true],
+    ])
+    expect((await listEntries(store, collections.services, 'it', languages))[0]?.draft).toBe(false)
+    expect(await countEntries(store, collections, 'it', languages)).toEqual({ services: 1, posts: 2 })
+    expect(await countEntries(store, collections, 'en', languages)).toEqual({ services: 0, posts: 0 })
   })
 
   it('il titolo di un Markdown viene dal frontmatter', () => {

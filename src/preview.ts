@@ -1,22 +1,16 @@
 import { actions } from 'astro:actions'
 
 import type { Preview } from './content-store.ts'
-import { messages } from './messages.ts'
 
 export const PREVIEW_INTERVAL_MS = 5_000
 export const PREVIEW_ATTEMPTS = 60
 
-function show(box: HTMLElement, text: string, url?: string): void {
-  box.replaceChildren()
-  if (url) {
-    const link = document.createElement('a')
-    link.href = url
-    link.target = '_blank'
-    link.rel = 'noopener'
-    link.textContent = messages.previewReady
-    box.append(`${messages.previewLabel} `, link)
-  } else box.textContent = text
-  box.hidden = false
+type Shown = Preview['state'] | 'late'
+
+function show(box: HTMLElement, state?: Shown, url?: string): void {
+  const link = box.querySelector<HTMLAnchorElement>('[data-preview-link]')
+  if (url && link) link.href = url
+  for (const part of box.querySelectorAll<HTMLElement>('[data-preview]')) part.hidden = part.dataset.preview !== state
 }
 
 async function fetchPreview(): Promise<Preview | null> {
@@ -35,14 +29,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function watchPreview(box: HTMLElement): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     const preview = await fetchPreview()
-    if (!preview) {
-      box.hidden = true
-      return
-    }
-    if (preview.state === 'ready') return show(box, '', preview.url)
-    if (preview.state === 'failed') return show(box, messages.previewFailed)
-    if (attempt >= PREVIEW_ATTEMPTS) return show(box, messages.previewLate)
-    show(box, messages.previewPending)
+    if (preview?.state !== 'pending') return show(box, preview?.state, preview?.url)
+    if (attempt >= PREVIEW_ATTEMPTS) return show(box, 'late')
+    show(box, 'pending')
     await sleep(PREVIEW_INTERVAL_MS)
   }
 }

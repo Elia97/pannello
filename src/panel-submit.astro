@@ -1,0 +1,18 @@
+---
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  label: string
+  variant?: 'outline' | 'primary' | 'destructive'
+  icon?: 'upload' | 'mail' | 'enter'
+  form?: string
+}
+
+const { label, variant = 'outline', icon, form } = Astro.props
+---
+
+<button type="submit" form={form} class:list={['panel-button', variant !== 'outline' && `panel-button--${variant}`]}>
+  <span class="panel-spinner"><PanelIcon name="loader" /></span>
+  {icon && <PanelIcon name={icon} />}
+  <span data-panel-label>{label}</span>
+</button>

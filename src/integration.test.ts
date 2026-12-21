@@ -29,7 +29,7 @@ describe('panel', () => {
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
     expect(plugin.load('\0virtual:pannello/sections')).toBe(
-      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\nexport const theme = {"accent":"#171717","accentForeground":"#ffffff","accentText":"#171717","logo":null,"name":null,"initials":null}\n',
+      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\nexport const theme = {"accent":"#171717","accentForeground":"#ffffff","accentText":"#171717","accentSoft":"#e8e8e8","accentRing":"#171717","logo":null,"name":null,"initials":null}\n',
     )
     expect(plugin.load('other')).toBeUndefined()
   })
@@ -55,7 +55,7 @@ describe('panel', () => {
     const { updateConfig } = setup({ pages: './p.ts', accent: '#fde047', logo: '/logo.svg' }, 'https://studio.example')
     const module = updateConfig.mock.calls[0]?.[0].vite.plugins[0].load('\0virtual:pannello/sections')
     expect(module).toContain(
-      'export const theme = {"accent":"#fde047","accentForeground":"#000000","accentText":"#000000","logo":"/logo.svg","name":"studio.example","initials":"S"}',
+      'export const theme = {"accent":"#fde047","accentForeground":"#000000","accentText":"#000000","accentSoft":"#fffced","accentRing":"#000000","logo":"/logo.svg","name":"studio.example","initials":"S"}',
     )
   })
 

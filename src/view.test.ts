@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import { collections, languages, pages } from '../test/fixtures/sections.ts'
-import { resolveView, viewLang, viewQuery } from './view.ts'
+import { panelUrl, resolveView, viewLang, viewPlace, viewQuery } from './view.ts'
 
 const view = (query: string) => resolveView(pages, collections, languages, new URLSearchParams(query))
 
 describe('resolveView', () => {
-  it('una sezione, come prima, anche senza parametri', () => {
+  it('senza parametri, o con una pagina o una collection che non c’è, l’ingresso', () => {
+    expect(view('')).toEqual({ kind: 'home', lang: 'it' })
+    expect(view('lang=en')).toEqual({ kind: 'home', lang: 'en' })
+    expect(view('page=nope')).toMatchObject({ kind: 'home' })
+    expect(view('collection=nope')).toMatchObject({ kind: 'home' })
+  })
+
+  it('una sezione, o la prima della pagina', () => {
     expect(view('page=contact&section=intro&lang=en')).toMatchObject({ kind: 'section', target: { page: 'contact' } })
-    expect(view('')).toMatchObject({ kind: 'section', target: { page: 'homepage', section: 'hero', lang: 'it' } })
-    expect(view('collection=nope')).toMatchObject({ kind: 'section' })
+    expect(view('page=homepage')).toMatchObject({ kind: 'section', target: { section: 'hero', lang: 'it' } })
   })
 
   it('l’elenco, la voce nuova, la voce e la conferma del togliere', () => {
@@ -24,12 +30,8 @@ describe('resolveView', () => {
     expect(view('collection=services&entry=Not%20valid')).toMatchObject({ kind: 'entries' })
   })
 
-  it('senza pagine apre la prima collection, e senza niente non c’è vista', () => {
-    expect(resolveView({}, collections, null, new URLSearchParams())).toMatchObject({
-      kind: 'entries',
-      collection: 'services',
-      lang: undefined,
-    })
+  it('senza pagine resta l’ingresso, e senza niente non c’è vista', () => {
+    expect(resolveView({}, collections, null, new URLSearchParams())).toEqual({ kind: 'home', lang: undefined })
     expect(resolveView({}, {}, null, new URLSearchParams())).toBeUndefined()
   })
 })
@@ -37,6 +39,7 @@ describe('resolveView', () => {
 describe('viewQuery', () => {
   it('riscrive l’indirizzo della vista, anche in un’altra lingua', () => {
     const cases: [string, string][] = [
+      ['', 'lang=en'],
       ['page=contact&section=intro&lang=it', 'page=contact&section=intro&lang=en'],
       ['collection=services&entry=web&lang=it', 'collection=services&entry=web&lang=en'],
       ['collection=services&entry=web&remove', 'collection=services&entry=web&lang=en&remove'],
@@ -51,5 +54,29 @@ describe('viewQuery', () => {
     }
     const entry = view('collection=services&entry=web&lang=en')
     expect(entry && viewQuery(entry)).toBe('collection=services&entry=web&lang=en')
+  })
+})
+
+describe('viewPlace', () => {
+  it('dice al menu dove si è', () => {
+    const cases: [string, object][] = [
+      ['', { home: true, lang: 'it' }],
+      ['page=contact&lang=en', { home: false, page: 'contact', section: 'intro', lang: 'en' }],
+      ['collection=posts', { home: false, collection: 'posts', lang: 'it' }],
+      ['collection=services&entry=web', { home: false, collection: 'services', lang: 'it' }],
+    ]
+    for (const [query, place] of cases) {
+      const resolved = view(query)
+      expect(resolved && viewPlace(resolved)).toEqual(place)
+    }
+  })
+})
+
+describe('panelUrl', () => {
+  it('unisce la vista e l’esito, e senza niente resta la rotta', () => {
+    expect(panelUrl('/pannello', '')).toBe('/pannello')
+    expect(panelUrl('/pannello', '', 'published')).toBe('/pannello?outcome=published')
+    expect(panelUrl('/pannello', 'lang=en', 'published')).toBe('/pannello?lang=en&outcome=published')
+    expect(viewQuery({ kind: 'home', lang: undefined })).toBe('')
   })
 })

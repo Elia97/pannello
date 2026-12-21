@@ -5,23 +5,30 @@ import { parse } from 'yaml'
 
 import { loginPath, readAccessConfig, readSession } from './access.js'
 import { entryQuery } from './collections.js'
-import { entryTitle, listEntries } from './entries.js'
+import { countEntries, entryTitle, listEntries } from './entries.js'
 import { readEntry } from './entry-document.js'
 import { describeObject } from './fields.js'
 import { languageName, submittedEntry, submittedForm } from './form-state.js'
 import { messages } from './messages.js'
+import { notice, pageNotice } from './notices.js'
 import PanelEntries from './panel-entries.astro'
 import PanelForm from './panel-form.astro'
 import PanelFrame from './panel-frame.astro'
+import PanelHeading from './panel-heading.astro'
+import PanelHome from './panel-home.astro'
 import PanelIcon from './panel-icon.astro'
 import PanelLanguages from './panel-languages.astro'
 import PanelLayout from './panel-layout.astro'
 import PanelMenu from './panel-menu.astro'
+import PanelNotice from './panel-notice.astro'
+import PanelPreview from './panel-preview.astro'
 import PanelRemove from './panel-remove.astro'
+import PanelStatus from './panel-status.astro'
+import PanelSubmit from './panel-submit.astro'
 import { targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
 import type { FieldErrors } from './validation.js'
-import { type PanelView, resolveView, viewLang, viewQuery } from './view.js'
+import { type PanelView, panelUrl, resolveView, viewLang, viewPlace, viewQuery } from './view.js'
 
 if (Astro.getActionResult(actions.panel.signOut)?.data)
   return Astro.redirect(`${loginPath(route)}?outcome=signed-out`, 303)
@@ -42,12 +49,11 @@ const published = Astro.getActionResult(actions.panel.publish)
 // Post/Redirect/Get: scrivere sotto src/content fa ricaricare la pagina al dev server, e il
 // browser ripeterebbe il POST con lo SHA ormai superato.
 const outcomeOf = (changed: boolean) => (changed ? 'saved' : 'unchanged')
-if (saved?.data)
-  return Astro.redirect(`${route}?${targetQuery(saved.data)}&outcome=${outcomeOf(saved.data.changed)}`, 303)
+if (saved?.data) return Astro.redirect(panelUrl(route, targetQuery(saved.data), outcomeOf(saved.data.changed)), 303)
 if (savedEntry?.data)
-  return Astro.redirect(`${route}?${entryQuery(savedEntry.data)}&outcome=${outcomeOf(savedEntry.data.changed)}`, 303)
-if (created?.data) return Astro.redirect(`${route}?${entryQuery(created.data)}&outcome=created`, 303)
-if (removed?.data) return Astro.redirect(`${route}?${entryQuery(removed.data)}&outcome=removed`, 303)
+  return Astro.redirect(panelUrl(route, entryQuery(savedEntry.data), outcomeOf(savedEntry.data.changed)), 303)
+if (created?.data) return Astro.redirect(panelUrl(route, entryQuery(created.data), 'created'), 303)
+if (removed?.data) return Astro.redirect(panelUrl(route, entryQuery(removed.data), 'removed'), 303)
 
 // Astro dà all'Action un clone della richiesta: il corpo qui è ancora da leggere.
 const form = saved?.error || savedEntry?.error || created?.error ? await Astro.request.formData() : undefined
@@ -56,25 +62,19 @@ const view: PanelView | undefined = submitted
   ? { kind: 'section', target: submitted.target }
   : resolveView(pages, collections, languages, Astro.url.searchParams)
 if (view === undefined) return new Response(messages.inactive, { status: 404 })
-if (published?.data) return Astro.redirect(`${route}?${viewQuery(view)}&pr=${published.data.number}`, 303)
+if (published?.data) return Astro.redirect(panelUrl(route, viewQuery(view), 'published'), 303)
 
-const OUTCOMES: Record<string, string> = {
-  saved: messages.saved,
-  unchanged: messages.unchanged,
-  created: messages.created,
-  removed: messages.removed,
-}
 const failure = saved?.error ?? savedEntry?.error ?? created?.error ?? removed?.error ?? published?.error
-const pr = Astro.url.searchParams.get('pr')
-const outcome =
-  failure?.message ?? OUTCOMES[Astro.url.searchParams.get('outcome') ?? ''] ?? (pr ? messages.published(pr) : '')
 const lang = viewLang(view)
-const here = (action: string) => `${action}&${viewQuery(view)}`
+const local = store.mode === 'local'
+const urlOf = (query: string) => panelUrl(route, query)
+const here = (action: string) => [action, viewQuery(view)].filter(Boolean).join('&')
 
 interface Editor {
   action: string
   busy: 'save' | 'create'
   submit: string
+  note: string
   hidden: Record<string, string | undefined>
   fields: ReturnType<typeof describeObject>
   values: Record<string, unknown>
@@ -83,15 +83,20 @@ interface Editor {
   entryId?: string | undefined
 }
 
-let title = ''
-let trail: { parent?: string | undefined; current: string } = { current: '' }
+let title: string = messages.home
+let note: string | undefined
+let trail: { parent?: string | undefined; current: string } = { current: messages.home }
 let editor: Editor | undefined
 let stale = false
 let entries: Awaited<ReturnType<typeof listEntries>> = []
-let removal: { sha: string; label: string } | undefined
+let counts: Record<string, number> = {}
+let removal: { sha: string } | undefined
 let back: { href: string; label: string } | undefined
 
-if (view.kind === 'section') {
+if (view.kind === 'home') {
+  note = messages.homeIntro
+  counts = await countEntries(store, collections, lang, languages)
+} else if (view.kind === 'section') {
   const { target } = view
   stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
   const current = submitted && !stale ? undefined : await store.read(target.file)
@@ -101,6 +106,7 @@ if (view.kind === 'section') {
     action: here(actions.panel.save),
     busy: 'save',
     submit: messages.save,
+    note: messages.saveNote,
     hidden: {
       page: target.page,
       section: target.section,
@@ -121,11 +127,13 @@ if (view.kind === 'section') {
   const values = kept?.values ?? read?.values ?? {}
   const label = current ? entryTitle(current.text, definition, target.entry) : target.entry
   title = `${definition.title} · ${label}`
+  note = messages.entryAddress(target.entry)
   trail = { parent: definition.title, current: label }
   editor = {
     action: here(actions.panel.saveEntry),
     busy: 'save',
     submit: messages.save,
+    note: messages.saveNote,
     hidden: {
       collection: target.collection,
       entry: target.entry,
@@ -138,7 +146,7 @@ if (view.kind === 'section') {
     body: definition.format === 'markdown' ? (kept?.body ?? read?.body ?? '') : undefined,
   }
   back = {
-    href: `${route}?${entryQuery({ collection: target.collection, lang })}`,
+    href: urlOf(entryQuery({ collection: target.collection, lang })),
     label: messages.backToEntries(definition.title),
   }
 } else if (view.kind === 'new') {
@@ -152,6 +160,7 @@ if (view.kind === 'section') {
     action: here(actions.panel.createEntry),
     busy: 'create',
     submit: messages.create,
+    note: messages.createNote,
     hidden: { collection: view.collection, lang: view.lang },
     fields: describeObject(definition.schema),
     values: kept?.values ?? {},
@@ -160,7 +169,7 @@ if (view.kind === 'section') {
     entryId: kept?.entry ?? '',
   }
   back = {
-    href: `${route}?${viewQuery({ ...view, kind: 'entries' })}`,
+    href: urlOf(viewQuery({ ...view, kind: 'entries' })),
     label: messages.backToEntries(definition.title),
   }
 } else if (view.kind === 'remove') {
@@ -169,39 +178,51 @@ if (view.kind === 'section') {
   const label = entryTitle(current.text, target.definition, target.entry)
   title = messages.removeTitle(label)
   trail = { parent: target.definition.title, current: label }
-  removal = { sha: current.sha, label }
+  removal = { sha: current.sha }
 } else {
   title = messages.entriesTitle(view.definition.title)
   trail = { parent: messages.collections, current: view.definition.title }
   entries = await listEntries(store, view.definition, view.lang, languages)
+  note = entries.length > 0 ? messages.entryCount(entries.length) : messages.emptyCollection
 }
 
 const switchable = languages !== null && languages.all.length > 1
-const heading = view.kind === 'new' || view.kind === 'remove' ? title : trail.current
-const current = {
-  ...(view.kind === 'section' ? { page: view.target.page, section: view.target.section } : {}),
-  ...(view.kind === 'section' ? {} : { collection: 'target' in view ? view.target.collection : view.collection }),
-  lang,
-}
+const named = view.kind === 'new' ? title : trail.current
+const heading =
+  view.kind === 'home' ? messages.homeTitle : switchable && lang ? `${named} (${languageName(lang)})` : named
+const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searchParams.get('outcome'))
 ---
 
-<PanelLayout title={title}>
+<PanelLayout title={shown ? `${shown.title} · ${title}` : title}>
   <PanelFrame trail={trail} email={email}>
-    <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={current} />
+    <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={viewPlace(view)} />
     {store.publish && (
       <form slot="actions" method="POST" action={here(actions.panel.publish)} data-panel-busy="publish">
-        <button type="submit" class="panel-button"><PanelIcon name="upload" /><span data-panel-label>{messages.publish}</span></button>
+        <PanelSubmit label={messages.publish} icon="upload" />
       </form>
     )}
-    {switchable && (
-      <PanelLanguages all={languages.all} current={lang} href={(code: string) => `${route}?${viewQuery(view, code)}`} />
+    {switchable && view.kind !== 'remove' && (
+      <PanelLanguages all={languages.all} current={lang} href={(code: string) => urlOf(viewQuery(view, code))} />
     )}
-    <h1>{heading}{switchable && lang && view.kind !== 'remove' ? ` (${languageName(lang)})` : ''}</h1>
-    <p class="panel-note">{store.mode === 'local' ? messages.localMode : messages.githubMode}</p>
-    <p role="status" data-panel-status class:list={['panel-status', { 'panel-status--error': failure }]}>{outcome}</p>
-    {stale && <p><a href={`${route}?${viewQuery(view)}`}>{messages.reloadCurrent}</a></p>}
-    {store.preview && <p class="panel-note" data-panel-preview aria-live="polite" hidden></p>}
-    {back && <p><a href={back.href}>{back.label}</a></p>}
+    {view.kind !== 'remove' && (
+      <PanelHeading title={heading} note={note} back={back} local={local}>
+        {view.kind === 'entries' && (
+          <a class="panel-button panel-button--primary" href={urlOf(viewQuery({ ...view, kind: 'new' }))}><PanelIcon name="plus" />{messages.newEntry}</a>
+        )}
+      </PanelHeading>
+    )}
+    <PanelStatus notice={shown} />
+    <template data-panel-notice="upload"><PanelNotice {...notice('wait', messages.waitUpload)} /></template>
+    {stale && editor && (
+      <div class="panel-actions">
+        <PanelSubmit label={editor.submit} variant="primary" form="panel-form" />
+        <a class="panel-button" href={urlOf(viewQuery(view))}>{messages.reloadCurrent}</a>
+      </div>
+    )}
+    {store.preview && <PanelPreview />}
+    {view.kind === 'home' && (
+      <PanelHome pages={pages} collections={collections} counts={counts} route={route} lang={lang} />
+    )}
     {view.kind === 'entries' && (
       <PanelEntries route={route} collection={view.collection} lang={view.lang} entries={entries} />
     )}
@@ -211,6 +232,7 @@ const current = {
         busy={editor.busy}
         heading={view.kind === 'section' ? messages.formTitle : title}
         submit={editor.submit}
+        note={local ? undefined : editor.note}
         hidden={editor.hidden}
         fields={editor.fields}
         values={editor.values}
@@ -220,12 +242,16 @@ const current = {
       />
     )}
     {view.kind === 'entry' && (
-      <p class="panel-remove"><a href={`${route}?${viewQuery(view)}&remove`}>{messages.removeEntry}</a></p>
+      <div class="panel-remove">
+        <a class="panel-button" href={`${urlOf(viewQuery(view))}&remove`}><PanelIcon name="trash" />{messages.removeEntry}</a>
+        <p>{messages.removeNote}</p>
+      </div>
     )}
     {view.kind === 'remove' && removal && (
       <PanelRemove
+        title={title}
         action={`${actions.panel.removeEntry}&${entryQuery(view.target)}`}
-        cancel={`${route}?${entryQuery(view.target)}`}
+        cancel={urlOf(entryQuery(view.target))}
         target={view.target}
         sha={removal.sha}
       />
