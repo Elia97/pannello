@@ -56,7 +56,7 @@ echo "✓ il sito si costruisce con il pannello"
 echo "→ astro dev sulla porta ${PORT}, con l'accesso e Cloudinary configurati e senza Brevo"
 CLOUDINARY_URL=cloudinary://123:pack-test-secret@demo PANEL_SESSION_SECRET=pack-test-secret-of-at-least-32-characters \
   PANEL_ALLOWED_EMAILS=editor@example.com PANEL_EMAIL_FROM=panel@example.com \
-  ./node_modules/.bin/astro dev --background --port "${PORT}" > dev.log 2>&1 || { cat dev.log; fail "astro dev"; }
+  ./node_modules/.bin/astro dev --background --host --port "${PORT}" > dev.log 2>&1 || { cat dev.log; fail "astro dev"; }
 URL="http://localhost:${PORT}/pannello"
 for _ in $(seq 1 60); do
   curl -fsS --max-time 5 -o /dev/null "${URL}" 2> /dev/null && break
@@ -210,6 +210,15 @@ LOGIN="${URL}/accesso"
 STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "${REMOTE[@]}" "${URL}")"
 [ "${STATUS}" = "302 ${LOGIN}" ] || fail "da fuori senza sessione la pagina risponde ${STATUS}, non il rimando all'accesso"
 echo "✓ da fuori, senza sessione, la pagina rimanda all'accesso"
+
+LAN="$(node -p "Object.values(os.networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address ?? ''")"
+[ -n "${LAN}" ] || fail "la macchina non ha un indirizzo di rete per provare chi arriva da fuori"
+SPOOFED=(-sS --max-time 10 -o /dev/null -w '%{http_code}' -H "host: localhost:${PORT}")
+STATUS="$(curl "${SPOOFED[@]}" "http://${LAN}:${PORT}/pannello")"
+[ "${STATUS}" = 302 ] || fail "dalla rete, con Host: localhost e senza sessione, la pagina risponde ${STATUS}"
+STATUS="$(curl "${SPOOFED[@]}" "http://${LAN}:${PORT}/_actions/panel.signUpload" --form-string x=1)"
+[ "${STATUS}" = 403 ] || fail "dalla rete, con Host: localhost e senza sessione, la firma risponde ${STATUS}"
+echo "✓ con --host chi arriva dalla rete non entra dicendo Host: localhost"
 
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save" \
   --form-string page=homepage --form-string section=hero --form-string lang=it --form-string "sha=${SHA}" \

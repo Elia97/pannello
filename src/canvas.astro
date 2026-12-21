@@ -7,8 +7,7 @@ import { messages } from './messages.js'
 import { canEdit } from './store.js'
 
 const signedIn = readSession(readAccessConfig(), Astro.cookies) !== undefined
-if (!canEdit(Astro.request.headers, { dev: import.meta.env.DEV, signedIn }))
-  return new Response(messages.inactive, { status: 403 })
+if (!canEdit(Astro, { dev: import.meta.env.DEV, signedIn })) return new Response(messages.inactive, { status: 403 })
 if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
 
 const content = canvasContent(pages, collections, languages, await Astro.request.formData())

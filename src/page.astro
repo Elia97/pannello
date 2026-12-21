@@ -38,7 +38,7 @@ Astro.response.headers.set('cache-control', 'no-store')
 const access = readAccessConfig()
 const email = readSession(access, Astro.cookies)
 const signedIn = email !== undefined
-const store = resolveStore(Astro.request.headers, { dev: import.meta.env.DEV, signedIn })
+const store = resolveStore(Astro, { dev: import.meta.env.DEV, signedIn })
 if (!store)
   return access && !signedIn ? Astro.redirect(loginPath(route)) : new Response(messages.inactive, { status: 403 })
 

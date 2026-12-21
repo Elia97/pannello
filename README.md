@@ -151,7 +151,7 @@ Senza la variabile «Carica una foto» risponde che il caricamento non è config
 
 ## Chi entra
 
-Pagina e Action del pannello rispondono a una sessione valida, e in sviluppo anche a una richiesta da loopback.
+Pagina e Action del pannello rispondono a una sessione valida, e in sviluppo anche a una richiesta da loopback: lo decide l'indirizzo del client, quindi con `astro dev --host` chi arriva dalla rete locale passa dall'accesso, anche se manda `Host: localhost`.
 
 Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. Un indirizzo scritto male torna subito con l'errore sul campo; per tutti gli altri la risposta alla richiesta è la stessa, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare. Non c'è invece un limite alle richieste: chi conosce un indirizzo ammesso può fargli arrivare più mail, e consumare la quota di Brevo che il sito usa anche per il form di contatto.
 
@@ -171,7 +171,7 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 ## Dove scrive
 
 - **Con la GitHub App** configurata, ovunque: legge e scrive sul ramo dei contenuti, che crea dal principale al primo salvataggio, e Pubblica apre la PR con l'unione automatica in squash. L'unione automatica si fida solo delle regole del ramo, e senza il controllo `ci` obbligatorio la PR si unirebbe subito: per questo Pubblica legge prima le regole del ramo principale e, se il ruleset non chiede `ci`, rifiuta senza aprire la PR. Con la regola stretta dei siti nati da vetrina, che unisce una PR solo con il ramo aggiornato, Pubblica unisce prima il principale nel ramo dei contenuti; se i due hanno cambiato le stesse righe lo dice e non apre la PR, e il conflitto lo risolve chi segue il sito. Unita la PR, il primo salvataggio riporta il ramo sul principale, anche dove la repo non cancella da sola i rami uniti; fino ad allora il pannello legge dal principale e non mostra anteprime.
-- **Senza App**, solo con `astro dev`: scrive sui file del sito, da loopback o con una sessione. Un host esterno o un `X-Forwarded-For`, come quello di un tunnel, senza sessione vanno all'accesso.
+- **Senza App**, solo con `astro dev`: scrive sui file del sito, da loopback o con una sessione. Un client della rete, un host esterno o un `X-Forwarded-For`, come quello di un tunnel, senza sessione vanno all'accesso.
 - Altrimenti la pagina risponde 403 e le Action `FORBIDDEN`.
 
 | Variabile della App | |
