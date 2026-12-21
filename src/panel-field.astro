@@ -17,15 +17,16 @@ interface Props {
 
 const { field, name, value, errors = {}, focus, insideOptional = false } = Astro.props
 const htmlRequired = field.required && !insideOptional
-const text = typeof value === 'string' ? value : typeof value === 'boolean' ? String(value) : ''
+const text =
+  typeof value === 'string' ? value : typeof value === 'boolean' || typeof value === 'number' ? String(value) : ''
 const items = Array.isArray(value) ? value : []
 const record = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
 const optional = field.required ? '' : messages.optional
 const itemValue = (item: unknown, key: string) =>
   typeof item === 'object' && item !== null ? (item as Record<string, unknown>)[key] : item
-type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' }>
+type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' | 'number' }>
 type CheckField = Extract<Field, { kind: 'choice' | 'toggle' }>
-const INPUTS: readonly Field['kind'][] = ['text', 'image', 'textarea', 'date']
+const INPUTS: readonly Field['kind'][] = ['text', 'image', 'textarea', 'date', 'number']
 const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(candidate.kind)
 const isCheck = (candidate: Field): candidate is CheckField =>
   candidate.kind === 'choice' || candidate.kind === 'toggle'

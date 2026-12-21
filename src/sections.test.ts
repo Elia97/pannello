@@ -1,7 +1,19 @@
+import { z } from 'astro/zod'
 import { describe, expect, it } from 'vitest'
 
 import { languages, pages } from '../test/fixtures/sections.ts'
-import { findTarget, localizedFile, resolveTarget, targetQuery } from './sections.ts'
+import { definePanelPages, findTarget, localizedFile, resolveTarget, targetQuery } from './sections.ts'
+
+describe('definePanelPages', () => {
+  it('si ferma su un campo che il pannello non sa rendere, con pagina e sezione', () => {
+    const schema = z.strictObject({ section: z.literal('hero'), size: z.bigint() })
+    expect(() =>
+      definePanelPages({
+        homepage: { title: 'Home', sections: { hero: { title: 'Hero', file: 'hero.yml', schema } } },
+      }),
+    ).toThrow('unsupported schema type "bigint" at "homepage.hero.size"')
+  })
+})
 
 describe('localizedFile', () => {
   it('lascia piatta la lingua di default e mette le altre nella loro cartella', () => {

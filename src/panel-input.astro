@@ -2,8 +2,9 @@
 import type { Field } from './fields.js'
 import { isPanelImageSrc } from './image-src.js'
 import { messages } from './messages.js'
+import PanelNumber from './panel-number.astro'
 
-type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' }>
+type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' | 'number' }>
 
 interface Props {
   field: InputField
@@ -30,7 +31,7 @@ const preview = field.kind === 'image' && isPanelImageSrc(text)
     <input
       id={id}
       name={name}
-      type="text"
+      type={field.inputType ?? 'text'}
       value={text}
       required={htmlRequired}
       minlength={field.minLength}
@@ -99,4 +100,8 @@ const preview = field.kind === 'image' && isPanelImageSrc(text)
     {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
     {error && <p id={errorId} class="panel-error">{error}</p>}
   </div>
+)}
+
+{field.kind === 'number' && (
+  <PanelNumber field={field} name={name} value={text} required={htmlRequired} error={error} focus={focus} />
 )}

@@ -1,3 +1,4 @@
+import { z } from 'astro/zod'
 import { describe, expect, it } from 'vitest'
 
 import { collections, languages } from '../test/fixtures/sections.ts'
@@ -73,6 +74,13 @@ describe('il resto del registro', () => {
     expect(definePanelCollections(collections)).toBe(collections)
     expect(findCollection(collections, 'posts')).toBe(posts)
     expect(findCollection(collections, 7)).toBeUndefined()
+  })
+
+  it('definePanelCollections si ferma su un campo che il pannello non sa rendere', () => {
+    const schema = z.strictObject({ title: z.string(), size: z.bigint() })
+    expect(() =>
+      definePanelCollections({ works: { title: 'Works', folder: 'content/works', format: 'yaml', schema } }),
+    ).toThrow('unsupported schema type "bigint" at "works.size"')
   })
 
   it('sceglie la lingua chiesta se il sito la ha, altrimenti quella di default', () => {

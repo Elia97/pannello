@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-number.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -108,6 +108,18 @@ grep -q 'href="/pannello?collection=services&amp;entry=web&amp;lang=it"' <<< "${
 grep -q '>Web design</a>' <<< "${LIST}" || fail "l'elenco non mostra il titolo della voce"
 grep -q '>Web design EN</a>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=services&lang=en")" || fail "l'elenco inglese non legge la cartella en/"
 echo "✓ il menu ha le raccolte, e l'elenco mostra le voci della lingua"
+
+WEB="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=web&lang=it")" || { ./node_modules/.bin/astro dev logs; fail "GET della voce con il numero e l'indirizzo"; }
+grep -q 'type="number" value="1" min="0" step="1"' <<< "${WEB}" || fail "la voce non ha il campo numerico con i limiti dello schema"
+grep -q 'type="url" value="https://example.com"' <<< "${WEB}" || fail "la voce non ha il campo dell'indirizzo"
+LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=services&entry=web&lang=it" \
+  --form-string collection=services --form-string entry=web --form-string lang=it \
+  --form-string "sha=$(git hash-object src/content/services/web.yml)" \
+  --form-string 'content.title=Web design' --form-string 'content.summary=Sites that load fast.' \
+  --form-string content.order=2 --form-string content.website=https://example.com)"
+grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il salvataggio della voce con il numero non rimanda all'esito: ${LOCATION}"; }
+grep -qx 'order: 2' src/content/services/web.yml || { cat src/content/services/web.yml; fail "il numero non è salvato come numero"; }
+echo "✓ un numero e un indirizzo dello schema sono campi della voce, e il numero si salva come numero"
 
 create_entry() {
   curl -sS --max-time 10 "$@" "${URL}?_action=panel.createEntry&collection=services&lang=it&new" \
