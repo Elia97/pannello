@@ -12,7 +12,7 @@
 | # | Milestone | gg | Status |
 |---|---|---|---|
 | 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
-| 2 | L'interfaccia del pannello | 2 | 🔲 |
+| 2 | L'interfaccia del pannello | 3 | 🟡 seeded |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -121,14 +121,14 @@ registro e il menu; la 1.2, la 1.4, la 1.5 e la 1.7 lo stesso controllo della se
 ## Milestone 2 — L'interfaccia del pannello
 
 **Fonte:** Elia, 21/12/2026: il pacchetto ha soltanto lo stile minimo di `src/panel-layout.astro`
-**GitHub Milestone:** da seminare
+**GitHub Milestone:** #2 (https://github.com/Elia97/pannello/milestone/2)
 **Disegno:** `docs/UX.md` e il file Figma «Pannello · Wireframe» (https://www.figma.com/design/1A0BjkKOmIBpPrp1xZjmNf)
 
 La Milestone 1 ha portato il pannello che funziona; l'aspetto è rimasto quello della sonda, circa
-170 righe di CSS globale in `src/panel-layout.astro`: una colonna da 42rem, `system-ui`, grigi e
+190 righe di CSS globale in `src/panel-layout.astro`: una colonna da 42rem, `system-ui`, grigi e
 nero, il menu come una fila di link. Il pannello prende il posto di Keystatic nei siti nuovi ed è
 ciò che il cliente vede quando aggiorna da solo testi e immagini: l'interfaccia è parte del
-prodotto. Questa milestone non nasce da una milestone di un template, e le sue 2 giornate si
+prodotto. Questa milestone non nasce da una milestone di un template, e le sue 3 giornate si
 contano qui.
 
 Le scelte del 21/12:
@@ -141,23 +141,29 @@ Le scelte del 21/12:
   `docs/UX.md` e nel file Figma; il font resta `system-ui`.
 - **Il canvas di anteprima**, approvato da Elia la sera del 21/12 dopo una prova su una copia del
   portfolio: la sezione com'è sul sito accanto al modulo, aggiornata mentre si scrive, e il clic su
-  un testo che porta al suo campo (`docs/UX.md` § Il canvas di anteprima). Chiede qualcosa anche ai
-  siti — il componente di ogni sezione, la CSP, un'eccezione in `vercel.json` —: alla semina
-  diventa una voce sua, e le 2 giornate della milestone vanno riviste.
+  un testo che porta al suo campo (`docs/UX.md` § Il canvas di anteprima). È la voce 2.4, e porta
+  la milestone da 2 a 3 giornate. Mostra la sola sezione, e così resta: il sito intero lo mostra
+  l'anteprima di Vercel dopo Salva. Ciò che chiede ai siti fuori dal pacchetto — `gen:section` di
+  officina che scrive il componente, l'eccezione in `vercel.json` del template `vetrina` — sta
+  nelle loro repo.
+- **La pagina d'ingresso**, P6, approvata da Elia la sera del 21/12: dopo «Entra» le pagine del
+  sito con le loro sezioni e le raccolte, e «Inizio» in cima al menu (`docs/UX.md` § Le scelte del
+  disegno); entra nella 2.3.
 - **Un aspetto neutro, uguale per ogni sito, con l'accento del sito**: il sito passa
   all'integrazione un colore d'accento e il logo, e chi scrive riconosce il suo sito; il pannello
   non legge i token del template, e la sua pagina resta separata dal CSS del sito.
 
-Le schermate da disegnare: l'accesso — l'email, il link inviato, «Entra» —; il menu con le pagine,
+Le schermate da disegnare: l'accesso — l'email, il link inviato, «Entra» —; la pagina d'ingresso; il menu con le pagine,
 le sezioni, le raccolte e la lingua; il modulo di una sezione; l'elenco delle voci, la voce e la
 voce nuova; la conferma di rimozione; Salva e Pubblica con l'attesa, l'esito, l'anteprima e il
 conflitto; gli errori sul campo. Ciascuna su schermo largo e sul telefono.
 
 | Sotto-task | Issue |
 |---|---|
-| 2.1 i token, l'accento del sito e l'impaginazione | da seminare |
-| 2.2 i campi del modulo | da seminare |
-| 2.3 l'accesso, gli stati e le pagine delle raccolte | da seminare |
+| 2.1 i token, l'accento del sito e l'impaginazione | #32 |
+| 2.2 i campi del modulo | #33 |
+| 2.3 l'accesso, l'ingresso, gli stati e le pagine delle raccolte | #34 |
+| 2.4 il canvas di anteprima | #35 |
 
 ### 2.1 feat(panel): i token, l'accento del sito e l'impaginazione
 
@@ -180,15 +186,40 @@ Checklist:
 - [ ] Gruppi e liste, con aggiungi, sposta e togli
 - [ ] L'immagine con l'anteprima, il caricamento in corso e il testo alternativo
 
-### 2.3 feat(panel): l'accesso, gli stati e le pagine delle raccolte
+### 2.3 feat(panel): l'accesso, l'ingresso, gli stati e le pagine delle raccolte
 
 dipende da: 2.1
 
 Checklist:
 - [ ] La pagina d'accesso, il link inviato e «Entra»
+- [ ] La pagina d'ingresso dopo «Entra», con le pagine, le loro sezioni e le raccolte, e «Inizio» in cima al menu
 - [ ] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica, con i testi nuovi di `docs/UX.md`
 - [ ] L'elenco delle voci, con «Bozza» accanto alle voci in bozza, la voce nuova e la conferma di rimozione
 - [ ] Il contrasto e il focus visibile su ogni schermata, con l'accento più chiaro e più scuro
 
-Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2 e la 2.3 usano; la 2.2 e la 2.3
-toccano lo stesso stato di errore sul campo, che sta nella 2.2.
+### 2.4 feat(panel): il canvas di anteprima
+
+dipende da: 2.1, 2.2
+
+Accanto al modulo di una sezione o di una voce, la sezione com'è sul sito, aggiornata mentre si
+scrive, e il clic su un testo che porta al suo campo (`docs/UX.md` § Il canvas di anteprima). La
+prova del 21/12 su una copia del portfolio ha retto: la route rende la sezione in circa 6 ms, e il
+canvas si aggiorna circa 160 ms dopo la fine della scrittura.
+
+Fuori da questa voce, dopo il suo rilascio: `gen:section` e `gen:collection` di officina scrivono
+il componente nel registro, e il template `vetrina` ammette l'iframe: `frame-src 'self'` nella
+CSP della pagina del pannello, che il sito scrive in `src/lib/csp/directives.ts`, e in `vercel.json`
+un'eccezione per la sola route del canvas, con `SAMEORIGIN` e `'self'`.
+
+Checklist:
+- [ ] Il componente di ogni sezione in `definePanelPages`, e quello della voce in `definePanelCollections`, facoltativo: senza, il canvas non c'è e P1 e P3 restano come sono
+- [ ] La route del canvas, solo con una sessione valida, che valida i valori con lo schema e rende il componente con il CSS del sito; il Markdown di una voce si trasforma al momento
+- [ ] I campi di testo marcati nella sola anteprima, e il canvas che li riconosce: il contorno con il nome del campo, il clic che apre l'elemento e mette a fuoco il campo, il campo a fuoco segnato nel canvas
+- [ ] L'aggiornamento 300 ms dopo l'ultimo tasto senza ricaricare l'iframe, con «Aggiornata», «Si aggiorna…», «Aspetta i campi segnati» (CL-AN1) e il canvas che non si carica (CL-AN2)
+- [ ] Le larghezze Computer, Tablet e Telefono, e sul telefono le schede Modulo e Anteprima
+- [ ] Nel README che cosa aggiunge il sito, come per Cloudinary: `frame-src 'self'` nella CSP della pagina del pannello e l'eccezione di `vercel.json` per la route del canvas
+
+Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2, la 2.3 e la 2.4 usano; la 2.2 e la
+2.3 toccano lo stesso stato di errore sul campo, che sta nella 2.2; la 2.2 e la 2.4 lo stesso
+elemento di lista che si apre e mette a fuoco un campo; la 2.1 e la 2.4 la colonna del modulo, che
+il canvas stringe a 448 px.

@@ -41,9 +41,10 @@ Regole che il disegno non cambia:
 | P3 | Voce | Il modulo di una voce, con Salva e «Togli la voce…» |
 | P4 | Voce nuova | L'indirizzo e il modulo, con «Crea la voce» |
 | P5 | Togliere la voce | La conferma, con «Togli la voce» e «Annulla» |
+| P6 | Ingresso | Dopo «Entra»: le pagine del sito con le loro sezioni, e le raccolte con il numero delle voci |
 
-Intorno a P1–P5 c'è la cornice: il logo e il nome del sito, il menu con le pagine e le loro
-sezioni e con le raccolte, la lingua se il sito ne ha più d'una, Pubblica ed Esci. Su schermo largo
+Intorno a P1–P6 c'è la cornice: il logo e il nome del sito, il menu con «Inizio», le pagine e le
+loro sezioni e le raccolte, la lingua se il sito ne ha più d'una, Pubblica ed Esci. Su schermo largo
 il menu sta a sinistra, sempre aperto; sul telefono si apre da un pulsante in alto e si chiude
 dopo la scelta.
 
@@ -81,12 +82,14 @@ per gli esiti, rosso per gli errori, con un'icona, perché il colore da solo non
 
 1. P0: chi scrive mette l'email e preme «Mandami il link» → «il link è in arrivo» (CL-AC2).
 2. Apre l'email «Il link per entrare nel pannello» e preme «Entra nel pannello».
-3. P0: «Entri nel pannello come …» e «Entra» → P1, la prima sezione della prima pagina.
+3. P0: «Entri nel pannello come …» e «Entra» → P6, la pagina d'ingresso: le pagine del sito con
+   le loro sezioni, e le raccolte.
+4. Da P6 una pagina → P1, la sua prima sezione; una raccolta → P2.
    - Link scaduto → CL-AC1, di nuovo il campo email.
 
 ### FL-2 · Cambiare una sezione
 
-1. Dal menu: Homepage › «Che cosa faccio» → P1.
+1. Dal menu, Homepage › «Che cosa faccio», o da P6 la riga Homepage → P1.
 2. Cambia il titolo, un servizio, la foto: «Carica una foto» → «Caricamento della foto in corso…» →
    l'anteprima dell'immagine e «Foto caricata: salva le modifiche per tenerla».
    - Salva durante il caricamento → CL-FO1; caricamento fallito → CL-FO2.
@@ -139,6 +142,11 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
 - **Le lingue**, in un sito che ne ha più d'una, sono una fila di pulsanti sopra il titolo, e il
   titolo dice quale è aperta.
 - **L'accesso** è una scheda al centro, con il logo e il nome del sito.
+- **La pagina d'ingresso, P6**, è la prima dopo «Entra» e la voce «Inizio» in cima al menu: il
+  titolo «Che cosa vuoi aggiornare?», la riga su anteprima e Pubblica, poi due elenchi come quello
+  delle voci di P2. In «Pagine» una riga per pagina, con il nome e sotto le sue sezioni in fila,
+  che apre la prima sezione; in «Raccolte» una riga per raccolta, con il numero delle voci, che apre
+  P2. Nella barra in alto c'è soltanto «Inizio», con Pubblica.
 - **La conferma di P5** resta una pagina sua, che funziona senza script, disegnata come la
   finestra di conferma del kit (Alert Dialog, Destructive) al centro della cornice.
 - **I testi nuovi** per `src/messages.ts`, perché chi scrive non sa che cosa sono una PR o un ramo:
@@ -203,7 +211,8 @@ Che cosa chiede ai siti, e va nella voce della milestone:
 
 - **ogni sezione dichiara il suo componente** in `definePanelPages`, e ogni raccolta quello della
   sua voce; il testo in Markdown di una voce si trasforma al momento;
-- **la CSP del pannello** ammette l'iframe della stessa origine (`frame-src 'self'`);
+- **la CSP della pagina del pannello**, che il sito scrive, ammette l'iframe della stessa origine
+  (`frame-src 'self'`);
 - **`vercel.json`** oggi vieta l'iframe a tutto il sito (`X-Frame-Options: DENY`,
   `frame-ancestors 'none'`): la route del canvas ha bisogno di un'eccezione con `SAMEORIGIN` e
   `'self'`, nel template `vetrina` e in ogni sito, come quella che c'è già per la protezione dai
@@ -211,11 +220,9 @@ Che cosa chiede ai siti, e va nella voce della milestone:
 - **il canvas si aggiorna senza ricaricare l'iframe**, così non perde lo scorrimento né il segno
   del campo.
 
-**Da decidere**
-
-- **La pagina intera nel canvas**, con le altre sezioni intorno: più fedele, ma ogni pagina del
-  sito deve diventare una vista che riceve le sezioni; la prova ha fatto la sola sezione.
-- **La pagina d'ingresso** dopo «Entra», da valutare quando il canvas è deciso.
+**Il canvas mostra la sola sezione**, e così resta: la pagina intera, con le altre sezioni
+intorno, chiederebbe che ogni pagina del sito diventi una vista che riceve le sezioni, e il sito
+intero lo mostra già l'anteprima di Vercel dopo Salva.
 
 ## Decise con Elia, il 21/12
 
@@ -224,5 +231,8 @@ Che cosa chiede ai siti, e va nella voce della milestone:
   lo schermo largo, gli stati «Si aggiorna» e «Aspetta i campi segnati», il telefono a schede.
 - **Il font resta `system-ui`**: il pannello non serve un font suo; Geist resta soltanto nel file
   Figma, che è il kit.
+- **Il canvas mostra la sola sezione**, anche in futuro, e dopo «Entra» si arriva alla pagina
+  d'ingresso P6, con «Inizio» in cima al menu: Elia ha approvato le due schermate, su schermo largo
+  e sul telefono.
 - **«Bozza» nell'elenco delle voci**: accanto alle voci con il campo `draft` vero, dove lo schema
   della raccolta lo ha, un'etichetta «Bozza»; entra nella 2.3.
