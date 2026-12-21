@@ -1,6 +1,7 @@
 ---
 import { entryQuery, type PanelCollections } from './collections.js'
 import { messages } from './messages.js'
+import PanelIcon from './panel-icon.astro'
 import { type PanelPages, targetQuery } from './sections.js'
 
 interface Props {
@@ -15,26 +16,31 @@ const lang = current.lang
 const collectionIds = Object.keys(collections)
 ---
 
-<nav aria-label={messages.sections}>
-  {Object.entries(pages).map(([pageId, group]) => (
-    <section class="panel-menu-group">
-      <h2 class="panel-menu-title">{group.title}</h2>
-      <ul>
-        {Object.entries(group.sections).map(([sectionId, entry]) => (
-          <li>
-            <a
-              href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang })}`}
-              aria-current={pageId === current.page && sectionId === current.section ? 'page' : undefined}
-            >
-              {entry.title}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
+<nav aria-label={messages.sections} class="panel-menu">
+  <h2 class="panel-menu-title">{messages.pages}</h2>
+  <ul>
+    {Object.entries(pages).map(([pageId, group]) => (
+      <li>
+        <details open={pageId === current.page}>
+          <summary><PanelIcon name="chevron" />{group.title}</summary>
+          <ul>
+            {Object.entries(group.sections).map(([sectionId, entry]) => (
+              <li>
+                <a
+                  href={`${route}?${targetQuery({ page: pageId, section: sectionId, lang })}`}
+                  aria-current={pageId === current.page && sectionId === current.section ? 'page' : undefined}
+                >
+                  {entry.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </li>
+    ))}
+  </ul>
   {collectionIds.length > 0 && (
-    <section class="panel-menu-group">
+    <>
       <h2 class="panel-menu-title">{messages.collections}</h2>
       <ul>
         {collectionIds.map((collection) => (
@@ -48,6 +54,6 @@ const collectionIds = Object.keys(collections)
           </li>
         ))}
       </ul>
-    </section>
+    </>
   )}
 </nav>

@@ -29,7 +29,7 @@ describe('panel', () => {
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
     expect(plugin.load('\0virtual:pannello/sections')).toBe(
-      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\n',
+      'export { pages } from "/site/src/panel.ts"\nexport const collections = {}\nexport const route = "/pannello"\nexport const site = null\nexport const languages = null\nexport const theme = {"accent":"#171717","accentForeground":"#ffffff","accentText":"#171717","logo":null,"name":null,"initials":null}\n',
     )
     expect(plugin.load('other')).toBeUndefined()
   })
@@ -49,6 +49,18 @@ describe('panel', () => {
     expect(module).toContain('export const site = "https://site.example"')
     expect(module).toContain('export const languages = {"default":"it","all":["it","english"]}')
     expect(sectionsModule({ pages: '/x.ts', route: '/p' }).name).toBe('pannello:sections')
+  })
+
+  it('porta nel modulo virtuale l’accento, il logo e il nome, o l’host del sito', () => {
+    const { updateConfig } = setup({ pages: './p.ts', accent: '#fde047', logo: '/logo.svg' }, 'https://studio.example')
+    const module = updateConfig.mock.calls[0]?.[0].vite.plugins[0].load('\0virtual:pannello/sections')
+    expect(module).toContain(
+      'export const theme = {"accent":"#fde047","accentForeground":"#000000","accentText":"#000000","logo":"/logo.svg","name":"studio.example","initials":"S"}',
+    )
+  })
+
+  it('ferma la configurazione con un accento che non è un colore esadecimale', () => {
+    expect(() => setup({ pages: './p.ts', accent: 'orange' })).toThrow('non è un colore esadecimale')
   })
 
   it('senza i18n il sito non ha lingue', () => {
