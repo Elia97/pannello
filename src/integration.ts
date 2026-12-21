@@ -4,11 +4,12 @@ import type { AstroConfig, AstroIntegration } from 'astro'
 
 import { loginPath } from './access.ts'
 import type { PanelLanguages } from './sections.ts'
+import { type PanelTheme, panelTheme, type ThemeOptions } from './theme.ts'
 
 const VIRTUAL_ID = 'virtual:pannello/sections'
 const RESOLVED_ID = `\0${VIRTUAL_ID}`
 
-export interface PanelOptions {
+export interface PanelOptions extends ThemeOptions {
   pages: string
   collections?: string
   route?: string
@@ -26,9 +27,17 @@ interface ModuleOptions {
   route: string
   site?: string | undefined
   languages?: PanelLanguages | null
+  theme?: PanelTheme
 }
 
-export function sectionsModule({ pages, collections, route, site, languages = null }: ModuleOptions) {
+export function sectionsModule({
+  pages,
+  collections,
+  route,
+  site,
+  languages = null,
+  theme = panelTheme({}),
+}: ModuleOptions) {
   return {
     name: 'pannello:sections',
     resolveId(id: string) {
@@ -44,19 +53,28 @@ export function sectionsModule({ pages, collections, route, site, languages = nu
         `export const route = ${JSON.stringify(route)}`,
         `export const site = ${JSON.stringify(site ?? null)}`,
         `export const languages = ${JSON.stringify(languages)}`,
+        `export const theme = ${JSON.stringify(theme)}`,
         '',
       ].join('\n')
     },
   }
 }
 
-export default function panel({ pages, collections, route = '/pannello' }: PanelOptions): AstroIntegration {
+export default function panel({
+  pages,
+  collections,
+  route = '/pannello',
+  accent,
+  logo,
+  name,
+}: PanelOptions): AstroIntegration {
   return {
     name: '@elia97/pannello',
     hooks: {
       'astro:config:setup': ({ config, injectRoute, updateConfig }) => {
         const root = fileURLToPath(config.root)
         const fromRoot = (path: string) => (isAbsolute(path) ? path : resolve(root, path))
+        const theme = panelTheme({ accent, logo, name }, config.site)
         injectRoute({ pattern: route, entrypoint: '@elia97/pannello/page.astro', prerender: false })
         injectRoute({ pattern: loginPath(route), entrypoint: '@elia97/pannello/login.astro', prerender: false })
         updateConfig({
@@ -68,6 +86,7 @@ export default function panel({ pages, collections, route = '/pannello' }: Panel
                 route,
                 site: config.site,
                 languages: panelLanguages(config.i18n),
+                theme,
               }),
             ],
             ssr: { noExternal: ['@elia97/pannello'] },

@@ -12,6 +12,8 @@ import { languageName, submittedEntry, submittedForm } from './form-state.js'
 import { messages } from './messages.js'
 import PanelEntries from './panel-entries.astro'
 import PanelForm from './panel-form.astro'
+import PanelFrame from './panel-frame.astro'
+import PanelIcon from './panel-icon.astro'
 import PanelLanguages from './panel-languages.astro'
 import PanelLayout from './panel-layout.astro'
 import PanelMenu from './panel-menu.astro'
@@ -26,7 +28,8 @@ if (Astro.getActionResult(actions.panel.signOut)?.data)
 
 Astro.response.headers.set('cache-control', 'no-store')
 const access = readAccessConfig()
-const signedIn = readSession(access, Astro.cookies) !== undefined
+const email = readSession(access, Astro.cookies)
+const signedIn = email !== undefined
 const store = resolveStore(Astro.request.headers, { dev: import.meta.env.DEV, signedIn })
 if (!store)
   return access && !signedIn ? Astro.redirect(loginPath(route)) : new Response(messages.inactive, { status: 403 })
@@ -81,6 +84,7 @@ interface Editor {
 }
 
 let title = ''
+let trail: { parent?: string | undefined; current: string } = { current: '' }
 let editor: Editor | undefined
 let stale = false
 let entries: Awaited<ReturnType<typeof listEntries>> = []
@@ -92,6 +96,7 @@ if (view.kind === 'section') {
   stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
   const current = submitted && !stale ? undefined : await store.read(target.file)
   title = `${pages[target.page]?.title} · ${target.entry.title}`
+  trail = { parent: pages[target.page]?.title, current: target.entry.title }
   editor = {
     action: here(actions.panel.save),
     busy: 'save',
@@ -114,7 +119,9 @@ if (view.kind === 'section') {
   const current = kept && !stale ? undefined : await store.read(target.file)
   const read = current ? readEntry(current.text, definition.format) : undefined
   const values = kept?.values ?? read?.values ?? {}
-  title = `${definition.title} · ${current ? entryTitle(current.text, definition, target.entry) : target.entry}`
+  const label = current ? entryTitle(current.text, definition, target.entry) : target.entry
+  title = `${definition.title} · ${label}`
+  trail = { parent: definition.title, current: label }
   editor = {
     action: here(actions.panel.saveEntry),
     busy: 'save',
@@ -140,6 +147,7 @@ if (view.kind === 'section') {
   const errors = { ...kept?.errors }
   if (created?.error?.code === 'CONFLICT') errors.entry = created.error.message
   title = messages.newEntryTitle(definition.title)
+  trail = { parent: definition.title, current: messages.newEntryTrail }
   editor = {
     action: here(actions.panel.createEntry),
     busy: 'create',
@@ -160,13 +168,16 @@ if (view.kind === 'section') {
   const current = await store.read(target.file)
   const label = entryTitle(current.text, target.definition, target.entry)
   title = messages.removeTitle(label)
+  trail = { parent: target.definition.title, current: label }
   removal = { sha: current.sha, label }
 } else {
   title = messages.entriesTitle(view.definition.title)
+  trail = { parent: messages.collections, current: view.definition.title }
   entries = await listEntries(store, view.definition, view.lang, languages)
 }
 
 const switchable = languages !== null && languages.all.length > 1
+const heading = view.kind === 'new' || view.kind === 'remove' ? title : trail.current
 const current = {
   ...(view.kind === 'section' ? { page: view.target.page, section: view.target.section } : {}),
   ...(view.kind === 'section' ? {} : { collection: 'target' in view ? view.target.collection : view.collection }),
@@ -175,12 +186,17 @@ const current = {
 ---
 
 <PanelLayout title={title}>
-  <PanelMenu pages={pages} collections={collections} route={route} current={current} />
-  {switchable && (
-    <PanelLanguages all={languages.all} current={lang} href={(code: string) => `${route}?${viewQuery(view, code)}`} />
-  )}
-  <main>
-    <h1>{title}{switchable && lang && view.kind !== 'remove' ? ` (${languageName(lang)})` : ''}</h1>
+  <PanelFrame trail={trail} email={email}>
+    <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={current} />
+    {store.publish && (
+      <form slot="actions" method="POST" action={here(actions.panel.publish)} data-panel-busy="publish">
+        <button type="submit" class="panel-button panel-button--small"><PanelIcon name="upload" /><span data-panel-label>{messages.publish}</span></button>
+      </form>
+    )}
+    {switchable && (
+      <PanelLanguages all={languages.all} current={lang} href={(code: string) => `${route}?${viewQuery(view, code)}`} />
+    )}
+    <h1>{heading}{switchable && lang && view.kind !== 'remove' ? ` (${languageName(lang)})` : ''}</h1>
     <p class="panel-note">{store.mode === 'local' ? messages.localMode : messages.githubMode}</p>
     <p role="status" data-panel-status class:list={['panel-status', { 'panel-status--error': failure }]}>{outcome}</p>
     {stale && <p><a href={`${route}?${viewQuery(view)}`}>{messages.reloadCurrent}</a></p>}
@@ -214,17 +230,7 @@ const current = {
         sha={removal.sha}
       />
     )}
-    {store.publish && (
-      <form method="POST" action={here(actions.panel.publish)} class="panel-publish" data-panel-busy="publish">
-        <button type="submit" class="panel-button">{messages.publish}</button>
-      </form>
-    )}
-    {signedIn && (
-      <form method="POST" action={actions.panel.signOut} class="panel-sign-out">
-        <button type="submit" class="panel-button">{messages.signOut}</button>
-      </form>
-    )}
-  </main>
+  </PanelFrame>
   <script>
     import './busy.js'
     import './lists.js'

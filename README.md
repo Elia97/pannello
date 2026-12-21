@@ -52,6 +52,20 @@ Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indir
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
+## L'aspetto
+
+Il pannello ha un aspetto suo, neutro e uguale per ogni sito, separato dal CSS del sito: il disegno sta in `docs/UX.md`. Del sito entrano tre opzioni dell'integrazione, tutte facoltative:
+
+```js
+panel({ pages: './src/lib/panel/pages.ts', accent: '#9a3412', logo: '/favicon.svg', name: 'Studio Rossi' })
+```
+
+- `accent`, un colore esadecimale (`#9a3412` o `#93c`): i pulsanti principali e la voce aperta del menu. Il testo sull'accento è bianco o nero, quello con il contrasto maggiore, e la voce aperta del menu scrive con l'accento solo se si legge sul chiaro (4,5:1), altrimenti in nero; un valore che non è esadecimale ferma la configurazione. Senza, l'accento è un grigio scuro.
+- `logo`, l'indirizzo di un'immagine del sito, in un quadrato da 32 px in cima al menu. Senza, il quadrato porta le iniziali del nome sull'accento.
+- `name`, il nome del sito in cima al menu. Senza, l'host di `site` di `astro.config`, se c'è.
+
+Su schermo largo il menu sta a sinistra, sempre aperto; sotto i 768 px si apre dal pulsante in alto e si chiude con ✕, con Esc o scegliendo una voce, anche senza JavaScript.
+
 ## Le collection
 
 Le voci di una collection — i servizi, gli articoli — si elencano, si aggiungono, si modificano e si tolgono. Il registro sta in un secondo modulo del sito, che `gen:collection` di officina scrive con una chiave per collection:

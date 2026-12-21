@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js page.astro login.astro panel-layout.astro panel-menu.astro panel-field.astro panel-input.astro panel-number.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-input.astro panel-number.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -72,7 +72,11 @@ grep -q 'data-panel-busy="save"' <<< "${PAGE}" || fail "Salva non ha lo stato di
 grep -q 'data-panel-preview' <<< "${PAGE}" && fail "in locale la pagina offre l'anteprima di Vercel"
 echo "✓ GET /pannello da loopback mostra il modulo"
 
-grep -qE '<h2 class="panel-menu-title"[^>]*>Contact</h2>' <<< "${PAGE}" || fail "il menu non raggruppa le sezioni per pagina"
+grep -qE '<summary[^>]*>.*Contact</summary>' <<< "${PAGE}" || fail "il menu non raggruppa le sezioni per pagina"
+grep -qE '<details[^>]* open[^>]*>\s*<summary[^>]*>.*Homepage</summary>' <<< "${PAGE}" || fail "il menu non apre la pagina della sezione corrente"
+grep -qE 'id="panel-menu"[^>]* popover' <<< "${PAGE}" || fail "il menu non è un popover per il telefono"
+grep -q 'popovertarget="panel-menu"' <<< "${PAGE}" || fail "la barra in alto non ha il pulsante del menu"
+grep -q -- '--panel-accent: #171717' <<< "${PAGE}" || fail "la pagina non porta l'accento di default"
 grep -q 'href="/pannello?page=contact&amp;section=intro&amp;lang=it"' <<< "${PAGE}" || fail "il menu non porta alla sezione dell'altra pagina"
 grep -q '>inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua inglese"
 EN="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=en")" || fail "GET della sezione in inglese"

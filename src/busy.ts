@@ -8,6 +8,10 @@ const LABELS: Record<string, string> = {
   remove: messages.removing,
 }
 
+function labelOf(button: HTMLButtonElement): HTMLElement {
+  return button.querySelector<HTMLElement>('[data-panel-label]') ?? button
+}
+
 function buttons(): NodeListOf<HTMLButtonElement> {
   return document.querySelectorAll<HTMLButtonElement>('[data-panel-busy] button[type="submit"]')
 }
@@ -30,8 +34,8 @@ function onSubmit(event: SubmitEvent): void {
   for (const button of buttons()) button.disabled = true
   const submitter = form.querySelector<HTMLButtonElement>('button[type="submit"]')
   if (submitter) {
-    submitter.dataset.label = submitter.textContent ?? ''
-    submitter.textContent = label
+    submitter.dataset.label = labelOf(submitter).textContent ?? ''
+    labelOf(submitter).textContent = label
   }
   announce(label)
 }
@@ -41,7 +45,7 @@ export function onPageShow(event: PageTransitionEvent): void {
   for (const form of document.querySelectorAll('[data-panel-busy][aria-busy="true"]')) form.removeAttribute('aria-busy')
   for (const button of buttons()) {
     button.disabled = false
-    if (button.dataset.label !== undefined) button.textContent = button.dataset.label
+    if (button.dataset.label !== undefined) labelOf(button).textContent = button.dataset.label
     delete button.dataset.label
   }
 }

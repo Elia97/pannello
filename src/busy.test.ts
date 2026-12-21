@@ -10,7 +10,7 @@ function render() {
       <input type="file" data-image-file />
       <button type="submit">Salva le modifiche</button>
     </form>
-    <form data-panel-busy="publish"><button type="submit">Pubblica</button></form>
+    <form data-panel-busy="publish"><button type="submit"><svg></svg><span data-panel-label>Pubblica</span></button></form>
     <form class="other"><button type="submit">Esci</button></form>`
 }
 
@@ -39,6 +39,7 @@ describe('l’attesa su Salva e Pubblica', () => {
   it('un secondo invio mentre il primo è in corso non parte', () => {
     submit('[data-panel-busy="publish"]')
     expect(button('[data-panel-busy="publish"]').textContent).toBe('Pubblicazione in corso…')
+    expect(button('[data-panel-busy="publish"]').querySelector('svg')).not.toBeNull()
     expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
     expect(button('[data-panel-busy="save"]').textContent).toBe('Salva le modifiche')
   })
@@ -67,5 +68,12 @@ describe('l’attesa su Salva e Pubblica', () => {
     expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
     expect(button('[data-panel-busy="save"]')).toMatchObject({ disabled: false, textContent: 'Salva le modifiche' })
     expect(button('[data-panel-busy="publish"]')).toMatchObject({ disabled: false, textContent: 'Pubblica' })
+  })
+
+  it('l’icona del pulsante resta, al ritorno dalla cache come durante l’attesa', () => {
+    submit('[data-panel-busy="publish"]')
+    onPageShow({ persisted: true } as PageTransitionEvent)
+    expect(button('[data-panel-busy="publish"]').querySelector('svg')).not.toBeNull()
+    expect(button('[data-panel-busy="publish"]').textContent).toBe('Pubblica')
   })
 })
