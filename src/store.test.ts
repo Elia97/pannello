@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { clientRequest } from '../test/client-request.ts'
 import { localStore } from './content-store.ts'
 import { resolveStore } from './store.ts'
 
-const LOCAL = new Headers({ host: 'localhost:4321' })
-const REMOTE = new Headers({ host: 'site.example' })
+const LOCAL = clientRequest('127.0.0.1', { host: 'localhost:4321' })
+const REMOTE = clientRequest('203.0.113.7', { host: 'site.example' })
 const env = {
   PANEL_GITHUB_APP_ID: '1',
   PANEL_GITHUB_INSTALLATION_ID: '2',
@@ -31,7 +32,18 @@ describe('resolveStore', () => {
     expect(resolveStore(REMOTE, { dev: false, signedIn: true, env: {} })).toBeUndefined()
   })
 
+  it('in produzione non legge l’indirizzo del client, che un adapter può non dare', () => {
+    const client = {
+      request: new Request('http://site.example/'),
+      get clientAddress(): string {
+        throw new Error('ClientAddressNotAvailable')
+      },
+    }
+    expect(resolveStore(client, { dev: false, signedIn: false, env })).toBeUndefined()
+    expect(resolveStore(client, { dev: false, signedIn: true, env })?.mode).toBe('github')
+  })
+
   it('legge le variabili del processo quando non gliene passano', () => {
-    expect(resolveStore(new Headers(), { dev: true, signedIn: false })).toBeUndefined()
+    expect(resolveStore(clientRequest('127.0.0.1'), { dev: true, signedIn: false })).toBeUndefined()
   })
 })

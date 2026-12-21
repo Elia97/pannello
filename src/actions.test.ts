@@ -7,11 +7,12 @@ import { createLinkToken, SESSION_COOKIE, startSession } from './access.ts'
 import { guardFormHandler, panelActions, REQUEST_LINK_MIN_MS } from './actions.ts'
 import { PanelError } from './save.ts'
 
-const context = (host?: string, cookies = cookieJar()) =>
+const context = (host?: string, cookies = cookieJar(), clientAddress = '127.0.0.1') =>
   ({
     request: new Request('http://site.example/', { headers: host ? { host } : {} }),
     url: new URL('https://site.example/pannello/accesso'),
     cookies,
+    clientAddress,
   }) as unknown as ActionAPIContext & { cookies: ReturnType<typeof cookieJar> }
 
 afterEach(() => {
@@ -56,6 +57,13 @@ describe('panelActions', () => {
     expect((await rejection(save)).code).toBe('FORBIDDEN')
     const publish = handlerOf(panelActions.publish)(new FormData(), context('localhost:4321'))
     expect((await rejection(publish)).code).toBe('BAD_REQUEST')
+  })
+
+  it('dalla rete, in sviluppo, rispondono FORBIDDEN anche a chi manda Host: localhost', async () => {
+    const spoofed = context('localhost:4321', cookieJar(), '192.168.1.20')
+    for (const action of [panelActions.save, panelActions.publish, panelActions.signUpload]) {
+      expect((await rejection(handlerOf(action)(new FormData(), spoofed))).code).toBe('FORBIDDEN')
+    }
   })
 
   it('le voci delle collection rispondono solo a chi può modificare', async () => {

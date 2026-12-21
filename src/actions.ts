@@ -49,11 +49,11 @@ function editorOf(context: ActionAPIContext) {
 }
 
 function storeFor(context: ActionAPIContext) {
-  return resolveStore(context.request.headers, editorOf(context))
+  return resolveStore(context, editorOf(context))
 }
 
 async function signImageUpload(_data: FormData, context: ActionAPIContext): Promise<SignedUpload> {
-  if (!canEdit(context.request.headers, editorOf(context))) throw new PanelError('FORBIDDEN', messages.inactive)
+  if (!canEdit(context, editorOf(context))) throw new PanelError('FORBIDDEN', messages.inactive)
   const config = readCloudinaryConfig()
   if (!config) throw new PanelError('FORBIDDEN', messages.uploadInactive)
   return signUpload(config)
