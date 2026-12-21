@@ -11,6 +11,7 @@ interface FieldBase {
   label: string
   hint?: string
   required: boolean
+  defaultValue?: unknown
 }
 
 type InputType = 'url' | 'email' | 'tel'
@@ -44,6 +45,13 @@ function readMeta(schema: z.ZodType): PanelMeta {
   return (schema.meta() ?? {}) as PanelMeta
 }
 
+function toFormValue(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString().slice(0, 10)
+  if (Array.isArray(value)) return value.map(toFormValue)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, toFormValue(inner)]))
+}
+
 export function unwrap(schema: z.ZodType): Unwrapped {
   let current = schema
   let required = true
@@ -51,7 +59,7 @@ export function unwrap(schema: z.ZodType): Unwrapped {
   let meta: PanelMeta = readMeta(current)
   while (current instanceof z.ZodOptional || current instanceof z.ZodDefault) {
     if (current instanceof z.ZodOptional) required = false
-    else defaultValue ??= current._zod.def.defaultValue
+    else defaultValue ??= toFormValue(current._zod.def.defaultValue)
     current = current.unwrap() as z.ZodType
     meta = { ...readMeta(current), ...meta }
   }
@@ -99,14 +107,20 @@ function arrayMax(schema: z.ZodArray): number | undefined {
 }
 
 function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
-  const { schema: element, meta } = unwrap(schema.element as z.ZodType)
+  const { schema: element, defaultValue, meta } = unwrap(schema.element as z.ZodType)
   const max = arrayMax(schema)
   const limit = max === undefined ? {} : { max }
   if (element instanceof z.ZodEnum) return { ...base, kind: 'choices', options: element.options.map(String), ...limit }
   const item =
     element instanceof z.ZodObject
       ? describeObject(element, path)
-      : [{ ...describeField('value', element, path), label: meta.label ?? base.label }]
+      : [
+          {
+            ...describeField('value', element, path),
+            label: meta.label ?? base.label,
+            ...(defaultValue === undefined ? {} : { defaultValue }),
+          },
+        ]
   return { ...base, kind: 'list', item, ...limit }
 }
 
@@ -115,12 +129,13 @@ export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
 }
 
 export function describeField(key: string, input: z.ZodType, path = key): Field {
-  const { schema, required, meta } = unwrap(input)
+  const { schema, required, defaultValue, meta } = unwrap(input)
   const base: FieldBase = {
     key,
     label: meta.label ?? key,
     ...(meta.hint === undefined ? {} : { hint: meta.hint }),
     required,
+    ...(defaultValue === undefined ? {} : { defaultValue }),
   }
 
   if (schema instanceof z.ZodLiteral) return { ...base, kind: 'fixed', value: String(schema.value) }

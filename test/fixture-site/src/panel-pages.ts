@@ -32,6 +32,9 @@ export const pages = definePanelPages({
         schema: z.strictObject({
           section: z.literal('intro'),
           body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
+          featured: z.boolean().default(true).meta({ label: 'Featured' }),
+          width: z.enum(['wide', 'narrow']).default('narrow').meta({ label: 'Width' }),
+          links: z.array(z.strictObject({ label: z.string().min(1), newTab: z.boolean().default(true) })).default([]),
         }),
       },
     },
