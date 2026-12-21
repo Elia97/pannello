@@ -2,6 +2,7 @@ import { type ActionAPIContext, type ActionClient, ActionError, defineAction, is
 import { collections, languages, pages, route, site, theme } from 'virtual:pannello/sections'
 
 import {
+  type AccessConfig,
   accessLink,
   createLinkToken,
   endSession,
@@ -15,6 +16,7 @@ import {
 import { readCloudinaryConfig, type SignedUpload, signUpload } from './cloudinary.ts'
 import type { Preview, PublishResult } from './content-store.ts'
 import { addEntry, type EntryRef, removeEntry, saveEntry } from './entries.ts'
+import { takeLink } from './link-limit.ts'
 import { sendAccessLink } from './mail.ts'
 import { messages } from './messages.ts'
 import { PanelError, previewContent, publishContent, type Saved, type SaveResult, saveSection } from './save.ts'
@@ -71,15 +73,21 @@ function linkBase(context: ActionAPIContext): string {
   return import.meta.env.DEV ? context.url.origin : (site ?? context.url.origin)
 }
 
+async function mailLink(config: AccessConfig, email: string, context: ActionAPIContext): Promise<void> {
+  if (!takeLink(email)) {
+    console.warn('[panel:access] link limit reached for an allowed address: no mail sent')
+    return
+  }
+  const link = accessLink(linkBase(context), route, createLinkToken(config, email))
+  await sendAccessLink(config, email, link, { dev: import.meta.env.DEV, theme })
+}
+
 async function requestLink(data: FormData, context: ActionAPIContext): Promise<{ sent: true }> {
   const config = requireAccessConfig()
   const email = normalizeEmail(data.get('email'))
   if (!isEmail(email)) throw new PanelError('BAD_REQUEST', messages.invalidEmail)
   const floor = new Promise((resolve) => setTimeout(resolve, REQUEST_LINK_MIN_MS))
-  if (config.allowed.has(email)) {
-    const link = accessLink(linkBase(context), route, createLinkToken(config, email))
-    await sendAccessLink(config, email, link, { dev: import.meta.env.DEV, theme })
-  }
+  if (config.allowed.has(email)) await mailLink(config, email, context)
   await floor
   return { sent: true }
 }

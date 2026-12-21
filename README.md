@@ -153,7 +153,16 @@ Senza la variabile «Carica una foto» risponde che il caricamento non è config
 
 Pagina e Action del pannello rispondono a una sessione valida, e in sviluppo anche a una richiesta da loopback: lo decide l'indirizzo del client, quindi con `astro dev --host` chi arriva dalla rete locale passa dall'accesso, anche se manda `Host: localhost`.
 
-Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. Un indirizzo scritto male torna subito con l'errore sul campo; per tutti gli altri la risposta alla richiesta è la stessa, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare. Non c'è invece un limite alle richieste: chi conosce un indirizzo ammesso può fargli arrivare più mail, e consumare la quota di Brevo che il sito usa anche per il form di contatto.
+Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. Un indirizzo scritto male torna subito con l'errore sul campo; per tutti gli altri la risposta alla richiesta è la stessa, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare.
+
+**Il limite alle richieste.** Ogni link è una mail, e consuma la quota di Brevo che il sito usa anche per il form di contatto. A un indirizzo ammesso il pannello ne manda al massimo 5 in 15 minuti; oltre, la risposta resta la stessa, la mail non parte e il log del server lo dice. Chi scrive entra comunque, perché i link già ricevuti valgono altrettanto. Il conto sta nella memoria della funzione: si azzera con un avvio a freddo, e ogni istanza ha il suo.
+
+Contro chi insiste da uno stesso IP serve una regola nel Vercel Firewall, da creare a mano nel progetto del sito, perché `vercel.json` non ammette i limiti di frequenza:
+
+- condizioni, in alternativa: la query `_action` è uguale a `panel.requestLink`; il percorso comincia con `/_actions/panel.requestLink`;
+- azione: Rate Limit con finestra fissa di 10 minuti, 10 richieste, chiave IP, risposta 429.
+
+Vercel conta per regione, e sul piano Hobby ammette una sola regola di questo tipo per progetto ([Rate Limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)).
 
 La sessione sta in un cookie firmato, `HttpOnly`, `Secure` e `SameSite=Lax`, che vale 8 ore; «Esci» lo cancella. Il cookie ha path `/`, perché lo ricevano anche le Action che il browser chiama su `/_actions/`, come l'anteprima e il caricamento delle foto. A ogni richiesta l'indirizzo della sessione si ricontrolla fra gli ammessi: togliere un indirizzo dalla variabile chiude anche la sua sessione, e cambiare il segreto le chiude tutte.
 

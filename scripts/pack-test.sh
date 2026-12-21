@@ -288,6 +288,13 @@ TOKEN="${LINK#*link=}"
 grep -q 'name="link"' <<< "$(curl -fsS --max-time 10 "${REMOTE[@]}" "${LINK}")" || fail "il link non mostra il pulsante Entra"
 echo "✓ il link apre la pagina con «Entra»"
 
+for i in 1 2 3 4 5; do request_link Editor@Example.com > "${WORK}/link-${i}" & done
+wait
+for i in 1 2 3 4 5; do [ "$(cat "${WORK}/link-${i}")" = "${ALLOWED}" ] || fail "la richiesta $((i + 1)) del link ha un'altra risposta"; done
+[ "$(./node_modules/.bin/astro dev logs | grep -c 'access link for')" = 5 ] || fail "alla sesta richiesta i link nel log non sono 5"
+[ "$(./node_modules/.bin/astro dev logs | grep -c 'link limit reached')" = 1 ] || fail "il log non dice che il limite è raggiunto"
+echo "✓ dopo 5 link la mail non parte più, con la stessa risposta"
+
 COOKIES="${WORK}/cookies.txt"
 HEADERS="$(curl -sS --max-time 10 -o /dev/null -D - -c "${COOKIES}" "${REMOTE[@]}" "${LOGIN}?_action=panel.signIn" --form-string "link=${TOKEN}")"
 COOKIE_LINE="$(grep -i '^set-cookie: pannello_sessione=' <<< "${HEADERS}" | tr -d '\r')"
