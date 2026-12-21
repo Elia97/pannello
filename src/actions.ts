@@ -86,12 +86,12 @@ async function signIn(data: FormData, context: ActionAPIContext): Promise<{ emai
   const config = requireAccessConfig()
   const email = verifyLinkToken(config, data.get('link'))
   if (!email) throw new PanelError('UNAUTHORIZED', messages.linkExpired)
-  startSession(config, context.cookies, email, route)
+  startSession(config, context.cookies, email)
   return { email }
 }
 
 async function signOut(_data: FormData, context: ActionAPIContext): Promise<{ signedOut: true }> {
-  endSession(context.cookies, route)
+  endSession(context.cookies)
   return { signedOut: true }
 }
 
