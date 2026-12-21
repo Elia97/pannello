@@ -12,6 +12,7 @@
 | # | Milestone | gg | Status |
 |---|---|---|---|
 | 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
+| 2 | L'interfaccia del pannello | 2 | 🔲 |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -116,3 +117,70 @@ Checklist:
 Sovrapposizioni: la 1.3 e la 1.4 toccano lo stesso generatore dei campi, che la 1.4 estende con il
 campo immagine; la 1.3 e la 1.5 lo stesso ritorno del modulo dopo un errore; la 1.3 e la 1.7 il
 registro e il menu; la 1.2, la 1.4, la 1.5 e la 1.7 lo stesso controllo della sessione sulle Action.
+
+## Milestone 2 — L'interfaccia del pannello
+
+**Fonte:** Elia, 21/12/2026: il pacchetto ha soltanto lo stile minimo di `src/panel-layout.astro`
+**GitHub Milestone:** da seminare
+
+La Milestone 1 ha portato il pannello che funziona; l'aspetto è rimasto quello della sonda, circa
+170 righe di CSS globale in `src/panel-layout.astro`: una colonna da 42rem, `system-ui`, grigi e
+nero, il menu come una fila di link. Il pannello prende il posto di Keystatic nei siti nuovi ed è
+ciò che il cliente vede quando aggiorna da solo testi e immagini: l'interfaccia è parte del
+prodotto. Questa milestone non nasce da una milestone di un template, e le sue 2 giornate si
+contano qui.
+
+Le scelte del 21/12:
+
+- **Prima il disegno, in Figma, con il metodo UI/UX**: i flussi di chi aggiorna il sito, i
+  wireframe con gli stati e i casi limite, poi la grafica sui componenti del kit shadcn/ui. Il
+  codice parte dalle schermate approvate da Elia, e le voci qui sotto si seminano dopo
+  l'approvazione, perché i loro dettagli vengono dal disegno.
+- **Un aspetto neutro, uguale per ogni sito, con l'accento del sito**: il sito passa
+  all'integrazione un colore d'accento e il logo, e chi scrive riconosce il suo sito; il pannello
+  non legge i token del template, e la sua pagina resta separata dal CSS del sito.
+
+Le schermate da disegnare: l'accesso — l'email, il link inviato, «Entra» —; il menu con le pagine,
+le sezioni, le raccolte e la lingua; il modulo di una sezione; l'elenco delle voci, la voce e la
+voce nuova; la conferma di rimozione; Salva e Pubblica con l'attesa, l'esito, l'anteprima e il
+conflitto; gli errori sul campo. Ciascuna su schermo largo e sul telefono.
+
+| Sotto-task | Issue |
+|---|---|
+| 2.1 i token, l'accento del sito e l'impaginazione | da seminare |
+| 2.2 i campi del modulo | da seminare |
+| 2.3 l'accesso, gli stati e le pagine delle raccolte | da seminare |
+
+### 2.1 feat(panel): i token, l'accento del sito e l'impaginazione
+
+dipende da: il disegno approvato
+
+Le variabili CSS del pannello prendono il posto dei colori scritti nelle regole, e il layout quello
+della colonna singola.
+
+Checklist:
+- [ ] I token neutri del disegno — colori, testo, spazi, raggi, ombre — come variabili CSS del pannello
+- [ ] L'accento e il logo nelle opzioni dell'integrazione, facoltativi, con il testo sull'accento che sceglie il colore per il contrasto
+- [ ] Il menu laterale su schermo largo, e sul telefono un menu che si apre e si chiude
+
+### 2.2 feat(panel): i campi del modulo
+
+dipende da: 2.1
+
+Checklist:
+- [ ] Testo, area di testo, numero, data, scelta e sì/no come nel disegno, con aiuto, facoltativo ed errore
+- [ ] Gruppi e liste, con aggiungi, sposta e togli
+- [ ] L'immagine con l'anteprima, il caricamento in corso e il testo alternativo
+
+### 2.3 feat(panel): l'accesso, gli stati e le pagine delle raccolte
+
+dipende da: 2.1
+
+Checklist:
+- [ ] La pagina d'accesso, il link inviato e «Entra»
+- [ ] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica
+- [ ] L'elenco delle voci, la voce nuova e la conferma di rimozione
+- [ ] Il contrasto e il focus visibile su ogni schermata, con l'accento più chiaro e più scuro
+
+Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2 e la 2.3 usano; la 2.2 e la 2.3
+toccano lo stesso stato di errore sul campo, che sta nella 2.2.
