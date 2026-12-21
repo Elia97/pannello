@@ -203,11 +203,12 @@ TOKEN="${LINK#*link=}"
 grep -q 'name="link"' <<< "$(curl -fsS --max-time 10 "${REMOTE[@]}" "${LINK}")" || fail "il link non mostra il pulsante Entra"
 echo "✓ il link apre la pagina con «Entra»"
 
-HEADERS="$(curl -sS --max-time 10 -o /dev/null -D - "${REMOTE[@]}" "${LOGIN}?_action=panel.signIn" --form-string "link=${TOKEN}")"
+COOKIES="${WORK}/cookies.txt"
+HEADERS="$(curl -sS --max-time 10 -o /dev/null -D - -c "${COOKIES}" "${REMOTE[@]}" "${LOGIN}?_action=panel.signIn" --form-string "link=${TOKEN}")"
 COOKIE_LINE="$(grep -i '^set-cookie: pannello_sessione=' <<< "${HEADERS}" | tr -d '\r')"
 [ -n "${COOKIE_LINE}" ] || { echo "${HEADERS}"; fail "Entra non apre la sessione"; }
-for attribute in HttpOnly Secure 'SameSite=Lax' 'Path=/pannello' 'Max-Age='; do
-  grep -qi "; ${attribute}" <<< "${COOKIE_LINE}" || fail "il cookie della sessione non ha ${attribute}: ${COOKIE_LINE}"
+for attribute in HttpOnly Secure 'SameSite=Lax' 'Path=/;' 'Max-Age='; do
+  grep -qi "; ${attribute}" <<< "${COOKIE_LINE};" || fail "il cookie della sessione non ha ${attribute}: ${COOKIE_LINE}"
 done
 SESSION="$(sed -E 's/^[Ss]et-[Cc]ookie: (pannello_sessione=[^;]*).*/\1/' <<< "${COOKIE_LINE}")"
 echo "✓ Entra apre la sessione in un cookie HttpOnly, Secure, con la sua scadenza"
@@ -216,6 +217,13 @@ PAGE="$(curl -fsS --max-time 10 "${REMOTE[@]}" -H "cookie: ${SESSION}" "${URL}")
 grep -q 'name="content.title"' <<< "${PAGE}" || fail "con la sessione la pagina non mostra il modulo"
 grep -q '_action=panel.signOut' <<< "${PAGE}" || fail "con la sessione la pagina non ha Esci"
 echo "✓ con la sessione la pagina mostra il modulo, anche da fuori"
+
+for action in preview signUpload; do
+  STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -b "${COOKIES}" "${REMOTE[@]}" -H 'accept: application/json' \
+    "http://localhost:${PORT}/_actions/panel.${action}" --form-string x=1)"
+  [ "${STATUS}" = 200 ] || fail "da fuori, con la sessione, /_actions/panel.${action} risponde ${STATUS}"
+done
+echo "✓ la sessione arriva alle Action che il browser chiama su /_actions/"
 
 BEFORE="$(cat src/content/homepage/hero.yml)"
 curl -sS --max-time 10 -o /dev/null "${REMOTE[@]}" "${URL}?_action=panel.save" \

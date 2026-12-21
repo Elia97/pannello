@@ -4,6 +4,8 @@ import process from 'node:process'
 export const LINK_TTL_SECONDS = 15 * 60
 export const SESSION_TTL_SECONDS = 8 * 60 * 60
 export const SESSION_COOKIE = 'pannello_sessione'
+// Astro serve le Action chiamate dal browser su /_actions/, fuori dalla rotta del pannello.
+const SESSION_PATH = '/'
 const MIN_SECRET_LENGTH = 32
 
 export interface AccessConfig {
@@ -87,18 +89,18 @@ export function readSession(config: AccessConfig | undefined, cookies: CookieJar
   return config ? verify(config, 'session', cookies.get(SESSION_COOKIE)?.value) : undefined
 }
 
-export function startSession(config: AccessConfig, cookies: CookieJar, email: string, route: string): void {
+export function startSession(config: AccessConfig, cookies: CookieJar, email: string): void {
   cookies.set(SESSION_COOKIE, sign(config, 'session', email, SESSION_TTL_SECONDS), {
     httpOnly: true,
     secure: true,
     sameSite: 'lax',
-    path: route,
+    path: SESSION_PATH,
     maxAge: SESSION_TTL_SECONDS,
   })
 }
 
-export function endSession(cookies: CookieJar, route: string): void {
-  cookies.delete(SESSION_COOKIE, { path: route })
+export function endSession(cookies: CookieJar): void {
+  cookies.delete(SESSION_COOKIE, { path: SESSION_PATH })
 }
 
 export function loginPath(route: string): string {

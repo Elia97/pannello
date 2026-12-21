@@ -105,12 +105,12 @@ describe('la sessione', () => {
   it('nasce in un cookie HttpOnly, Secure e con scadenza, e si legge finché vale', () => {
     vi.useFakeTimers({ now: new Date('2026-12-19T10:00:00Z') })
     const jar = cookieJar()
-    startSession(config, jar, 'editor@example.com', '/pannello')
+    startSession(config, jar, 'editor@example.com')
     expect(jar.set).toHaveBeenCalledWith(SESSION_COOKIE, expect.any(String), {
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
-      path: '/pannello',
+      path: '/',
       maxAge: SESSION_TTL_SECONDS,
     })
     expect(readSession(config, jar)).toBe('editor@example.com')
@@ -122,7 +122,7 @@ describe('la sessione', () => {
     const link = createLinkToken(config, 'editor@example.com')
     expect(readSession(config, cookieJar({ [SESSION_COOKIE]: link }))).toBeUndefined()
     const jar = cookieJar()
-    startSession(config, jar, 'editor@example.com', '/pannello')
+    startSession(config, jar, 'editor@example.com')
     expect(verifyLinkToken(config, jar.get(SESSION_COOKIE)?.value)).toBeUndefined()
     expect(readSession(undefined, jar)).toBeUndefined()
     expect(readSession(config, cookieJar())).toBeUndefined()
@@ -130,9 +130,9 @@ describe('la sessione', () => {
 
   it('l’uscita cancella il cookie', () => {
     const jar = cookieJar()
-    startSession(config, jar, 'editor@example.com', '/pannello')
-    endSession(jar, '/pannello')
-    expect(jar.delete).toHaveBeenCalledWith(SESSION_COOKIE, { path: '/pannello' })
+    startSession(config, jar, 'editor@example.com')
+    endSession(jar)
+    expect(jar.delete).toHaveBeenCalledWith(SESSION_COOKIE, { path: '/' })
     expect(readSession(config, jar)).toBeUndefined()
   })
 })

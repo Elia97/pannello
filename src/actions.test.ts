@@ -1,16 +1,11 @@
 import { type ActionAPIContext, ActionError } from 'astro:actions'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { form, handlerOf, rejection, stubAccessEnv } from '../test/actions.ts'
 import { cookieJar } from '../test/cookie-jar.ts'
-import { createLinkToken, readAccessConfig, SESSION_COOKIE, startSession } from './access.ts'
+import { createLinkToken, SESSION_COOKIE, startSession } from './access.ts'
 import { guardFormHandler, panelActions, REQUEST_LINK_MIN_MS } from './actions.ts'
 import { PanelError } from './save.ts'
-
-const ACCESS_ENV = {
-  PANEL_SESSION_SECRET: 'a-secret-that-is-at-least-32-chars-long',
-  PANEL_ALLOWED_EMAILS: 'editor@example.com',
-  PANEL_EMAIL_FROM: 'panel@example.com',
-}
 
 const context = (host?: string, cookies = cookieJar()) =>
   ({
@@ -18,26 +13,6 @@ const context = (host?: string, cookies = cookieJar()) =>
     url: new URL('https://site.example/pannello/accesso'),
     cookies,
   }) as unknown as ActionAPIContext & { cookies: ReturnType<typeof cookieJar> }
-
-function form(entries: Record<string, string>): FormData {
-  const data = new FormData()
-  for (const [key, value] of Object.entries(entries)) data.set(key, value)
-  return data
-}
-
-function stubAccessEnv() {
-  for (const [key, value] of Object.entries(ACCESS_ENV)) vi.stubEnv(key, value)
-  return readAccessConfig(ACCESS_ENV) as NonNullable<ReturnType<typeof readAccessConfig>>
-}
-
-type Handler = (data: FormData, context: ActionAPIContext) => Promise<unknown>
-const handlerOf = (action: unknown) => (action as { handler: Handler }).handler
-
-async function rejection(run: Promise<unknown>): Promise<ActionError> {
-  const error = await run.catch((caught: unknown) => caught)
-  expect(error).toBeInstanceOf(ActionError)
-  return error as ActionError
-}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -162,7 +137,7 @@ describe('l’accesso', () => {
   it('con la sessione le Action del pannello rispondono anche da fuori, e l’uscita la chiude', async () => {
     const config = stubAccessEnv()
     const ctx = context('site.example')
-    startSession(config, ctx.cookies, 'editor@example.com', '/pannello')
+    startSession(config, ctx.cookies, 'editor@example.com')
     const publish = await rejection(handlerOf(panelActions.publish)(new FormData(), ctx))
     expect([publish.code, publish.message]).toEqual(['BAD_REQUEST', 'In locale non si pubblica.'])
     vi.stubEnv('PANEL_GITHUB_APP_ID', '1')
@@ -172,7 +147,7 @@ describe('l’accesso', () => {
     const save = handlerOf(panelActions.save)(new FormData(), ctx)
     expect((await rejection(save)).code).toBe('BAD_REQUEST')
     expect(await handlerOf(panelActions.signOut)(new FormData(), ctx)).toEqual({ signedOut: true })
-    expect(ctx.cookies.delete).toHaveBeenCalledWith(SESSION_COOKIE, { path: '/pannello' })
+    expect(ctx.cookies.delete).toHaveBeenCalledWith(SESSION_COOKIE, { path: '/' })
     const after = handlerOf(panelActions.save)(new FormData(), ctx)
     expect((await rejection(after)).code).toBe('FORBIDDEN')
   })
