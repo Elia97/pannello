@@ -1,0 +1,43 @@
+---
+import { choiceOptions, fieldIds } from './field-attributes.js'
+import type { Field } from './fields.js'
+import { messages } from './messages.js'
+import PanelHelp from './panel-help.astro'
+
+interface Props {
+  field: Extract<Field, { kind: 'choice' | 'choices' }>
+  name: string
+  value: unknown
+  error?: string | undefined
+  focus?: boolean
+}
+
+const { field, name, value, error, focus = false } = Astro.props
+const ids = fieldIds(name, field.hint, error)
+const multiple = field.kind === 'choices'
+const options = choiceOptions(field.options, Array.isArray(value) ? value : [value])
+const none = !multiple && !field.required
+const limit = field.kind === 'choices' && field.max ? messages.atMost(field.max) : ''
+---
+
+<fieldset class:list={['panel-field', { 'panel-field--invalid': error }]} aria-describedby={ids.describedBy}>
+  <legend>{field.label}{none ? messages.optional : limit}</legend>
+  <div class="panel-options">
+    {none && (
+      <label><input type="radio" name={name} value="" checked={!options.some((option) => option.checked)} autofocus={focus} />{messages.none}</label>
+    )}
+    {options.map((option, position) => (
+      <label>
+        <input
+          type={multiple ? 'checkbox' : 'radio'}
+          name={multiple ? `${name}.${option.index}` : name}
+          value={option.value}
+          checked={option.checked}
+          autofocus={focus && !none && position === 0}
+        />
+        {option.value}
+      </label>
+    ))}
+  </div>
+  <PanelHelp ids={ids} hint={field.hint} error={error} />
+</fieldset>

@@ -57,6 +57,11 @@ export const messages = {
   moveDown: 'Sposta giù',
   remove: 'Togli',
   add: 'Aggiungi',
+  listFull: (max: number) =>
+    max === 1
+      ? 'C’è già un elemento, il massimo: per aggiungerne un altro, toglilo.'
+      : `Sono già ${max}, il massimo: per aggiungerne uno, togline un altro.`,
+  itemTitle: (position: number, text: string) => (text ? `${position} · ${text}` : `Elemento ${position}`),
   itemAdded: 'Elemento aggiunto in fondo alla lista.',
   itemRemoved: 'Elemento tolto.',
   itemMovedUp: 'Elemento spostato su.',
@@ -65,6 +70,12 @@ export const messages = {
   imageSrc:
     'Serve un indirizzo di Cloudinary (https://res.cloudinary.com/…) o un percorso del sito che comincia con /.',
   imageChoose: 'Carica una foto',
+  imageChange: 'Carica un’altra foto',
+  imageRemove: 'Togli la foto',
+  imageRemoved: 'Foto tolta: salva le modifiche per confermare.',
+  imageEmpty: 'Nessuna foto',
+  imageFormats: 'JPEG, PNG o WebP. La foto si carica subito; resta sul sito quando salvi.',
+  imageCurrent: 'La foto che c’è ora sul sito.',
   imagePreview: 'Anteprima dell’immagine',
   altLabel: 'Testo alternativo',
   altHint: 'Descrive l’immagine a chi non la vede.',

@@ -2,7 +2,6 @@ import { actions } from 'astro:actions'
 
 import { isPanelImageSrc } from './image-src.ts'
 import { messages } from './messages.ts'
-import { announce } from './status.ts'
 
 interface SignedUpload {
   url: string
@@ -14,12 +13,31 @@ interface CloudinaryResponse {
   error?: { message?: unknown }
 }
 
-function showPreview(field: Element, src: string): void {
-  const preview = field.querySelector<HTMLImageElement>('[data-image-preview]')
-  if (!preview) return
+type Tone = 'success' | 'error'
+
+function showState(field: Element, message: string, tone?: Tone): void {
+  const status = field.querySelector('[data-image-status]')
+  if (!status) return
+  status.textContent = message
+  status.classList.toggle('panel-hint--success', tone === 'success')
+  status.classList.toggle('panel-hint--error', tone === 'error')
+}
+
+function setHidden(field: Element, selector: string, hidden: boolean): void {
+  const element = field.querySelector<HTMLElement>(selector)
+  if (element) element.hidden = hidden
+}
+
+function showPhoto(field: Element, src: string): void {
   const shown = isPanelImageSrc(src)
-  preview.hidden = !shown
-  if (shown) preview.src = src
+  const preview = field.querySelector('[data-image-preview]')
+  if (shown) preview?.setAttribute('src', src)
+  else preview?.removeAttribute('src')
+  setHidden(field, '[data-image-preview]', !shown)
+  setHidden(field, '[data-image-empty]', shown)
+  setHidden(field, '[data-image-remove]', !shown)
+  const label = field.querySelector('[data-image-label]')
+  if (label) label.textContent = shown ? messages.imageChange : messages.imageChoose
 }
 
 async function sendToCloudinary(signed: SignedUpload, file: File): Promise<string> {
@@ -39,33 +57,48 @@ export async function uploadImage(input: HTMLInputElement): Promise<void> {
   const src = field?.querySelector<HTMLInputElement>('[data-image-src]')
   if (!(file && field && src)) return
   input.disabled = true
-  announce(messages.uploading)
+  field.setAttribute('data-uploading', '')
+  setHidden(field, '[data-image-remove]', true)
+  showState(field, messages.uploading)
   try {
     const { data, error } = await actions.panel.signUpload(new FormData())
     if (error) {
-      announce(error.message, true)
+      showState(field, error.message, 'error')
       return
     }
     src.value = await sendToCloudinary(data as SignedUpload, file)
-    showPreview(field, src.value)
-    announce(messages.uploaded)
+    showState(field, messages.uploaded, 'success')
   } catch (error) {
     console.error('[panel:upload]', error)
-    announce(messages.uploadFailed, true)
+    showState(field, messages.uploadFailed, 'error')
   } finally {
+    field.removeAttribute('data-uploading')
+    showPhoto(field, src.value)
     input.disabled = false
     input.value = ''
   }
 }
 
+function removePhoto(field: Element): void {
+  const src = field.querySelector<HTMLInputElement>('[data-image-src]')
+  if (src) src.value = ''
+  const texts = field.closest('[data-photo]')?.querySelectorAll<HTMLInputElement>('input[type="text"]') ?? []
+  for (const text of texts) text.value = ''
+  showPhoto(field, '')
+  showState(field, messages.imageRemoved)
+  field.querySelector<HTMLElement>('[data-image-file]')?.focus()
+}
+
 export function onChange(event: Event): void {
   const input = event.target
-  if (!(input instanceof HTMLInputElement)) return
-  if (input.dataset.imageFile !== undefined) void uploadImage(input)
-  else if (input.dataset.imageSrc !== undefined) {
-    const field = input.closest('[data-image]')
-    if (field) showPreview(field, input.value.trim())
-  }
+  if (input instanceof HTMLInputElement && input.dataset.imageFile !== undefined) void uploadImage(input)
+}
+
+export function onClick(event: Event): void {
+  const button = event.target instanceof Element ? event.target.closest('[data-image-remove]') : null
+  const field = button?.closest('[data-image]')
+  if (field) removePhoto(field)
 }
 
 document.addEventListener('change', onChange)
+document.addEventListener('click', onClick)

@@ -22,6 +22,15 @@ describe('submittedForm', () => {
     })
   })
 
+  it('l’errore su una lista di valori porta il nome del suo campo', () => {
+    const state = submittedForm(
+      pages,
+      languages,
+      form({ ...sent, 'content.title': 'Title', 'content.tags.0.value': '' }),
+    )
+    expect(state?.errors).toEqual({ 'content.tags.0.value': 'Campo obbligatorio.' })
+  })
+
   it('un modulo valido, fallito per un’altra ragione, non ha errori sui campi', () => {
     expect(submittedForm(pages, languages, form({ ...sent, 'content.title': 'Title' }))?.errors).toEqual({})
   })

@@ -1,0 +1,90 @@
+import { type Field, isScalarList } from './fields.ts'
+
+type Tree = { [key: string]: Tree | string }
+
+function insert(tree: Tree, path: string[], value: string): void {
+  const [head, ...rest] = path
+  if (head === undefined) return
+  if (rest.length === 0) {
+    tree[head] = value
+    return
+  }
+  const next = tree[head]
+  const child: Tree = typeof next === 'object' ? next : {}
+  tree[head] = child
+  insert(child, rest, value)
+}
+
+function hasText(raw: Tree | string | undefined): boolean {
+  if (typeof raw === 'string') return raw !== ''
+  return raw !== undefined && Object.values(raw).some(hasText)
+}
+
+function toNumber(raw: Tree | string | undefined): number | string | undefined {
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : raw
+}
+
+function byIndex(raw: Tree | string | undefined): (Tree | string | undefined)[] {
+  if (typeof raw !== 'object') return []
+  return Object.keys(raw)
+    .sort((a, b) => Number(a) - Number(b))
+    .map((index) => raw[index])
+}
+
+function toItem(field: Extract<Field, { kind: 'list' }>, entry: Tree | string | undefined): unknown {
+  if (typeof entry !== 'object') return undefined
+  const [scalar] = field.item
+  return scalar && isScalarList(field) ? toValue(scalar, entry.value) : toObject(field.item, entry)
+}
+
+function toValue(field: Field, raw: Tree | string | undefined): unknown {
+  if (field.kind === 'fixed') return field.value
+  if (field.kind === 'group') {
+    if (!field.required && !hasText(raw)) return undefined
+    return toObject(field.fields, typeof raw === 'object' ? raw : {})
+  }
+  if (field.kind === 'choices') return byIndex(raw)
+  if (field.kind === 'list') return byIndex(raw).map((entry) => toItem(field, entry))
+  if (field.kind === 'toggle') return raw === 'true'
+  if (field.kind === 'number') return toNumber(raw)
+  if (typeof raw !== 'string' || (raw === '' && !field.required)) return undefined
+  return raw
+}
+
+function toObject(fields: Field[], tree: Tree): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  for (const field of fields) {
+    const value = toValue(field, tree[field.key])
+    if (value !== undefined) result[field.key] = value
+  }
+  return result
+}
+
+export function formDataToValues(fields: Field[], data: FormData, prefix = 'content'): Record<string, unknown> {
+  const tree: Tree = {}
+  for (const [name, value] of data.entries()) {
+    if (typeof value !== 'string' || !name.startsWith(`${prefix}.`)) continue
+    insert(tree, name.slice(prefix.length + 1).split('.'), value)
+  }
+  return toObject(fields, tree)
+}
+
+function controlPath(fields: Field[], [key, ...rest]: string[]): string[] {
+  if (key === undefined) return []
+  const field = fields.find((candidate) => candidate.key === key)
+  if (field?.kind === 'group') return [key, ...controlPath(field.fields, rest)]
+  const [index, ...inner] = rest
+  if (field?.kind !== 'list' || index === undefined) return [key, ...rest]
+  return [key, index, ...(isScalarList(field) ? ['value'] : controlPath(field.item, inner))]
+}
+
+export function errorsByControl(fields: Field[], errors: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(errors).map(([name, message]) => {
+      const [prefix = '', ...path] = name.split('.')
+      return [[prefix, ...controlPath(fields, path)].join('.'), message]
+    }),
+  )
+}

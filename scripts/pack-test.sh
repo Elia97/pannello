@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-input.astro panel-number.astro panel-check.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -92,6 +92,8 @@ grep -q 'https://api.cloudinary.com/v1_1/demo/image/upload' <<< "${SIGNED}" || f
 UNSIGNED="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'x-forwarded-for: 203.0.113.7' \
   "http://localhost:${PORT}/_actions/panel.signUpload" --form-string x=1)"
 [ "${UNSIGNED}" = 403 ] || fail "da fuori, senza sessione, la firma risponde ${UNSIGNED}"
+grep -q 'type="hidden" name="content.photo.src"' <<< "${PAGE}" || fail "l'indirizzo della foto non è un campo nascosto"
+grep -qE '<span data-item-title[^>]*>1 · Contact</span>' <<< "${PAGE}" || fail "l'elemento della lista non ha il titolo in testa"
 echo "✓ il campo immagine ha il caricamento, e la firma risponde solo a chi può modificare"
 
 INVALID="$(curl -sS --max-time 10 "${URL}?_action=panel.save" \
@@ -142,15 +144,16 @@ echo "✓ la voce nuova nasce in tutte le lingue, e un indirizzo già usato o no
 
 POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&entry=hello&lang=en")" || fail "GET del post"
 grep -q 'type="date"' <<< "${POST}" || fail "il post non ha il campo data"
-grep -q 'type="checkbox"' <<< "${POST}" || fail "il post non ha il sì/no"
+grep -q 'role="switch"' <<< "${POST}" || fail "il post non ha il sì/no"
+grep -qE 'type="checkbox" name="content.tags.[01]" value="guide"' <<< "${POST}" || fail "il post non ha la scelta multipla"
 grep -q 'name="body"' <<< "${POST}" || fail "il post non ha il corpo"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=posts&entry=hello&lang=en" \
   --form-string collection=posts --form-string entry=hello --form-string lang=en \
   --form-string "sha=$(git hash-object src/content/posts/en/hello.md)" \
-  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string content.draft=true \
+  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string content.draft=true --form-string content.tags.0=news --form-string content.tags.1=guide \
   --form-string "body=$(printf 'Changed paragraph.\r\nSecond line.')")"
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il salvataggio del post non rimanda all'esito: ${LOCATION}"; }
-EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # until it is ready\n---\n\nChanged paragraph.\nSecond line.')"
+EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # until it is ready\ntags: [ news, guide ]\n---\n\nChanged paragraph.\nSecond line.')"
 [ "$(cat src/content/posts/en/hello.md)" = "${EXPECTED}" ] || { cat src/content/posts/en/hello.md; fail "il post salvato non è quello atteso"; }
 grep -q 'First paragraph.' src/content/posts/hello.md || fail "il salvataggio in inglese ha toccato il post italiano"
 echo "✓ un post Markdown salva frontmatter e corpo, con il commento"

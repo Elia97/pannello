@@ -1,0 +1,34 @@
+---
+import { fieldIds } from './field-attributes.js'
+import type { Field } from './fields.js'
+import PanelHelp from './panel-help.astro'
+
+interface Props {
+  field: Extract<Field, { kind: 'toggle' }>
+  name: string
+  checked: boolean
+  error?: string | undefined
+  focus?: boolean
+}
+
+const { field, name, checked, error, focus = false } = Astro.props
+const ids = fieldIds(name, field.hint, error)
+---
+
+<div class:list={['panel-toggle', { 'panel-field--invalid': error }]}>
+  <input
+    id={ids.id}
+    name={name}
+    type="checkbox"
+    role="switch"
+    value="true"
+    checked={checked}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={ids.describedBy}
+    autofocus={focus}
+  />
+  <div>
+    <label for={ids.id}>{field.label}</label>
+    <PanelHelp ids={ids} hint={field.hint} error={error} />
+  </div>
+</div>

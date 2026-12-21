@@ -11,7 +11,8 @@ import {
   UnprotectedBaseError,
 } from './content-store.ts'
 import { type EntryContent, rewriteEntry } from './entry-document.ts'
-import { describeObject, formDataToValues } from './fields.ts'
+import { describeObject } from './fields.ts'
+import { formDataToValues } from './form-values.ts'
 import { messages } from './messages.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
 import { validateContent } from './validation.ts'

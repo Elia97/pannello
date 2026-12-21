@@ -1,0 +1,14 @@
+---
+import type { FieldIds } from './field-attributes.js'
+
+interface Props {
+  ids: FieldIds
+  hint?: string | undefined
+  error?: string | undefined
+}
+
+const { ids, hint, error } = Astro.props
+---
+
+{hint && <p id={ids.hint} class="panel-hint">{hint}</p>}
+{error && <p id={ids.error} class="panel-error">{error}</p>}

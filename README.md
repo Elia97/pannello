@@ -48,7 +48,7 @@ import { panelActions } from '@elia97/pannello/actions'
 export const server = { contact, panel: panelActions }
 ```
 
-Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indirizzo web, email e telefono dai formati di Zod 4 (`z.url()`, `z.email()`, `z.e164()`, gli altri formati come testo), numero da `z.number()` con i limiti e il passo dello schema, scelta da un `z.enum`, data da `z.coerce.date()` o `z.iso.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), gruppi e liste, con le etichette da `.meta({ label, hint })`. Un tipo che il pannello non sa rendere ferma il registro quando si carica, con il percorso del campo (`works.order`): `definePanelPages` e `definePanelCollections` descrivono ogni schema, e il test dei registri del sito lo trova prima del deploy. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
+Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indirizzo web, email e telefono dai formati di Zod 4 (`z.url()`, `z.email()`, `z.e164()`, gli altri formati come testo), numero da `z.number()` con i limiti e il passo dello schema, scelta da un `z.enum`, scelta multipla da `z.array(z.enum(…))`, data da `z.coerce.date()` o `z.iso.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), gruppi e liste, con le etichette e gli aiuti da `.meta({ label, hint })`. Un elemento di una lista si apre e si chiude, e in testa porta il suo numero con il campo `title` o `name`, altrimenti con il primo testo. Un tipo che il pannello non sa rendere ferma il registro quando si carica, con il percorso del campo (`works.order`): `definePanelPages` e `definePanelCollections` descrivono ogni schema, e il test dei registri del sito lo trova prima del deploy. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
@@ -102,13 +102,13 @@ z.strictObject({
 })
 ```
 
-`src` è un indirizzo di Cloudinary, `https://res.cloudinary.com/…`, o un percorso del sito che comincia con `/`, come i segnaposto in `public/`. Nel modulo il campo mostra l'anteprima e «Carica una foto»: il browser chiede la firma all'Action `panel.signUpload`, che risponde solo a chi può salvare, manda la foto direttamente a Cloudinary e scrive nel campo l'indirizzo che Cloudinary restituisce; la foto resta nel contenuto quando si salva. La firma vale un'ora e ammette solo jpg, png, webp, avif e gif.
+`src` è un indirizzo di Cloudinary, `https://res.cloudinary.com/…`, o un percorso del sito che comincia con `/`, come i segnaposto in `public/`. Nel modulo il campo mostra l'anteprima e «Carica una foto»: il browser chiede la firma all'Action `panel.signUpload`, che risponde solo a chi può salvare, manda la foto direttamente a Cloudinary e tiene l'indirizzo che Cloudinary restituisce in un campo nascosto; la foto resta nel contenuto quando si salva. Dove l'immagine è facoltativa, «Togli la foto» svuota anche il testo alternativo. La firma vale un'ora e ammette solo jpg, png, webp, avif e gif.
 
 | Variabile | |
 |---|---|
 | `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@<cloud_name>`, come la dà la console di Cloudinary del committente |
 
-Senza la variabile il campo resta un indirizzo da scrivere, e «Carica una foto» risponde che il caricamento non è configurato. La CSP del sito deve ammettere `https://res.cloudinary.com` fra le immagini e `https://api.cloudinary.com` fra le connessioni della pagina del pannello.
+Senza la variabile «Carica una foto» risponde che il caricamento non è configurato, e l'immagine si cambia soltanto nel file. La CSP del sito deve ammettere `https://res.cloudinary.com` fra le immagini e `https://api.cloudinary.com` fra le connessioni della pagina del pannello.
 
 ## Chi entra
 

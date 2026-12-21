@@ -1,0 +1,46 @@
+---
+import { isPanelImageSrc } from './image-src.js'
+import { messages } from './messages.js'
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  name: string
+  value: string
+  removable: boolean
+  invalid: boolean
+  describedBy?: string | undefined
+  focus?: boolean
+}
+
+const { name, value, removable, invalid, describedBy, focus = false } = Astro.props
+const id = name.replaceAll('.', '-')
+const shown = isPanelImageSrc(value)
+---
+
+<div class="panel-photo" data-image>
+  <input type="hidden" name={name} value={value} data-image-src />
+  <div class="panel-photo-preview">
+    <img src={shown ? value : undefined} alt={messages.imagePreview} hidden={!shown} data-image-preview />
+    <span hidden={shown} data-image-empty>{messages.imageEmpty}</span>
+    <PanelIcon name="loader" />
+  </div>
+  <div class="panel-photo-actions">
+    <div class="panel-photo-buttons">
+      <input
+        id={id}
+        class="panel-sr-only"
+        type="file"
+        accept="image/*"
+        aria-invalid={invalid ? 'true' : undefined}
+        aria-describedby={describedBy}
+        autofocus={focus}
+        data-image-file
+      />
+      <label for={id} class="panel-button">
+        <PanelIcon name="upload" /><span data-image-label>{shown ? messages.imageChange : messages.imageChoose}</span>
+      </label>
+      {removable && <button type="button" class="panel-button panel-button--ghost" hidden={!shown} data-image-remove>{messages.imageRemove}</button>}
+    </div>
+    <p role="status" class="panel-hint" data-image-status>{shown ? messages.imageCurrent : messages.imageFormats}</p>
+  </div>
+</div>

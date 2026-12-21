@@ -1,9 +1,17 @@
 ---
 import { messages } from './messages.js'
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  first?: boolean
+  last?: boolean
+}
+
+const { first = false, last = false } = Astro.props
 ---
 
-<div class="panel-actions">
-  <button type="button" data-move="-1" class="panel-button">{messages.moveUp}</button>
-  <button type="button" data-move="1" class="panel-button">{messages.moveDown}</button>
-  <button type="button" data-remove class="panel-button">{messages.remove}</button>
+<div class="panel-item-actions" data-item-actions>
+  <button type="button" data-move="-1" class="panel-icon-button" aria-label={messages.moveUp} title={messages.moveUp} disabled={first}><PanelIcon name="up" /></button>
+  <button type="button" data-move="1" class="panel-icon-button" aria-label={messages.moveDown} title={messages.moveDown} disabled={last}><PanelIcon name="down" /></button>
+  <button type="button" data-remove class="panel-icon-button" aria-label={messages.remove} title={messages.remove}><PanelIcon name="trash" /></button>
 </div>

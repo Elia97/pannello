@@ -190,7 +190,7 @@ const current = {
     <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={current} />
     {store.publish && (
       <form slot="actions" method="POST" action={here(actions.panel.publish)} data-panel-busy="publish">
-        <button type="submit" class="panel-button panel-button--small"><PanelIcon name="upload" /><span data-panel-label>{messages.publish}</span></button>
+        <button type="submit" class="panel-button"><PanelIcon name="upload" /><span data-panel-label>{messages.publish}</span></button>
       </form>
     )}
     {switchable && (
