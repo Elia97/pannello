@@ -3,6 +3,7 @@ import { z } from 'astro/zod'
 import { definePanelCollections } from '../../src/collections.ts'
 import { backgroundSchema, imageSchema } from '../../src/image.ts'
 import { definePanelPages } from '../../src/sections.ts'
+import { panelTheme } from '../../src/theme.ts'
 
 function isAllowedCtaUrl(value: string): boolean {
   return /^(\/|#|https?:|mailto:|tel:)/.test(value)
@@ -65,3 +66,4 @@ export const languages = { default: 'it', all: ['it', 'en'] }
 
 export const route = '/pannello'
 export const site = null
+export const theme = panelTheme({ accent: '#9a3412', name: 'Example Site' })

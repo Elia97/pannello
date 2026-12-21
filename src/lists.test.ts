@@ -28,7 +28,7 @@ const ITEM = (index: number | string, label: string) => `
 
 function render(count: number, max = 3): HTMLElement {
   document.body.innerHTML = `
-    <p data-panel-status></p>
+    <p data-panel-live></p>
     <fieldset id="list" data-list="content.buttons" data-max="${max}" data-title="label">
       <ol>${Array.from({ length: count }, (_, index) => ITEM(index, `B${index}`)).join('')}</ol>
       <template>${ITEM('__i__', '')}</template>
@@ -45,7 +45,7 @@ const labels = () => all<HTMLInputElement>('ol input[name$=".label"]')
 const names = () => labels().map((input) => input.name)
 const values = () => labels().map((input) => input.value)
 const titles = () => all('[data-item-title]').map((title) => title.textContent)
-const status = () => document.querySelector('[data-panel-status]')?.textContent
+const status = () => document.querySelector('[data-panel-live]')?.textContent
 const click = (selector: string, index = 0) =>
   all(selector)[index]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 const add = () => document.querySelector('#add') as HTMLButtonElement

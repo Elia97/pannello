@@ -1,0 +1,64 @@
+---
+import type { Notice, NoticeTone } from './notices.js'
+import PanelIcon from './panel-icon.astro'
+
+type Props = Notice
+
+const ICONS = { success: 'check', error: 'close', wait: 'clock', info: 'info' } as const satisfies Record<
+  NoticeTone,
+  string
+>
+const { tone, title, detail } = Astro.props
+---
+
+<div class:list={['panel-notice', `panel-notice--${tone}`]}>
+  <PanelIcon name={ICONS[tone]} />
+  <div>
+    <p class="panel-notice-title">{title}</p>
+    {detail && <p>{detail}</p>}
+  </div>
+</div>
+
+<style is:global>
+  .panel-notice {
+    display: flex;
+    gap: var(--panel-space-sm);
+    align-items: flex-start;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--panel-radius-lg);
+    padding: calc(var(--panel-space-xs) - 1px) calc(var(--panel-space-sm) - 1px);
+    background: var(--panel-background);
+  }
+  .panel-notice > svg {
+    margin-top: var(--panel-space-3xs);
+  }
+  .panel-notice > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-3xs);
+    min-width: 0;
+  }
+  .panel-notice p {
+    margin: 0;
+  }
+  .panel-notice-title {
+    font-weight: var(--panel-weight-medium);
+  }
+  .panel-notice--success {
+    border-color: var(--panel-success);
+    background: var(--panel-success-soft);
+  }
+  .panel-notice--success > div {
+    color: var(--panel-success);
+  }
+  .panel-notice--wait {
+    border-color: var(--panel-wait);
+    background: var(--panel-wait-soft);
+  }
+  .panel-notice--wait > div {
+    color: var(--panel-wait);
+  }
+  .panel-notice--error {
+    color: var(--panel-destructive);
+  }
+</style>

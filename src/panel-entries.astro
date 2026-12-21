@@ -2,6 +2,8 @@
 import { entryQuery } from './collections.js'
 import type { ListedEntry } from './entries.js'
 import { messages } from './messages.js'
+import PanelRows from './panel-rows.astro'
+import { panelUrl } from './view.js'
 
 interface Props {
   route: string
@@ -11,18 +13,37 @@ interface Props {
 }
 
 const { route, collection, lang, entries } = Astro.props
+const rows = entries.map(({ id, title, draft }) => ({
+  href: panelUrl(route, entryQuery({ collection, entry: id, lang })),
+  title,
+  detail: id,
+  draft,
+}))
 ---
 
-{entries.length === 0 ? (
-  <p>{messages.noEntries}</p>
+{rows.length > 0 ? (
+  <PanelRows rows={rows} />
 ) : (
-  <ul class="panel-entries">
-    {entries.map((entry) => (
-      <li>
-        <a href={`${route}?${entryQuery({ collection, entry: entry.id, lang })}`}>{entry.title}</a>
-        <span class="panel-hint">{entry.id}</span>
-      </li>
-    ))}
-  </ul>
+  <div class="panel-empty">
+    <p>{messages.noEntries}</p>
+    <p class="panel-note">{messages.noEntriesHint}</p>
+  </div>
 )}
-<p><a class="panel-button" href={`${route}?${entryQuery({ collection, lang })}&new`}>{messages.newEntry}</a></p>
+
+<style is:global>
+  .panel-empty {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-xs);
+    border: 1px dashed var(--panel-border);
+    border-radius: var(--panel-radius-lg);
+    padding: var(--panel-space-2xl) var(--panel-space-lg);
+    text-align: center;
+  }
+  .panel-empty p {
+    margin: 0;
+  }
+  .panel-empty p:first-child {
+    font-weight: var(--panel-weight-medium);
+  }
+</style>

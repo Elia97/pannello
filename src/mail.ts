@@ -1,5 +1,6 @@
 import type { AccessConfig } from './access.ts'
 import { messages } from './messages.ts'
+import type { PanelTheme } from './theme.ts'
 
 const BREVO_EMAIL_API = 'https://api.brevo.com/v3/smtp/email'
 const REQUEST_TIMEOUT_MS = 8_000
@@ -12,13 +13,25 @@ function escapeHtml(text: string): string {
 
 interface MailOptions {
   dev: boolean
+  theme: PanelTheme
+}
+
+function accessMail(link: string, { name, accent, accentForeground }: PanelTheme): string {
+  const button = `display:inline-block;padding:8px 14px;border-radius:10px;background:${accent};color:${accentForeground};font-weight:500;text-decoration:none`
+  return [
+    '<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:24px">',
+    `<p>${escapeHtml(messages.mailIntro(name))}</p>`,
+    `<p><a href="${escapeHtml(link)}" style="${button}">${messages.mailButton}</a></p>`,
+    `<p style="color:#737373;font-size:14px;line-height:20px">${messages.mailIgnore}</p>`,
+    '</div>',
+  ].join('')
 }
 
 export async function sendAccessLink(
   config: AccessConfig,
   email: string,
   link: string,
-  { dev }: MailOptions,
+  { dev, theme }: MailOptions,
 ): Promise<void> {
   if (!config.brevoKey) {
     if (dev) console.info(`[panel:access] BREVO_API_KEY unset, access link for ${email}: ${link}`)
@@ -33,7 +46,7 @@ export async function sendAccessLink(
         sender: { name: messages.mailSender, email: config.from },
         to: [{ email }],
         subject: messages.mailSubject,
-        htmlContent: messages.mailBody(escapeHtml(link)),
+        htmlContent: accessMail(link, theme),
         tags: ['pannello-accesso'],
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

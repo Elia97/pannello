@@ -1,10 +1,11 @@
 import { type ActionAPIContext, type ActionClient, ActionError, defineAction, isActionError } from 'astro:actions'
-import { collections, languages, pages, route, site } from 'virtual:pannello/sections'
+import { collections, languages, pages, route, site, theme } from 'virtual:pannello/sections'
 
 import {
   accessLink,
   createLinkToken,
   endSession,
+  isEmail,
   normalizeEmail,
   readAccessConfig,
   readSession,
@@ -72,11 +73,12 @@ function linkBase(context: ActionAPIContext): string {
 
 async function requestLink(data: FormData, context: ActionAPIContext): Promise<{ sent: true }> {
   const config = requireAccessConfig()
-  const floor = new Promise((resolve) => setTimeout(resolve, REQUEST_LINK_MIN_MS))
   const email = normalizeEmail(data.get('email'))
+  if (!isEmail(email)) throw new PanelError('BAD_REQUEST', messages.invalidEmail)
+  const floor = new Promise((resolve) => setTimeout(resolve, REQUEST_LINK_MIN_MS))
   if (config.allowed.has(email)) {
     const link = accessLink(linkBase(context), route, createLinkToken(config, email))
-    await sendAccessLink(config, email, link, { dev: import.meta.env.DEV })
+    await sendAccessLink(config, email, link, { dev: import.meta.env.DEV, theme })
   }
   await floor
   return { sent: true }

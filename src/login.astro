@@ -1,10 +1,14 @@
 ---
 import { actions } from 'astro:actions'
-import { route } from 'virtual:pannello/sections'
+import { route, theme } from 'virtual:pannello/sections'
 
 import { loginPath, readAccessConfig, readSession, verifyLinkToken } from './access.js'
 import { messages } from './messages.js'
+import { failureNotice, outcomeNotice } from './notices.js'
 import PanelLayout from './panel-layout.astro'
+import PanelMark from './panel-mark.astro'
+import PanelStatus from './panel-status.astro'
+import PanelSubmit from './panel-submit.astro'
 
 const access = readAccessConfig()
 if (!access) return new Response(messages.inactive, { status: 403 })
@@ -12,37 +16,114 @@ Astro.response.headers.set('cache-control', 'no-store')
 
 const requested = Astro.getActionResult(actions.panel.requestLink)
 const entered = Astro.getActionResult(actions.panel.signIn)
-if (requested?.data) return Astro.redirect(`${loginPath(route)}?outcome=link-sent`, 303)
 if (entered?.data || readSession(access, Astro.cookies)) return Astro.redirect(route, 303)
 
-const OUTCOMES: Record<string, string> = { 'link-sent': messages.linkSent, 'signed-out': messages.signedOut }
 const link = Astro.url.searchParams.get('link')
 const email = link === null ? undefined : verifyLinkToken(access, link)
-const failure = requested?.error ?? entered?.error
-const expired = link !== null && email === undefined
-const status =
-  failure?.message ?? (expired ? messages.linkExpired : (OUTCOMES[Astro.url.searchParams.get('outcome') ?? ''] ?? ''))
+const typed = requested ? (await Astro.request.formData()).get('email') : null
+const emailError = requested?.error?.code === 'BAD_REQUEST' ? requested.error.message : undefined
+const failure =
+  entered?.error?.message ??
+  (emailError ? undefined : requested?.error?.message) ??
+  (link !== null && email === undefined ? messages.linkExpired : undefined)
+const sent = requested?.data !== undefined
+const notice = failure
+  ? failureNotice(failure)
+  : outcomeNotice(sent ? 'link-sent' : Astro.url.searchParams.get('outcome'))
 ---
 
-<PanelLayout title={messages.signInTitle}>
-  <main>
-    <h1>{messages.signInTitle}</h1>
-    <p role="status" class:list={['panel-status', { 'panel-status--error': failure || expired }]}>{status}</p>
-    {email ? (
-      <form method="POST" action={actions.panel.signIn} class="panel-form">
-        <p>{messages.signInAs(email)}</p>
-        <input type="hidden" name="link" value={link} />
-        <button type="submit" class="panel-button panel-button--primary">{messages.enter}</button>
-      </form>
-    ) : (
-      <form method="POST" action={actions.panel.requestLink} class="panel-form">
-        <p class="panel-note">{messages.signInIntro}</p>
-        <div class="panel-field">
-          <label for="panel-email">{messages.email}</label>
-          <input id="panel-email" name="email" type="email" autocomplete="email" required />
-        </div>
-        <button type="submit" class="panel-button panel-button--primary">{messages.sendLink}</button>
-      </form>
-    )}
+<PanelLayout title={notice ? `${notice.title} · ${messages.signInTitle}` : messages.signInTitle}>
+  <main class="panel-login">
+    <div class="panel-login-card">
+      <div class="panel-login-site">
+        <PanelMark />
+        <span class="panel-brand-name">{theme.name ?? messages.panelName}</span>
+      </div>
+      <div>
+        <h1>{messages.signInTitle}</h1>
+        <p class="panel-note">{email ? messages.signInAs(email) : messages.signInIntro}</p>
+      </div>
+      <PanelStatus notice={notice} />
+      {email ? (
+        <form method="POST" action={actions.panel.signIn}>
+          <input type="hidden" name="link" value={link} />
+          <PanelSubmit label={messages.enter} variant="primary" icon="enter" />
+        </form>
+      ) : (
+        <form method="POST" action={`${loginPath(route)}${actions.panel.requestLink}`} data-panel-busy="link">
+          <div class:list={['panel-field', { 'panel-field--invalid': emailError }]}>
+            <label for="panel-email">{messages.email}</label>
+            <input
+              id="panel-email"
+              name="email"
+              type="email"
+              value={typeof typed === 'string' ? typed : undefined}
+              autocomplete="email"
+              required
+              aria-invalid={emailError ? 'true' : undefined}
+              aria-describedby={emailError ? 'panel-email-error' : undefined}
+              autofocus={emailError !== undefined}
+            />
+            {emailError && <p id="panel-email-error" class="panel-error">{emailError}</p>}
+          </div>
+          <PanelSubmit
+            label={sent ? messages.sendAnotherLink : messages.sendLink}
+            variant={sent ? 'outline' : 'primary'}
+            icon="mail"
+          />
+        </form>
+      )}
+    </div>
   </main>
+  <script>
+    import './busy.js'
+  </script>
 </PanelLayout>
+
+<style is:global>
+  .panel-login {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: var(--panel-space-md);
+    background: var(--panel-muted);
+  }
+  .panel-login-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    box-sizing: border-box;
+    width: min(25rem, 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--panel-radius-xl);
+    padding: var(--panel-space-xl);
+    background: var(--panel-background);
+  }
+  .panel-login-site {
+    display: flex;
+    gap: var(--panel-space-2-5);
+    align-items: center;
+  }
+  .panel-login h1 {
+    font-size: 1.125rem;
+    line-height: 1.35rem;
+    letter-spacing: 0;
+  }
+  .panel-login h1 + .panel-note {
+    margin-top: var(--panel-space-1-5);
+    overflow-wrap: anywhere;
+  }
+  .panel-login form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .panel-login .panel-button {
+    align-self: stretch;
+    justify-content: center;
+  }
+  .panel-login .panel-status:empty {
+    margin-block-start: -1.25rem;
+  }
+</style>

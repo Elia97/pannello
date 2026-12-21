@@ -1,25 +1,68 @@
 ---
 import type { EntryTarget } from './collections.js'
 import { messages } from './messages.js'
+import PanelSubmit from './panel-submit.astro'
 
 interface Props {
+  title: string
   action: string
   cancel: string
   target: EntryTarget
   sha: string
 }
 
-const { action, cancel, target, sha } = Astro.props
+const { title, action, cancel, target, sha } = Astro.props
 ---
 
-<form method="POST" action={action} class="panel-form" data-panel-busy="remove">
-  <p>{messages.removeAllLanguages}</p>
+<form method="POST" action={action} class="panel-dialog" aria-labelledby="remove-title" data-panel-busy="remove">
+  <div class="panel-dialog-text">
+    <h1 id="remove-title">{title}</h1>
+    <p class="panel-note">{messages.removeAllLanguages}</p>
+  </div>
   <input type="hidden" name="collection" value={target.collection} />
   <input type="hidden" name="entry" value={target.entry} />
   {target.lang !== undefined && <input type="hidden" name="lang" value={target.lang} />}
   <input type="hidden" name="sha" value={sha} />
-  <div class="panel-actions">
-    <button type="submit" class="panel-button panel-button--primary">{messages.removeConfirm}</button>
+  <div class="panel-dialog-actions">
     <a class="panel-button" href={cancel}>{messages.cancel}</a>
+    <PanelSubmit label={messages.removeConfirm} variant="destructive" />
   </div>
 </form>
+
+<style is:global>
+  .panel-dialog {
+    align-self: center;
+    box-sizing: border-box;
+    width: min(27.5rem, 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--panel-radius-xl);
+    box-shadow: var(--panel-shadow-lg);
+  }
+  .panel-dialog-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-md);
+    padding: var(--panel-space-md);
+  }
+  .panel-dialog h1 {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  .panel-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--panel-space-xs);
+    justify-content: flex-end;
+    border-top: 1px solid var(--panel-border);
+    border-radius: 0 0 calc(var(--panel-radius-xl) - 1px) calc(var(--panel-radius-xl) - 1px);
+    padding: var(--panel-space-md);
+    background: var(--panel-sidebar);
+  }
+  @media (min-width: 48rem) {
+    .panel-dialog {
+      margin-top: var(--panel-space-2xl);
+    }
+  }
+</style>

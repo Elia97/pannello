@@ -60,11 +60,11 @@ Il pannello ha un aspetto suo, neutro e uguale per ogni sito, separato dal CSS d
 panel({ pages: './src/lib/panel/pages.ts', accent: '#9a3412', logo: '/favicon.svg', name: 'Studio Rossi' })
 ```
 
-- `accent`, un colore esadecimale (`#9a3412` o `#93c`): i pulsanti principali e la voce aperta del menu. Il testo sull'accento è bianco o nero, quello con il contrasto maggiore, e la voce aperta del menu scrive con l'accento solo se si legge sul chiaro (4,5:1), altrimenti in nero; un valore che non è esadecimale ferma la configurazione. Senza, l'accento è un grigio scuro.
+- `accent`, un colore esadecimale (`#9a3412` o `#93c`): i pulsanti principali, la voce aperta del menu, il contorno del focus e il pulsante della mail d'accesso. Il testo sull'accento è bianco o nero, quello con il contrasto maggiore; la voce aperta del menu scrive con l'accento solo se si legge sul suo fondo tenue (4,5:1), e il focus lo usa solo se si vede sul grigio della pagina d'accesso (3:1), altrimenti sono neri; un valore che non è esadecimale ferma la configurazione. Senza, l'accento è un grigio scuro.
 - `logo`, l'indirizzo di un'immagine del sito, in un quadrato da 32 px in cima al menu. Senza, il quadrato porta le iniziali del nome sull'accento.
 - `name`, il nome del sito in cima al menu. Senza, l'host di `site` di `astro.config`, se c'è.
 
-Su schermo largo il menu sta a sinistra, sempre aperto; sotto i 768 px si apre dal pulsante in alto e si chiude con ✕, con Esc o scegliendo una voce, anche senza JavaScript.
+Dopo «Entra» si arriva all'ingresso, `/pannello` senza parametri: le pagine con le loro sezioni e le raccolte con il numero delle voci. «Inizio», in cima al menu, ci riporta. Su schermo largo il menu sta a sinistra, sempre aperto; sotto i 768 px si apre dal pulsante in alto e si chiude con ✕, con Esc o scegliendo una voce, anche senza JavaScript.
 
 ## Le collection
 
@@ -85,7 +85,7 @@ export const collections = definePanelCollections({
 })
 ```
 
-Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo. Nell'elenco una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha.
+Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo. Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
 
 L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente.
 
@@ -114,7 +114,7 @@ Senza la variabile «Carica una foto» risponde che il caricamento non è config
 
 Pagina e Action del pannello rispondono a una sessione valida, e in sviluppo anche a una richiesta da loopback.
 
-Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. La risposta alla richiesta è la stessa per ogni indirizzo, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare. Non c'è invece un limite alle richieste: chi conosce un indirizzo ammesso può fargli arrivare più mail, e consumare la quota di Brevo che il sito usa anche per il form di contatto.
+Chi scrive mette la sua email in `/pannello/accesso` e riceve da Brevo un link valido 15 minuti. Il link non è a uso singolo, perché il pannello non ha un archivio dove segnarlo: si può riaprire finché non scade. Apre una pagina con il pulsante «Entra», che fa l'accesso con un POST, così un filtro della posta che apre i link da solo non entra al posto di chi scrive. Un indirizzo scritto male torna subito con l'errore sul campo; per tutti gli altri la risposta alla richiesta è la stessa, e non arriva prima di 2 secondi, così il tempo dell'invio a Brevo non si distingue; un errore di Brevo finisce solo nel log del server. La pagina non dice chi può entrare. Non c'è invece un limite alle richieste: chi conosce un indirizzo ammesso può fargli arrivare più mail, e consumare la quota di Brevo che il sito usa anche per il form di contatto.
 
 La sessione sta in un cookie firmato, `HttpOnly`, `Secure` e `SameSite=Lax`, che vale 8 ore; «Esci» lo cancella. Il cookie ha path `/`, perché lo ricevano anche le Action che il browser chiama su `/_actions/`, come l'anteprima e il caricamento delle foto. A ogni richiesta l'indirizzo della sessione si ricontrolla fra gli ammessi: togliere un indirizzo dalla variabile chiude anche la sua sessione, e cambiare il segreto le chiude tutte.
 
@@ -146,9 +146,9 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 
 L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrittura, e *Deployments* in lettura per l'anteprima.
 
-**Salva e Pubblica.** Durano qualche secondo: il pulsante dice che cosa sta facendo, e fino alla risposta non si salva né si pubblica una seconda volta; Salva aspetta anche una foto che si sta caricando. Se nel frattempo qualcuno ha salvato la stessa sezione, da un'altra scheda o da un altro dispositivo, il pannello lo dice e il modulo tiene quanto scritto: salvarlo di nuovo sostituisce la versione attuale, «Ricarica la versione attuale» la mostra e scarta le modifiche.
+**Salva e Pubblica.** Salva sta in una barra ferma in fondo allo schermo mentre il modulo scorre. L'esito compare in un riquadro sotto il titolo della pagina. Salva e Pubblica durano qualche secondo: il pulsante dice che cosa sta facendo, e fino alla risposta non si salva né si pubblica una seconda volta; Salva aspetta anche una foto che si sta caricando. Se nel frattempo qualcuno ha salvato la stessa sezione, da un'altra scheda o da un altro dispositivo, il pannello lo dice e il modulo tiene quanto scritto: salvarlo di nuovo sostituisce la versione attuale, «Ricarica la versione attuale» la mostra e scarta le modifiche.
 
-**L'anteprima.** Con la GitHub App, sopra il modulo c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
+**L'anteprima.** Con la GitHub App, sotto l'esito c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
 
 **Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte, anche il frontmatter di un documento. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave, e il resto del file non si tocca.
 

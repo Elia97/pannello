@@ -112,16 +112,24 @@ describe('l’accesso', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
     const allowed = await request(form({ email: ' Editor@Example.com ' }))
     const unknown = await request(form({ email: 'stranger@example.com' }))
-    const empty = await request(new FormData())
     vi.useRealTimers()
     expect(allowed).toEqual(unknown)
-    expect(empty).toEqual(unknown)
     expect(info).toHaveBeenCalledTimes(1)
     expect(info).toHaveBeenCalledWith(
       expect.stringContaining('editor@example.com: https://site.example/pannello/accesso?link='),
     )
   })
 
+  it('un indirizzo scritto male torna subito, con lo stesso errore per tutti', async () => {
+    stubAccessEnv()
+    for (const email of ['', 'editor', 'editor@example', 'a b@example.com']) {
+      const error = await rejection(handlerOf(panelActions.requestLink)(form({ email }), context()))
+      expect([error.code, error.message]).toEqual(['BAD_REQUEST', expect.stringContaining('indirizzo email')])
+    }
+  })
+})
+
+describe('la sessione', () => {
   it('il link valido apre la sessione, quello scaduto o falso no', async () => {
     const config = stubAccessEnv()
     const ctx = context('site.example')

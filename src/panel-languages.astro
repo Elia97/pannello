@@ -12,6 +12,7 @@ const { all, current, href } = Astro.props
 ---
 
 <nav aria-label={messages.language} class="panel-languages">
+  <span aria-hidden="true">{messages.language}:</span>
   <ul>
     {all.map((code) => (
       <li>

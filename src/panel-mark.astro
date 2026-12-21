@@ -1,0 +1,7 @@
+---
+import { theme } from 'virtual:pannello/sections'
+---
+
+{(theme.logo || theme.initials) && (
+  <span class="panel-brand-mark">{theme.logo ? <img src={theme.logo} alt="" /> : theme.initials}</span>
+)}

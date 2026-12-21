@@ -16,6 +16,7 @@ export interface CollectionView {
 }
 
 export type PanelView =
+  | { kind: 'home'; lang: string | undefined }
   | { kind: 'section'; target: PanelTarget }
   | ({ kind: 'entries' } & CollectionView)
   | ({ kind: 'new' } & CollectionView)
@@ -44,20 +45,44 @@ export function resolveView(
 ): PanelView | undefined {
   const view = collectionView(collections, languages, params)
   if (view) return view
-  const target = resolveTarget(pages, languages, Object.fromEntries(params))
+  const known = Object.hasOwn(pages, params.get('page') ?? '')
+  const target = known ? resolveTarget(pages, languages, Object.fromEntries(params)) : undefined
   if (target) return { kind: 'section', target }
-  const [first] = Object.keys(collections)
-  return first === undefined
-    ? undefined
-    : collectionView(collections, languages, new URLSearchParams({ collection: first }))
+  const empty = Object.keys(pages).length === 0 && Object.keys(collections).length === 0
+  return empty ? undefined : { kind: 'home', lang: pickLanguage(languages, params.get('lang')) }
 }
 
 export function viewLang(view: PanelView): string | undefined {
   return view.kind === 'section' || view.kind === 'entry' || view.kind === 'remove' ? view.target.lang : view.lang
 }
 
+export interface PanelPlace {
+  home: boolean
+  page?: string
+  section?: string
+  collection?: string
+  lang: string | undefined
+}
+
+export function viewPlace(view: PanelView): PanelPlace {
+  const place = { home: view.kind === 'home', lang: viewLang(view) }
+  switch (view.kind) {
+    case 'home':
+      return place
+    case 'section':
+      return { ...place, page: view.target.page, section: view.target.section }
+    case 'entry':
+    case 'remove':
+      return { ...place, collection: view.target.collection }
+    default:
+      return { ...place, collection: view.collection }
+  }
+}
+
 export function viewQuery(view: PanelView, lang = viewLang(view)): string {
   switch (view.kind) {
+    case 'home':
+      return lang === undefined ? '' : new URLSearchParams({ lang }).toString()
     case 'section':
       return targetQuery({ ...view.target, lang })
     case 'entry':
@@ -69,4 +94,9 @@ export function viewQuery(view: PanelView, lang = viewLang(view)): string {
     default:
       return entryQuery({ collection: view.collection, lang })
   }
+}
+
+export function panelUrl(route: string, query: string, outcome?: string): string {
+  const params = [query, outcome && `outcome=${outcome}`].filter(Boolean).join('&')
+  return params ? `${route}?${params}` : route
 }

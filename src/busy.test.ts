@@ -5,8 +5,11 @@ const { onPageShow } = await import('./busy.ts')
 
 function render() {
   document.body.innerHTML = `
-    <p data-panel-status class="panel-status"></p>
-    <form data-panel-busy="save">
+    <div data-panel-status></div>
+    <p data-panel-live></p>
+    <template data-panel-notice="upload"><p>Aspetta</p></template>
+    <button type="submit" form="panel-form" id="top">Salva le modifiche</button>
+    <form id="panel-form" data-panel-busy="save">
       <input type="file" data-image-file />
       <button type="submit">Salva le modifiche</button>
     </form>
@@ -17,9 +20,11 @@ function render() {
 const form = (selector: string) => document.querySelector(selector) as HTMLFormElement
 const button = (selector: string) => form(selector).querySelector('button') as HTMLButtonElement
 const status = () => document.querySelector('[data-panel-status]') as HTMLElement
+const live = () => document.querySelector('[data-panel-live]') as HTMLElement
 
-function submit(selector: string): SubmitEvent {
+function submit(selector: string, submitter?: Element): SubmitEvent {
   const event = new Event('submit', { bubbles: true, cancelable: true }) as SubmitEvent
+  if (submitter) Object.defineProperty(event, 'submitter', { value: submitter })
   form(selector).dispatchEvent(event)
   return event
 }
@@ -33,7 +38,7 @@ describe('l’attesa su Salva e Pubblica', () => {
     expect(form('[data-panel-busy="save"]').getAttribute('aria-busy')).toBe('true')
     expect(button('[data-panel-busy="save"]')).toMatchObject({ disabled: true, textContent: 'Salvataggio in corso…' })
     expect(button('[data-panel-busy="publish"]')).toMatchObject({ disabled: true, textContent: 'Pubblica' })
-    expect(status().textContent).toBe('Salvataggio in corso…')
+    expect(live().textContent).toBe('Salvataggio in corso…')
   })
 
   it('un secondo invio mentre il primo è in corso non parte', () => {
@@ -48,8 +53,16 @@ describe('l’attesa su Salva e Pubblica', () => {
     ;(form('[data-panel-busy="save"]').querySelector('[data-image-file]') as HTMLInputElement).disabled = true
     expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
     expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
-    expect(status().textContent).toBe('Aspetta che la foto finisca di caricarsi, poi salva.')
-    expect(status().classList.contains('panel-status--error')).toBe(true)
+    expect(status().textContent).toBe('Aspetta')
+  })
+
+  it('il Salva in cima, fuori dal modulo, mette in attesa sé stesso e spegne quello in fondo', () => {
+    const top = document.querySelector('#top') as HTMLButtonElement
+    submit('[data-panel-busy="save"]', top)
+    expect(top).toMatchObject({ disabled: true, textContent: 'Salvataggio in corso…' })
+    expect(button('[data-panel-busy="save"]')).toMatchObject({ disabled: true, textContent: 'Salva le modifiche' })
+    onPageShow({ persisted: true } as PageTransitionEvent)
+    expect(top).toMatchObject({ disabled: false, textContent: 'Salva le modifiche' })
   })
 
   it('gli altri moduli non cambiano', () => {

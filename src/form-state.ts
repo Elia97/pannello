@@ -64,7 +64,8 @@ const languageNames = new Intl.DisplayNames(['it'], { type: 'language' })
 
 export function languageName(code: string): string {
   try {
-    return languageNames.of(code) ?? code
+    const name = languageNames.of(code) ?? code
+    return name.charAt(0).toUpperCase() + name.slice(1)
   } catch {
     return code
   }
