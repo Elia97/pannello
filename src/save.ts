@@ -10,10 +10,11 @@ import {
   StaleShaError,
   UnprotectedBaseError,
 } from './content-store.ts'
-import { type EntryContent, rewriteEntry } from './entry-document.ts'
+import { type EntryContent, readEntry, rewriteEntry } from './entry-document.ts'
 import { describeObject } from './fields.ts'
 import { formDataToValues } from './form-values.ts'
 import { messages } from './messages.ts'
+import { omitDefaults } from './schema-defaults.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
 import { validateContent } from './validation.ts'
 
@@ -68,7 +69,8 @@ export async function saveFile(store: ContentStore, target: EditTarget, data: Fo
   if (typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
   const content = validContent(target.schema, target.format, data)
   const current = await store.read(target.file)
-  const text = rewriteEntry(current.text, target.format, content)
+  const values = omitDefaults(target.schema, readEntry(current.text, target.format).values, content.values)
+  const text = rewriteEntry(current.text, target.format, { ...content, values })
   if (text === current.text && current.sha === baseSha) return { sha: current.sha, changed: false }
   try {
     const saved = await store.write(target.file, text, baseSha, messages.commit(target.file))

@@ -103,6 +103,67 @@ describe('rewriteYaml su una lista', () => {
   })
 })
 
+const work = `# Order: the lowest first
+title: "A long title in double quotes, which the library would fold because it goes well past eighty columns"
+kind: [software]   # in line
+summary: >-
+  Folded text
+  on two lines.
+
+# Only on some works
+year: 2026 # the first release
+links:
+  - label: Site
+    url: /site
+
+# The end
+order: 1
+`
+const lineOf = (key: string) => work.split('\n').findIndex((line) => line.startsWith(`${key}:`))
+const without = (from: number, count = 1) => work.split('\n').toSpliced(from, count).join('\n')
+
+describe('rewriteYaml su una chiave aggiunta o tolta', () => {
+  it('aggiunge in fondo, e il resto resta identico byte per byte', () => {
+    const next = { ...parse(work), draft: true, photo: { src: '/a.jpg', alt: 'A' } }
+    expect(rewriteYaml(work, next)).toBe(`${work}draft: true\nphoto:\n  src: /a.jpg\n  alt: A\n`)
+    expect(rewriteYaml('a: 1', { a: 1, b: 2 })).toBe('a: 1\nb: 2\n')
+  })
+
+  it('toglie la riga con il suo commento in coda, o tutto il blocco, e nient’altro', () => {
+    const { year, ...noYear } = parse(work)
+    expect([year, rewriteYaml(work, noYear)]).toEqual([2026, without(lineOf('year'))])
+    const { links, ...noLinks } = parse(work)
+    expect([links.length, rewriteYaml(work, noLinks)]).toEqual([1, without(lineOf('links'), 3)])
+    const { summary, ...noSummary } = parse(work)
+    expect([summary.length > 0, rewriteYaml(work, noSummary)]).toEqual([true, without(lineOf('summary'), 3)])
+    expect(rewriteYaml('a: 1\nb: 2', { a: 1 })).toBe('a: 1\n')
+  })
+
+  it('aggiunge, toglie e cambia nello stesso salvataggio', () => {
+    const { year, ...rest } = parse(work)
+    const out = rewriteYaml(work, { ...rest, order: year, draft: true })
+    expect(out).toBe(`${without(lineOf('year')).replace('order: 1', 'order: 2026')}draft: true\n`)
+  })
+
+  it('dentro un gruppo riscrive soltanto quel gruppo, e non aggiunge una lista vuota', () => {
+    const source = 'kind: [software]   # in line\nmain:\n  label: Go\n  url: /go\norder: 1\n'
+    const main = { label: 'Go', note: 'New', tags: [], extra: { text: 'Nested' } }
+    expect(rewriteYaml(source, { kind: ['software'], main, order: 1 })).toBe(
+      'kind: [software]   # in line\nmain:\n  label: Go\n  note: New\n  extra:\n    text: Nested\norder: 1\n',
+    )
+    const reshaped = { kind: ['software'], main: { label: { text: 'Go' }, url: '/go' }, order: 1 }
+    expect(parse(rewriteYaml(source, reshaped))).toEqual(reshaped)
+  })
+
+  it('dove una riga in più non basta riscrive il documento', () => {
+    for (const source of ['{ a: 1, b: 2 }\n', 'a: 1\nb: 2\n...\n']) {
+      expect(parse(rewriteYaml(source, { a: 1, b: 2, c: 3 }))).toEqual({ a: 1, b: 2, c: 3 })
+      expect(parse(rewriteYaml(source, { b: 2 }))).toEqual({ b: 2 })
+    }
+    expect(parse(rewriteYaml('a: 1\n', {}))).toEqual({})
+  })
+})
+
 describe('rewriteYaml su chiavi e forme', () => {
   it('toglie una chiave facoltativa svuotata e non aggiunge una lista vuota', () => {
     const next = parse(commented)
