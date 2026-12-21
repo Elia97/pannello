@@ -42,9 +42,59 @@ describe('describeObject', () => {
     })
     expect(describeField('draft', z.boolean().default(false))).toMatchObject({ kind: 'toggle', required: true })
   })
+})
 
-  it('si ferma su un tipo che il pannello non sa ancora rendere', () => {
-    expect(() => describeField('count', z.number())).toThrow('unsupported schema type "number" at "count"')
+describe('describeField, i numeri', () => {
+  it('un numero con i limiti dello schema, intero o no', () => {
+    expect(describeField('order', z.number().int().min(0).meta({ label: 'Position' }))).toEqual({
+      key: 'order',
+      label: 'Position',
+      required: true,
+      kind: 'number',
+      integer: true,
+      min: 0,
+    })
+    expect(describeField('rating', z.number().min(1).max(5).optional())).toMatchObject({
+      kind: 'number',
+      integer: false,
+      min: 1,
+      max: 5,
+      required: false,
+    })
+    expect(describeField('count', z.int())).toEqual({
+      key: 'count',
+      label: 'count',
+      required: true,
+      kind: 'number',
+      integer: true,
+    })
+    expect(describeField('price', z.coerce.number())).not.toHaveProperty('min')
+  })
+})
+
+describe('describeField, i formati e i tipi non gestiti', () => {
+  it('i formati di stringa di Zod 4 sono testi, con il tipo d’input dove c’è', () => {
+    expect(describeField('site', z.url({ protocol: /^https?$/ }).meta({ label: 'Address' }))).toEqual({
+      key: 'site',
+      label: 'Address',
+      required: true,
+      kind: 'text',
+      inputType: 'url',
+    })
+    expect(describeField('mail', z.email().max(40))).toMatchObject({ kind: 'text', inputType: 'email', maxLength: 40 })
+    expect(describeField('phone', z.e164().optional())).toMatchObject({ kind: 'text', inputType: 'tel' })
+    expect(describeField('id', z.uuid())).toEqual({ key: 'id', label: 'id', required: true, kind: 'text' })
+    expect(describeField('day', z.iso.date())).toMatchObject({ kind: 'date' })
+    expect(describeField('note', z.email().meta({ widget: 'textarea' }))).not.toHaveProperty('inputType')
+  })
+
+  it('si ferma su un tipo che il pannello non sa rendere, con il percorso intero', () => {
+    expect(() => describeField('count', z.bigint())).toThrow('unsupported schema type "bigint" at "count"')
+    const nested = z.strictObject({
+      results: z.array(z.strictObject({ link: z.strictObject({ size: z.bigint() }) })),
+    })
+    expect(() => describeObject(nested, 'works')).toThrow('at "works.results.link.size"')
+    expect(() => describeObject(z.strictObject({ ids: z.array(z.bigint()) }))).toThrow('at "ids"')
   })
 })
 
@@ -101,5 +151,18 @@ describe('formDataToValues', () => {
       buttons: [{ label: 'X', url: 'javascript:alert(1)' }],
     })
     expect(result.success).toBe(false)
+  })
+})
+
+describe('formDataToValues, i numeri', () => {
+  it('un numero scritto diventa un numero, e uno vuoto manca', () => {
+    const fields = describeObject(
+      z.strictObject({ order: z.number().int(), rating: z.number().optional(), price: z.number() }),
+    )
+    const data = new FormData()
+    data.set('content.order', '3')
+    data.set('content.rating', ' ')
+    data.set('content.price', 'abc')
+    expect(formDataToValues(fields, data)).toEqual({ order: 3, price: 'abc' })
   })
 })

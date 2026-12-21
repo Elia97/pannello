@@ -13,8 +13,16 @@ interface FieldBase {
   required: boolean
 }
 
+export type InputType = 'url' | 'email' | 'tel'
+
 export type Field =
-  | (FieldBase & { kind: 'text' | 'textarea' | 'image'; minLength?: number; maxLength?: number })
+  | (FieldBase & {
+      kind: 'text' | 'textarea' | 'image'
+      minLength?: number
+      maxLength?: number
+      inputType?: InputType
+    })
+  | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
   | (FieldBase & { kind: 'group'; fields: Field[] })
   | (FieldBase & { kind: 'list'; item: Field[]; max?: number })
@@ -43,13 +51,35 @@ function unwrap(schema: z.ZodType): Unwrapped {
   return { schema: current, required, meta }
 }
 
-function stringField(base: FieldBase, schema: z.ZodString, meta: PanelMeta): Field {
+const INPUT_TYPES: Partial<Record<string, InputType>> = { url: 'url', email: 'email', e164: 'tel' }
+
+function stringField(base: FieldBase, schema: z.ZodString | z.ZodStringFormat, meta: PanelMeta): Field {
+  const format = schema instanceof z.ZodStringFormat ? schema._zod.def.format : undefined
+  if (format === 'date' && meta.widget === undefined) return { ...base, kind: 'date' }
   const kind = meta.widget ?? 'text'
+  const inputType = kind === 'text' && format !== undefined ? INPUT_TYPES[format] : undefined
   return {
     ...base,
     kind,
     ...(schema.minLength !== null && schema.minLength > 0 ? { minLength: schema.minLength } : {}),
     ...(schema.maxLength !== null ? { maxLength: schema.maxLength } : {}),
+    ...(inputType === undefined ? {} : { inputType }),
+  }
+}
+
+function bound(value: number | null): number | undefined {
+  return value !== null && Math.abs(value) < Number.MAX_SAFE_INTEGER ? value : undefined
+}
+
+function numberField(base: FieldBase, schema: z.ZodNumber): Field {
+  const min = bound(schema.minValue)
+  const max = bound(schema.maxValue)
+  return {
+    ...base,
+    kind: 'number',
+    integer: schema.isInt,
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
   }
 }
 
@@ -61,7 +91,7 @@ function arrayMax(schema: z.ZodArray): number | undefined {
   return undefined
 }
 
-export function describeField(key: string, input: z.ZodType): Field {
+export function describeField(key: string, input: z.ZodType, path = key): Field {
   const { schema, required, meta } = unwrap(input)
   const base: FieldBase = {
     key,
@@ -72,21 +102,25 @@ export function describeField(key: string, input: z.ZodType): Field {
 
   if (schema instanceof z.ZodLiteral) return { ...base, kind: 'fixed', value: String(schema.value) }
   if (schema instanceof z.ZodEnum) return { ...base, kind: 'choice', options: schema.options.map(String) }
-  if (schema instanceof z.ZodString) return stringField(base, schema, meta)
+  if (schema instanceof z.ZodString || schema instanceof z.ZodStringFormat) return stringField(base, schema, meta)
+  if (schema instanceof z.ZodNumber) return numberField(base, schema)
   if (schema instanceof z.ZodDate) return { ...base, kind: 'date' }
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
-  if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema) }
+  if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
   if (schema instanceof z.ZodArray) {
     const element = unwrap(schema.element as z.ZodType).schema
-    const item = element instanceof z.ZodObject ? describeObject(element) : [describeField('value', element)]
+    const item =
+      element instanceof z.ZodObject ? describeObject(element, path) : [describeField('value', element, path)]
     const max = arrayMax(schema)
     return { ...base, kind: 'list', item, ...(max === undefined ? {} : { max }) }
   }
-  throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${key}"`)
+  throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
 }
 
-export function describeObject(schema: z.ZodObject): Field[] {
-  return Object.entries(schema.shape).map(([key, child]) => describeField(key, child as z.ZodType))
+export function describeObject(schema: z.ZodObject, path?: string): Field[] {
+  return Object.entries(schema.shape).map(([key, child]) =>
+    describeField(key, child as z.ZodType, path === undefined ? key : `${path}.${key}`),
+  )
 }
 
 type Tree = { [key: string]: Tree | string }
@@ -109,6 +143,12 @@ function hasText(raw: Tree | string | undefined): boolean {
   return raw !== undefined && Object.values(raw).some(hasText)
 }
 
+function toNumber(raw: Tree | string | undefined): number | string | undefined {
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : raw
+}
+
 function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'fixed') return field.value
   if (field.kind === 'group') {
@@ -127,6 +167,7 @@ function toValue(field: Field, raw: Tree | string | undefined): unknown {
       })
   }
   if (field.kind === 'toggle') return raw === 'true'
+  if (field.kind === 'number') return toNumber(raw)
   if (typeof raw !== 'string' || (raw === '' && !field.required)) return undefined
   return raw
 }

@@ -40,9 +40,9 @@ describe('validateContent', () => {
         'content.code': 'Almeno 3 caratteri.',
         'content.tags': 'Al massimo un elemento.',
         'content.kind': 'Scegli una delle opzioni.',
-        'content.count': expect.stringMatching(/^Input non valido/),
+        'content.count': 'Scrivi un numero.',
         'content.link': 'Valore non valido.',
-        'content.size': expect.stringMatching(/^Troppo piccolo/),
+        'content.size': 'Almeno 2.',
         content: expect.stringMatching(/extra/),
       },
     })
@@ -59,6 +59,44 @@ describe('validateContent', () => {
   it('un errore dentro una lista porta l’indice nel nome', () => {
     const result = validateContent(heroSchema, { section: 'hero', title: 'T', buttons: [{ label: '', url: '/' }] })
     expect(result).toEqual({ success: false, errors: { 'content.buttons.0.label': 'Campo obbligatorio.' } })
+  })
+})
+
+describe('validateContent, numeri e indirizzi', () => {
+  it('i numeri, interi e con i limiti esclusi, e gli indirizzi web ed email', () => {
+    const numbers = z.strictObject({
+      order: z.number().int(),
+      top: z.number().max(5),
+      above: z.number().gt(0),
+      below: z.number().lt(10),
+      site: z.url(),
+      mail: z.email(),
+      phone: z.e164(),
+      since: z.date().min(new Date('2026-01-01')),
+    })
+    const result = validateContent(numbers, {
+      order: 1.5,
+      top: 6,
+      above: 0,
+      below: 10,
+      site: 'not a url',
+      mail: 'nobody',
+      phone: 'x',
+      since: new Date('2025-01-01'),
+    })
+    expect(result).toEqual({
+      success: false,
+      errors: {
+        'content.order': 'Scrivi un numero intero.',
+        'content.top': 'Al massimo 5.',
+        'content.above': 'Più di 0.',
+        'content.below': 'Meno di 10.',
+        'content.site': 'Scrivi un indirizzo web completo, come https://esempio.it.',
+        'content.mail': 'Scrivi un indirizzo email, come nome@esempio.it.',
+        'content.phone': expect.stringMatching(/^Input non valido/),
+        'content.since': expect.stringMatching(/^Troppo piccolo/),
+      },
+    })
   })
 })
 

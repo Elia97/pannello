@@ -1,5 +1,6 @@
 import type { z } from 'astro/zod'
 
+import { describeObject } from './fields.ts'
 import type { PanelLanguages } from './sections.ts'
 
 export type EntryFormat = 'yaml' | 'markdown'
@@ -28,6 +29,7 @@ export interface EntryRequest {
 }
 
 export function definePanelCollections<T extends PanelCollections>(collections: T): T {
+  for (const [name, { schema }] of Object.entries(collections)) describeObject(schema, name)
   return collections
 }
 

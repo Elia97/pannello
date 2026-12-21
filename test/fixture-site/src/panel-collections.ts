@@ -9,6 +9,11 @@ export const collections = definePanelCollections({
     schema: z.strictObject({
       title: z.string().min(1).meta({ label: 'Title' }),
       summary: z.string().meta({ label: 'Summary', widget: 'textarea' }).optional(),
+      order: z.number().int().min(0).meta({ label: 'Order' }).optional(),
+      website: z
+        .url({ protocol: /^https?$/ })
+        .meta({ label: 'Website' })
+        .optional(),
     }),
   },
   posts: {

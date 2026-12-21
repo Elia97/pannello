@@ -1,5 +1,7 @@
 import type { z } from 'astro/zod'
 
+import { describeObject } from './fields.ts'
+
 export interface PanelSection {
   title: string
   file: string
@@ -33,6 +35,9 @@ export interface TargetRequest {
 }
 
 export function definePanelPages<T extends PanelPages>(pages: T): T {
+  for (const [page, { sections }] of Object.entries(pages)) {
+    for (const [section, { schema }] of Object.entries(sections)) describeObject(schema, `${page}.${section}`)
+  }
   return pages
 }
 
