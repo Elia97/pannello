@@ -12,7 +12,7 @@
 | # | Milestone | gg | Status |
 |---|---|---|---|
 | 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
-| 2 | L'interfaccia del pannello | 3 | 🟡 seeded |
+| 2 | L'interfaccia del pannello | 3 | 🟢 done |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -173,29 +173,29 @@ Le variabili CSS del pannello prendono il posto dei colori scritti nelle regole,
 della colonna singola.
 
 Checklist:
-- [ ] I token neutri del disegno — colori, testo, spazi, raggi, ombre — come variabili CSS del pannello
-- [ ] L'accento e il logo nelle opzioni dell'integrazione, facoltativi, con il testo sull'accento che sceglie il colore per il contrasto
-- [ ] Il menu laterale su schermo largo, e sul telefono un menu che si apre e si chiude
+- [x] I token neutri del disegno — colori, testo, spazi, raggi, ombre — come variabili CSS del pannello
+- [x] L'accento e il logo nelle opzioni dell'integrazione, facoltativi, con il testo sull'accento che sceglie il colore per il contrasto
+- [x] Il menu laterale su schermo largo, e sul telefono un menu che si apre e si chiude
 
 ### 2.2 feat(panel): i campi del modulo
 
 dipende da: 2.1
 
 Checklist:
-- [ ] Testo, area di testo, numero, data, scelta e sì/no come nel disegno, con aiuto, facoltativo ed errore
-- [ ] Gruppi e liste, con aggiungi, sposta e togli
-- [ ] L'immagine con l'anteprima, il caricamento in corso e il testo alternativo
+- [x] Testo, area di testo, numero, data, scelta e sì/no come nel disegno, con aiuto, facoltativo ed errore
+- [x] Gruppi e liste, con aggiungi, sposta e togli
+- [x] L'immagine con l'anteprima, il caricamento in corso e il testo alternativo
 
 ### 2.3 feat(panel): l'accesso, l'ingresso, gli stati e le pagine delle raccolte
 
 dipende da: 2.1
 
 Checklist:
-- [ ] La pagina d'accesso, il link inviato e «Entra»
-- [ ] La pagina d'ingresso dopo «Entra», con le pagine, le loro sezioni e le raccolte, e «Inizio» in cima al menu
-- [ ] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica, con i testi nuovi di `docs/UX.md`
-- [ ] L'elenco delle voci, con «Bozza» accanto alle voci in bozza, la voce nuova e la conferma di rimozione
-- [ ] Il contrasto e il focus visibile su ogni schermata, con l'accento più chiaro e più scuro
+- [x] La pagina d'accesso, il link inviato e «Entra»
+- [x] La pagina d'ingresso dopo «Entra», con le pagine, le loro sezioni e le raccolte, e «Inizio» in cima al menu
+- [x] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica, con i testi nuovi di `docs/UX.md`
+- [x] L'elenco delle voci, con «Bozza» accanto alle voci in bozza, la voce nuova e la conferma di rimozione
+- [x] Il contrasto e il focus visibile su ogni schermata, con l'accento più chiaro e più scuro
 
 ### 2.4 feat(panel): il canvas di anteprima
 
@@ -212,12 +212,12 @@ CSP della pagina del pannello, che il sito scrive in `src/lib/csp/directives.ts`
 un'eccezione per la sola route del canvas, con `SAMEORIGIN` e `'self'`.
 
 Checklist:
-- [ ] Il componente di ogni sezione in `definePanelPages`, e quello della voce in `definePanelCollections`, facoltativo: senza, il canvas non c'è e P1 e P3 restano come sono
-- [ ] La route del canvas, solo con una sessione valida, che valida i valori con lo schema e rende il componente con il CSS del sito; il Markdown di una voce si trasforma al momento
-- [ ] I campi di testo marcati nella sola anteprima, e il canvas che li riconosce: il contorno con il nome del campo, il clic che apre l'elemento e mette a fuoco il campo, il campo a fuoco segnato nel canvas
-- [ ] L'aggiornamento 300 ms dopo l'ultimo tasto senza ricaricare l'iframe, con «Aggiornata», «Si aggiorna…», «Aspetta i campi segnati» (CL-AN1) e il canvas che non si carica (CL-AN2)
-- [ ] Le larghezze Computer, Tablet e Telefono, e sul telefono le schede Modulo e Anteprima
-- [ ] Nel README che cosa aggiunge il sito, come per Cloudinary: `frame-src 'self'` nella CSP della pagina del pannello e l'eccezione di `vercel.json` per la route del canvas
+- [x] Il componente di ogni sezione in `definePanelPages`, e quello della voce in `definePanelCollections`, facoltativo: senza, il canvas non c'è e P1 e P3 restano come sono
+- [x] La route del canvas, solo con una sessione valida, che valida i valori con lo schema e rende il componente con il CSS del sito; il Markdown di una voce si trasforma al momento
+- [x] I campi di testo marcati nella sola anteprima, e il canvas che li riconosce: il contorno con il nome del campo, il clic che apre l'elemento e mette a fuoco il campo, il campo a fuoco segnato nel canvas
+- [x] L'aggiornamento 300 ms dopo l'ultimo tasto senza ricaricare l'iframe, con «Aggiornata», «Si aggiorna…», «Aspetta i campi segnati» (CL-AN1) e il canvas che non si carica (CL-AN2)
+- [x] Le larghezze Computer, Tablet e Telefono, e sul telefono le schede Modulo e Anteprima
+- [x] Nel README che cosa aggiunge il sito, come per Cloudinary: `frame-src 'self'` nella CSP della pagina del pannello e l'eccezione di `vercel.json` per la route del canvas
 
 Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2, la 2.3 e la 2.4 usano; la 2.2 e la
 2.3 toccano lo stesso stato di errore sul campo, che sta nella 2.2; la 2.2 e la 2.4 lo stesso
