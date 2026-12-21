@@ -5,13 +5,17 @@ import type { AstroConfig, AstroIntegration } from 'astro'
 import { loginPath } from './access.ts'
 import type { PanelLanguages } from './sections.ts'
 import { type PanelTheme, panelTheme, type ThemeOptions } from './theme.ts'
+import { canvasPath } from './view.ts'
 
-const VIRTUAL_ID = 'virtual:pannello/sections'
-const RESOLVED_ID = `\0${VIRTUAL_ID}`
+const SECTIONS_ID = 'virtual:pannello/sections'
+const CANVAS_ID = 'virtual:pannello/canvas'
+const COMPONENT_ID = 'virtual:pannello/component'
+const REGISTRY_QUERY = '?pannello-registry'
 
 export interface PanelOptions extends ThemeOptions {
   pages: string
   collections?: string
+  layout?: string
   route?: string
 }
 
@@ -24,6 +28,7 @@ export function panelLanguages(i18n: AstroConfig['i18n']): PanelLanguages | null
 interface ModuleOptions {
   pages: string
   collections?: string | undefined
+  layout?: string | undefined
   route: string
   site?: string | undefined
   languages?: PanelLanguages | null
@@ -33,27 +38,45 @@ interface ModuleOptions {
 export function sectionsModule({
   pages,
   collections,
+  layout,
   route,
   site,
   languages = null,
   theme = panelTheme({}),
 }: ModuleOptions) {
+  const registries = (query: string) => [
+    `export { pages } from ${JSON.stringify(`${pages}${query}`)}`,
+    collections === undefined
+      ? 'export const collections = {}'
+      : `export { collections } from ${JSON.stringify(`${collections}${query}`)}`,
+  ]
   return {
     name: 'pannello:sections',
-    resolveId(id: string) {
-      return id === VIRTUAL_ID ? RESOLVED_ID : undefined
+    enforce: 'pre' as const,
+    // Astro lega il CSS di un componente a ogni pagina che lo importa, anche con import(): il pannello legge
+    // il registro senza i componenti, e quelli veri li importa soltanto la route del canvas.
+    resolveId(id: string, importer?: string) {
+      if (id === SECTIONS_ID || id === CANVAS_ID) return `\0${id}`
+      return id.endsWith('.astro') && importer?.endsWith(REGISTRY_QUERY) ? `\0${COMPONENT_ID}` : undefined
     },
     load(id: string) {
-      if (id !== RESOLVED_ID) return undefined
+      if (id === `\0${COMPONENT_ID}`) return 'export default () => null\n'
+      if (id === `\0${CANVAS_ID}`) {
+        return [
+          ...registries(''),
+          `export const languages = ${JSON.stringify(languages)}`,
+          `export { default as Layout } from ${JSON.stringify(layout)}`,
+          '',
+        ].join('\n')
+      }
+      if (id !== `\0${SECTIONS_ID}`) return undefined
       return [
-        `export { pages } from ${JSON.stringify(pages)}`,
-        collections === undefined
-          ? 'export const collections = {}'
-          : `export { collections } from ${JSON.stringify(collections)}`,
+        ...registries(REGISTRY_QUERY),
         `export const route = ${JSON.stringify(route)}`,
         `export const site = ${JSON.stringify(site ?? null)}`,
         `export const languages = ${JSON.stringify(languages)}`,
         `export const theme = ${JSON.stringify(theme)}`,
+        `export const hasCanvas = ${layout !== undefined}`,
         '',
       ].join('\n')
     },
@@ -63,6 +86,7 @@ export function sectionsModule({
 export default function panel({
   pages,
   collections,
+  layout,
   route = '/pannello',
   accent,
   logo,
@@ -77,12 +101,17 @@ export default function panel({
         const theme = panelTheme({ accent, logo, name }, config.site)
         injectRoute({ pattern: route, entrypoint: '@elia97/pannello/page.astro', prerender: false })
         injectRoute({ pattern: loginPath(route), entrypoint: '@elia97/pannello/login.astro', prerender: false })
+        if (layout !== undefined) {
+          const pattern = `${canvasPath(route, null)}/[...lang]`
+          injectRoute({ pattern, entrypoint: '@elia97/pannello/canvas.astro', prerender: false })
+        }
         updateConfig({
           vite: {
             plugins: [
               sectionsModule({
                 pages: fromRoot(pages),
                 collections: collections === undefined ? undefined : fromRoot(collections),
+                layout: layout === undefined ? undefined : fromRoot(layout),
                 route,
                 site: config.site,
                 languages: panelLanguages(config.i18n),

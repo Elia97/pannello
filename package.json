@@ -22,7 +22,8 @@
       "default": "./dist/actions.js"
     },
     "./page.astro": "./dist/page.astro",
-    "./login.astro": "./dist/login.astro"
+    "./login.astro": "./dist/login.astro",
+    "./canvas.astro": "./dist/canvas.astro"
   },
   "files": [
     "dist",
@@ -53,6 +54,7 @@
     "prepare": "lefthook install --reset-hooks-path || true"
   },
   "dependencies": {
+    "marked": "^18.4.2",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {

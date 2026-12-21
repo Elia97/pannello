@@ -248,4 +248,11 @@ intero lo mostra già l'anteprima di Vercel dopo Salva.
 - **Dove il contrasto non bastava il codice si scosta da Figma**: con un accento chiaro il contorno
   del focus e la voce aperta del menu passano al nero, e «Togli la voce», nella conferma, è di un
   rosso più scuro.
+- **Nel canvas il campo si chiama «Titolo · elemento 2»** e non «Titolo · servizio 2»: lo schema non
+  ha il singolare della lista. Per lo stesso motivo sul telefono lo stato dice «Aggiornata» senza
+  l'elemento a cui è scorsa, che si legge già nel nome del campo segnato.
+- **Modulo e canvas stanno affiancati da 1152 px**: sotto, le due schede del telefono valgono anche
+  per un tablet, perché accanto al menu e al modulo l'anteprima sarebbe troppo stretta.
+- **Il Markdown del canvas lo trasforma `marked`**, una dipendenza nuova: quello di Astro è un modulo
+  nativo che il pacchetto non raggiunge, e l'anteprima di Vercel resta il controllo fedele.
 - **Dopo CL-VO2** si torna alla voce, con l'avviso in cima, e non alla conferma: è lì che si rilegge.

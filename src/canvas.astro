@@ -1,0 +1,27 @@
+---
+import { collections, Layout, languages, pages } from 'virtual:pannello/canvas'
+
+import { readAccessConfig, readSession } from './access.js'
+import { canvasContent } from './canvas-content.js'
+import { messages } from './messages.js'
+import { canEdit } from './store.js'
+
+const signedIn = readSession(readAccessConfig(), Astro.cookies) !== undefined
+if (!canEdit(Astro.request.headers, { dev: import.meta.env.DEV, signedIn }))
+  return new Response(messages.inactive, { status: 403 })
+if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
+
+const content = canvasContent(pages, collections, languages, await Astro.request.formData())
+if (!content) return new Response(messages.missingSection, { status: 400 })
+if ('errors' in content) return Response.json(content.errors, { status: 422 })
+
+Astro.response.headers.set('cache-control', 'no-store')
+const { component: Component, props, html } = content
+---
+
+<Layout title={messages.canvas}>
+  <div data-panel-canvas>
+    {html === undefined ? <Component {...props} /> : <Component {...props}><Fragment set:html={html} /></Component>}
+  </div>
+  <template data-panel-canvas-end></template>
+</Layout>

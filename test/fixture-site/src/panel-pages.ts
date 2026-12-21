@@ -1,6 +1,8 @@
 import { definePanelPages, imageSchema } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
+import Hero from './components/hero.astro'
+
 export const pages = definePanelPages({
   homepage: {
     title: 'Homepage',
@@ -8,6 +10,7 @@ export const pages = definePanelPages({
       hero: {
         title: 'Hero',
         file: 'src/content/homepage/hero.yml',
+        component: Hero,
         schema: z.strictObject({
           section: z.literal('hero'),
           title: z.string().min(1).meta({ label: 'Title' }),

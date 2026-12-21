@@ -1,0 +1,11 @@
+---
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<section class="site-hero" data-locale={Astro.currentLocale}>
+  <h1>{title}</h1>
+</section>

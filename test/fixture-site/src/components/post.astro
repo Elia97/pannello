@@ -1,0 +1,12 @@
+---
+interface Props {
+  entry: { id: string; data: { title: string } }
+}
+
+const { entry } = Astro.props
+---
+
+<article id={entry.id}>
+  <h1>{entry.data.title}</h1>
+  <slot />
+</article>

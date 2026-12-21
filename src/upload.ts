@@ -51,6 +51,11 @@ async function sendToCloudinary(signed: SignedUpload, file: File): Promise<strin
   return result.secure_url
 }
 
+// Un valore scritto da uno script non lancia `input`, che l'anteprima aspetta (canvas.ts).
+function announceChange(src: Element | null): void {
+  src?.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 export async function uploadImage(input: HTMLInputElement): Promise<void> {
   const file = input.files?.[0]
   const field = input.closest('[data-image]')
@@ -76,6 +81,7 @@ export async function uploadImage(input: HTMLInputElement): Promise<void> {
     showPhoto(field, src.value)
     input.disabled = false
     input.value = ''
+    announceChange(src)
   }
 }
 
@@ -87,6 +93,7 @@ function removePhoto(field: Element): void {
   showPhoto(field, '')
   showState(field, messages.imageRemoved)
   field.querySelector<HTMLElement>('[data-image-file]')?.focus()
+  announceChange(src)
 }
 
 export function onChange(event: Event): void {

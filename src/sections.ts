@@ -2,10 +2,13 @@ import type { z } from 'astro/zod'
 
 import { describeObject } from './fields.ts'
 
+export type PanelComponent = (props: never) => unknown
+
 export interface PanelSection {
   title: string
   file: string
   schema: z.ZodObject
+  component?: PanelComponent
 }
 
 export interface PanelPage {

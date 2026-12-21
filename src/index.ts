@@ -9,6 +9,7 @@ export { backgroundSchema, imageSchema } from './image.ts'
 export { default, type PanelOptions } from './integration.ts'
 export {
   definePanelPages,
+  type PanelComponent,
   type PanelLanguages,
   type PanelPage,
   type PanelPages,

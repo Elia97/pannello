@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { collections, languages, pages } from '../test/fixtures/sections.ts'
-import { panelUrl, resolveView, viewLang, viewPlace, viewQuery } from './view.ts'
+import { panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.ts'
 
 const view = (query: string) => resolveView(pages, collections, languages, new URLSearchParams(query))
 
@@ -78,5 +78,33 @@ describe('panelUrl', () => {
     expect(panelUrl('/pannello', '', 'published')).toBe('/pannello?outcome=published')
     expect(panelUrl('/pannello', 'lang=en', 'published')).toBe('/pannello?lang=en&outcome=published')
     expect(viewQuery({ kind: 'home', lang: undefined })).toBe('')
+  })
+})
+
+describe('viewCanvas', () => {
+  const component = () => null
+  const canvas = (query: string) => {
+    const resolved = view(query)
+    if (resolved?.kind === 'section') resolved.target.entry = { ...resolved.target.entry, component }
+    if (resolved?.kind === 'entry') resolved.target.definition = { ...resolved.target.definition, component }
+    return resolved && viewCanvas(resolved, '/pannello/', languages, { parent: 'Parent', current: 'Current' })
+  }
+
+  it('una sezione e una voce con il componente hanno il canvas, nella loro lingua', () => {
+    expect(canvas('page=homepage')).toEqual({
+      action: '/pannello/anteprima',
+      place: 'Parent › Current',
+      kind: 'section',
+    })
+    expect(canvas('collection=services&entry=web&lang=en')).toMatchObject({
+      action: '/pannello/anteprima/en',
+      kind: 'entry',
+    })
+  })
+
+  it('le altre viste, o una sezione senza componente, no', () => {
+    expect(canvas('collection=services')).toBeUndefined()
+    const plain = view('page=homepage')
+    expect(plain && viewCanvas(plain, '/pannello', null, { current: 'Current' })).toBeUndefined()
   })
 })

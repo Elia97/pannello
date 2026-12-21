@@ -60,7 +60,10 @@ describe('il caricamento di una foto', () => {
     signUpload.mockResolvedValue({ data: SIGNED })
     const fetch = respond(200, { secure_url: UPLOADED })
     const input = fileInput(cat())
+    const changed = vi.fn()
+    srcInput().addEventListener('input', changed)
     await uploadImage(input)
+    expect(changed).toHaveBeenCalledOnce()
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
     const body = init.body as FormData
     expect([url, body.get('api_key'), body.get('signature'), (body.get('file') as File).name]).toEqual([
