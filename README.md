@@ -189,7 +189,7 @@ L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrit
 
 **L'anteprima.** Con la GitHub App, sotto l'esito c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
 
-**Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte, anche il frontmatter di un documento. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave, e il resto del file non si tocca.
+**Il YAML resta com'è.** Un file salvato senza modifiche resta identico byte per byte, anche il frontmatter di un documento. Un valore cambiato si sostituisce nel testo originale, con commenti e virgolette; una lista che cambia riscrive soltanto la sua chiave; una chiave nuova si aggiunge in fondo, e una tolta esce con le sue righe. Il resto del file non si tocca, nemmeno un commento scritto sopra la chiave tolta. Un valore uguale al default dello schema, che nel file manca, non si scrive: salvare una voce senza `draft` non aggiunge `draft: false`.
 
 ## Sviluppo
 

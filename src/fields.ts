@@ -36,6 +36,7 @@ export type Field =
 interface Unwrapped {
   schema: z.ZodType
   required: boolean
+  defaultValue: unknown
   meta: PanelMeta
 }
 
@@ -43,16 +44,18 @@ function readMeta(schema: z.ZodType): PanelMeta {
   return (schema.meta() ?? {}) as PanelMeta
 }
 
-function unwrap(schema: z.ZodType): Unwrapped {
+export function unwrap(schema: z.ZodType): Unwrapped {
   let current = schema
   let required = true
+  let defaultValue: unknown
   let meta: PanelMeta = readMeta(current)
   while (current instanceof z.ZodOptional || current instanceof z.ZodDefault) {
     if (current instanceof z.ZodOptional) required = false
+    else defaultValue ??= current._zod.def.defaultValue
     current = current.unwrap() as z.ZodType
     meta = { ...readMeta(current), ...meta }
   }
-  return { schema: current, required, meta }
+  return { schema: current, required, defaultValue, meta }
 }
 
 const INPUT_TYPES: Partial<Record<string, InputType>> = { url: 'url', email: 'email', e164: 'tel' }

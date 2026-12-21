@@ -1,4 +1,15 @@
-import { Document, isMap, isScalar, isSeq, Pair, parseDocument, type Scalar, YAMLMap, type YAMLSeq } from 'yaml'
+import { type Document, isMap, isScalar, isSeq, type Pair, parseDocument, type YAMLMap, type YAMLSeq } from 'yaml'
+
+import {
+  appendPairs,
+  applySplices,
+  hasText,
+  inlineSplice,
+  type PlacedScalar,
+  pairRange,
+  removeLines,
+  renderPair,
+} from './yaml-splices.ts'
 
 type Plain = string | number | boolean | null | Plain[] | { [key: string]: Plain }
 
@@ -10,14 +21,10 @@ interface Sync {
   doc: Document
   changed: boolean
   structural: boolean
-  edits: (Scalar & { range: [number, number, number] })[]
+  edits: PlacedScalar[]
 }
 
 const INLINE_TYPES = new Set(['PLAIN', 'QUOTE_SINGLE', 'QUOTE_DOUBLE'])
-
-function hasText(node: Scalar): node is Scalar & { range: [number, number, number] } {
-  return node.range !== undefined && node.range !== null && node.range[0] < node.range[1]
-}
 
 function syncValue(state: Sync, node: unknown, next: Plain): unknown {
   if (isScalar(node) && !isRecord(next) && !Array.isArray(next)) {
@@ -95,63 +102,21 @@ function syncSeq(state: Sync, seq: YAMLSeq, next: Plain[]): void {
   seq.items = items
 }
 
-function renderInline(node: Scalar): string | undefined {
-  const bare = node.clone()
-  delete bare.comment
-  const rendered = new Document(bare).toString().replace(/\n$/, '')
-  return rendered.includes('\n') ? undefined : rendered
-}
-
-interface Splice {
-  start: number
-  end: number
-  text: string
-}
-
-function inlineSplice(node: Scalar & { range: [number, number, number] }): Splice | undefined {
-  const text = renderInline(node)
-  return text === undefined ? undefined : { start: node.range[0], end: node.range[1], text }
-}
-
-function renderPair(pair: Pair): string {
-  const key = (pair.key as Scalar).clone()
-  delete key.commentBefore
-  delete key.spaceBefore
-  const map = new YAMLMap()
-  map.items.push(new Pair(key, pair.value))
-  return new Document(map).toString().replace(/\n$/, '')
-}
-
-function pairRange(pair: Pair): [number, number] | undefined {
-  const start = (pair.key as Scalar | null)?.range?.[0]
-  const end = (pair.value as Scalar | null)?.range?.[1]
-  return start === undefined || end === undefined ? undefined : [start, end]
-}
-
-function applySplices(source: string, splices: (Splice | undefined)[]): string | undefined {
-  if (splices.some((splice) => splice === undefined)) return undefined
-  let out = source
-  for (const { start, end, text } of (splices as Splice[]).sort((a, b) => b.start - a.start)) {
-    out = out.slice(0, start) + text + out.slice(end)
-  }
-  return out
-}
-
-function hasSameKeys(map: YAMLMap, next: Record<string, Plain>): boolean {
-  const keys = map.items.map(keyOf)
-  const kept = Object.entries(next).filter(([key, value]) => keys.includes(key) || !isEmptyList(value))
-  return keys.every((key) => key in next) && kept.length === keys.length
-}
-
 function isEmptyList(value: Plain): boolean {
   return Array.isArray(value) && value.length === 0
 }
 
 // `doc.toString()` toglie gli spazi prima di un commento in coda e manda a capo a 80 colonne gli
-// scalari piegati (yaml 2.9.1): si rende soltanto la chiave di primo livello che ha una forma nuova.
+// scalari piegati (yaml 2.9.1).
 function rewriteTopLevel(state: Sync, map: YAMLMap, next: Record<string, Plain>, source: string): string | undefined {
   const ranges = new Map(map.items.map((pair) => [pair, pairRange(pair)]))
+  const removed = map.items.filter((pair) => !(keyOf(pair) in next))
+  const known = new Set(map.items.map(keyOf))
+  const added = Object.entries(next)
+    .filter(([key, value]) => !(known.has(key) || isEmptyList(value)))
+    .map(([key, value]) => state.doc.createPair(key, value))
   const reshaped: Pair[] = []
+  map.items = map.items.filter((pair) => !removed.includes(pair))
   for (const pair of map.items) {
     const before = state.structural
     state.structural = false
@@ -160,7 +125,7 @@ function rewriteTopLevel(state: Sync, map: YAMLMap, next: Record<string, Plain>,
     if (state.structural) reshaped.push(pair)
     state.structural ||= before
   }
-  if (!state.changed) return source
+  if (!state.changed && removed.length === 0 && added.length === 0) return source
   const blocks = reshaped.map((pair) => {
     const range = ranges.get(pair)
     if (!range) return undefined
@@ -170,14 +135,24 @@ function rewriteTopLevel(state: Sync, map: YAMLMap, next: Record<string, Plain>,
   })
   const inside = ({ range }: Sync['edits'][number]) =>
     blocks.some((block) => block !== undefined && range[0] >= block.start && range[1] <= block.end)
-  return applySplices(source, [...blocks, ...state.edits.filter((node) => !inside(node)).map(inlineSplice)])
+  map.items.push(...added)
+  return applySplices(source, [
+    ...blocks,
+    ...state.edits.filter((node) => !inside(node)).map(inlineSplice),
+    ...removed.map((pair) => removeLines(pair, source)),
+    ...appendPairs(added, source),
+  ])
+}
+
+function holds(text: string, doc: Document): boolean {
+  const written = parseDocument(text)
+  return written.errors.length === 0 && JSON.stringify(written.toJSON()) === JSON.stringify(doc.toJSON())
 }
 
 export function rewriteYaml(source: string, next: Record<string, Plain>): string {
   const doc = parseDocument(source)
   if (!isMap(doc.contents)) throw new Error('panel: a content file must hold a YAML mapping')
   const state: Sync = { doc, changed: false, structural: false, edits: [] }
-  if (hasSameKeys(doc.contents, next)) return rewriteTopLevel(state, doc.contents, next, source) ?? doc.toString()
-  syncMap(state, doc.contents, next)
-  return doc.toString()
+  const text = rewriteTopLevel(state, doc.contents, next, source)
+  return text === source || (text !== undefined && holds(text, doc)) ? text : doc.toString()
 }
