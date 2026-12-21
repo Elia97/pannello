@@ -122,6 +122,7 @@ registro e il menu; la 1.2, la 1.4, la 1.5 e la 1.7 lo stesso controllo della se
 
 **Fonte:** Elia, 21/12/2026: il pacchetto ha soltanto lo stile minimo di `src/panel-layout.astro`
 **GitHub Milestone:** da seminare
+**Disegno:** `docs/UX.md` e il file Figma «Pannello · Wireframe» (https://www.figma.com/design/1A0BjkKOmIBpPrp1xZjmNf)
 
 La Milestone 1 ha portato il pannello che funziona; l'aspetto è rimasto quello della sonda, circa
 170 righe di CSS globale in `src/panel-layout.astro`: una colonna da 42rem, `system-ui`, grigi e
@@ -136,6 +137,8 @@ Le scelte del 21/12:
   wireframe con gli stati e i casi limite, poi la grafica sui componenti del kit shadcn/ui. Il
   codice parte dalle schermate approvate da Elia, e le voci qui sotto si seminano dopo
   l'approvazione, perché i loro dettagli vengono dal disegno.
+- **Il disegno è approvato** da Elia il 21/12: le schermate, gli stati e le scelte stanno in
+  `docs/UX.md` e nel file Figma; il font resta `system-ui`.
 - **Un aspetto neutro, uguale per ogni sito, con l'accento del sito**: il sito passa
   all'integrazione un colore d'accento e il logo, e chi scrive riconosce il suo sito; il pannello
   non legge i token del template, e la sua pagina resta separata dal CSS del sito.
@@ -178,8 +181,8 @@ dipende da: 2.1
 
 Checklist:
 - [ ] La pagina d'accesso, il link inviato e «Entra»
-- [ ] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica
-- [ ] L'elenco delle voci, la voce nuova e la conferma di rimozione
+- [ ] L'attesa, gli esiti, l'anteprima e il conflitto di Salva e Pubblica, con i testi nuovi di `docs/UX.md`
+- [ ] L'elenco delle voci, con «Bozza» accanto alle voci in bozza, la voce nuova e la conferma di rimozione
 - [ ] Il contrasto e il focus visibile su ogni schermata, con l'accento più chiaro e più scuro
 
 Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2 e la 2.3 usano; la 2.2 e la 2.3
