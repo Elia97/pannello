@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Da happy-dom 21 gli iframe, come quello del canvas, si caricano solo se richiesto.
+    environmentOptions: { happyDOM: { settings: { enableIframePageLoading: true } } },
     include: ['src/**/*.test.ts'],
     // Il gate CRAP di fallow legge coverage/coverage-final.json, che scrive il reporter `json`.
     coverage: {
