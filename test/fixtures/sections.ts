@@ -21,7 +21,7 @@ export const heroSchema = z.strictObject({
   align: z.enum(['start', 'center']).meta({ label: 'Alignment' }).optional(),
   image: backgroundSchema().meta({ label: 'Background' }).optional(),
   buttons: z.array(ctaSchema).max(2).meta({ label: 'Buttons' }).default([]),
-  tags: z.array(z.string()).optional(),
+  tags: z.array(z.string().min(1)).optional(),
 })
 
 export const introSchema = z.strictObject({

@@ -1,0 +1,21 @@
+---
+import PanelIcon from './panel-icon.astro'
+import PanelItemActions from './panel-item-actions.astro'
+
+interface Props {
+  title?: string
+  open?: boolean | undefined
+  first?: boolean
+  last?: boolean
+}
+
+const { title = '', open = true, first = false, last = false } = Astro.props
+---
+
+<li class="panel-item" data-item>
+  <details open={open}>
+    <summary><PanelIcon name="chevron" /><span data-item-title>{title}</span></summary>
+    <div class="panel-item-fields"><slot /></div>
+  </details>
+  <PanelItemActions first={first} last={last} />
+</li>

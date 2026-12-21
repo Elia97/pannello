@@ -1,0 +1,31 @@
+---
+import type { InputField } from './field-attributes.js'
+import type { Field } from './fields.js'
+import PanelChoices from './panel-choices.astro'
+import PanelInput from './panel-input.astro'
+import PanelPhoto from './panel-photo.astro'
+import PanelToggle from './panel-toggle.astro'
+
+interface Props {
+  field: Exclude<Field, { kind: 'group' | 'list' }>
+  name: string
+  value: unknown
+  required: boolean
+  error?: string | undefined
+  focus: boolean
+}
+
+const { field, name, value, required, error, focus } = Astro.props
+const text =
+  typeof value === 'string' ? value : typeof value === 'boolean' || typeof value === 'number' ? String(value) : ''
+const INPUTS: readonly Field['kind'][] = ['text', 'textarea', 'date', 'number']
+const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(candidate.kind)
+---
+
+{field.kind === 'fixed' && <input type="hidden" name={name} value={field.value} />}
+{isInput(field) && <PanelInput field={field} name={name} value={text} required={required} error={error} focus={focus} />}
+{field.kind === 'toggle' && <PanelToggle field={field} name={name} checked={text === 'true'} error={error} focus={focus} />}
+{(field.kind === 'choice' || field.kind === 'choices') && (
+  <PanelChoices field={field} name={name} value={value} error={error} focus={focus} />
+)}
+{field.kind === 'image' && <PanelPhoto field={field} name={name} value={text} error={error} focus={focus} />}

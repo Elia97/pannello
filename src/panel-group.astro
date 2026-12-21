@@ -1,0 +1,21 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+import type { FieldIds } from './field-attributes.js'
+import PanelHelp from './panel-help.astro'
+
+interface Props extends HTMLAttributes<'fieldset'> {
+  label: string
+  ids: FieldIds
+  hint?: string | undefined
+  error?: string | undefined
+}
+
+const { label, ids, hint, error, ...attributes } = Astro.props
+---
+
+<fieldset class:list={['panel-group', { 'panel-field--invalid': error }]} aria-describedby={ids.describedBy} {...attributes}>
+  <legend>{label}</legend>
+  <PanelHelp ids={ids} hint={hint} error={error} />
+  <slot />
+</fieldset>

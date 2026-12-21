@@ -13,21 +13,25 @@ interface FieldBase {
   required: boolean
 }
 
-export type InputType = 'url' | 'email' | 'tel'
+type InputType = 'url' | 'email' | 'tel'
+
+interface TextLimits {
+  minLength?: number
+  maxLength?: number
+  inputType?: InputType
+}
 
 export type Field =
-  | (FieldBase & {
-      kind: 'text' | 'textarea' | 'image'
-      minLength?: number
-      maxLength?: number
-      inputType?: InputType
-    })
+  | (FieldBase & TextLimits & { kind: 'text' | 'textarea' })
+  | (FieldBase & TextLimits & { kind: 'image' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
+  | (FieldBase & { kind: 'choices'; options: readonly string[]; max?: number })
   | (FieldBase & { kind: 'group'; fields: Field[] })
   | (FieldBase & { kind: 'list'; item: Field[]; max?: number })
   | (FieldBase & { kind: 'fixed'; value: string })
-  | (FieldBase & { kind: 'date' | 'toggle' })
+  | (FieldBase & { kind: 'date' })
+  | (FieldBase & { kind: 'toggle' })
 
 interface Unwrapped {
   schema: z.ZodType
@@ -91,6 +95,22 @@ function arrayMax(schema: z.ZodArray): number | undefined {
   return undefined
 }
 
+function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
+  const { schema: element, meta } = unwrap(schema.element as z.ZodType)
+  const max = arrayMax(schema)
+  const limit = max === undefined ? {} : { max }
+  if (element instanceof z.ZodEnum) return { ...base, kind: 'choices', options: element.options.map(String), ...limit }
+  const item =
+    element instanceof z.ZodObject
+      ? describeObject(element, path)
+      : [{ ...describeField('value', element, path), label: meta.label ?? base.label }]
+  return { ...base, kind: 'list', item, ...limit }
+}
+
+export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
+  return field.item.length === 1 && field.item[0]?.key === 'value'
+}
+
 export function describeField(key: string, input: z.ZodType, path = key): Field {
   const { schema, required, meta } = unwrap(input)
   const base: FieldBase = {
@@ -107,13 +127,7 @@ export function describeField(key: string, input: z.ZodType, path = key): Field 
   if (schema instanceof z.ZodDate) return { ...base, kind: 'date' }
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
   if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
-  if (schema instanceof z.ZodArray) {
-    const element = unwrap(schema.element as z.ZodType).schema
-    const item =
-      element instanceof z.ZodObject ? describeObject(element, path) : [describeField('value', element, path)]
-    const max = arrayMax(schema)
-    return { ...base, kind: 'list', item, ...(max === undefined ? {} : { max }) }
-  }
+  if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
   throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
 }
 
@@ -121,71 +135,4 @@ export function describeObject(schema: z.ZodObject, path?: string): Field[] {
   return Object.entries(schema.shape).map(([key, child]) =>
     describeField(key, child as z.ZodType, path === undefined ? key : `${path}.${key}`),
   )
-}
-
-type Tree = { [key: string]: Tree | string }
-
-function insert(tree: Tree, path: string[], value: string): void {
-  const [head, ...rest] = path
-  if (head === undefined) return
-  if (rest.length === 0) {
-    tree[head] = value
-    return
-  }
-  const next = tree[head]
-  const child: Tree = typeof next === 'object' ? next : {}
-  tree[head] = child
-  insert(child, rest, value)
-}
-
-function hasText(raw: Tree | string | undefined): boolean {
-  if (typeof raw === 'string') return raw !== ''
-  return raw !== undefined && Object.values(raw).some(hasText)
-}
-
-function toNumber(raw: Tree | string | undefined): number | string | undefined {
-  if (typeof raw !== 'string' || raw.trim() === '') return undefined
-  const value = Number(raw)
-  return Number.isFinite(value) ? value : raw
-}
-
-function toValue(field: Field, raw: Tree | string | undefined): unknown {
-  if (field.kind === 'fixed') return field.value
-  if (field.kind === 'group') {
-    if (!field.required && !hasText(raw)) return undefined
-    return toObject(field.fields, typeof raw === 'object' ? raw : {})
-  }
-  if (field.kind === 'list') {
-    if (typeof raw !== 'object') return []
-    return Object.keys(raw)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((index) => {
-        const entry = raw[index]
-        if (typeof entry !== 'object') return undefined
-        if (field.item.length === 1 && field.item[0]?.key === 'value') return toValue(field.item[0], entry.value)
-        return toObject(field.item, entry)
-      })
-  }
-  if (field.kind === 'toggle') return raw === 'true'
-  if (field.kind === 'number') return toNumber(raw)
-  if (typeof raw !== 'string' || (raw === '' && !field.required)) return undefined
-  return raw
-}
-
-function toObject(fields: Field[], tree: Tree): Record<string, unknown> {
-  const result: Record<string, unknown> = {}
-  for (const field of fields) {
-    const value = toValue(field, tree[field.key])
-    if (value !== undefined) result[field.key] = value
-  }
-  return result
-}
-
-export function formDataToValues(fields: Field[], data: FormData, prefix = 'content'): Record<string, unknown> {
-  const tree: Tree = {}
-  for (const [name, value] of data.entries()) {
-    if (typeof value !== 'string' || !name.startsWith(`${prefix}.`)) continue
-    insert(tree, name.slice(prefix.length + 1).split('.'), value)
-  }
-  return toObject(fields, tree)
 }

@@ -1,0 +1,20 @@
+---
+import { messages } from './messages.js'
+import PanelIcon from './panel-icon.astro'
+
+interface Props {
+  count: number
+  max?: number | undefined
+  focus: boolean
+}
+
+const { count, max, focus } = Astro.props
+const full = max !== undefined && count >= max
+---
+
+<div class="panel-add">
+  <button type="button" data-add class="panel-button" disabled={full} autofocus={focus && !full}>
+    <PanelIcon name="plus" />{messages.add}
+  </button>
+  {max !== undefined && <p class="panel-hint" hidden={!full} data-full>{messages.listFull(max)}</p>}
+</div>

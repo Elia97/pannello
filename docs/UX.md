@@ -134,11 +134,16 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   esiti, rosso con la ✕ per gli errori, ambra con l'orologio per le attese, neutro con la «i» per
   le informazioni. L'anteprima si prepara e si apre in una riga sotto l'esito.
 - **Gli elementi di una lista** si aprono e si chiudono (`<details>`): la riga in testa porta il
-  numero, il primo campo di testo e Sposta su, Sposta giù e Togli, con l'icona e il nome per chi
-  non vede. «Aggiungi» spento dice perché (CL-CA2).
+  numero, il campo `title` o `name` dell'elemento, altrimenti il primo testo, e Sposta su, Sposta
+  giù e Togli, con l'icona e il nome per chi non vede. All'apertura è aperto il primo elemento, o
+  quelli con un errore. «Aggiungi» spento dice perché (CL-CA2).
+- **Una lista di opzioni fisse**, come i Filtri di un lavoro, è un gruppo di caselle.
+- **Sul telefono i campi scrivono a 16 px**, non a 14: sotto i 16 px Safari su iPhone ingrandisce
+  la pagina quando un campo prende il fuoco.
 - **I gruppi** hanno l'etichetta sopra e i campi rientrati, con una riga a sinistra.
 - **Il campo immagine** mostra l'anteprima, «Carica una foto» (poi «Carica un'altra foto») e lo
   stato del caricamento accanto; l'indirizzo della foto non si mostra, resta un campo nascosto.
+  Dove la foto è facoltativa c'è anche «Togli la foto», che svuota pure il testo alternativo.
 - **Le lingue**, in un sito che ne ha più d'una, sono una fila di pulsanti sopra il titolo, e il
   titolo dice quale è aperta.
 - **L'accesso** è una scheda al centro, con il logo e il nome del sito.
@@ -236,3 +241,5 @@ intero lo mostra già l'anteprima di Vercel dopo Salva.
   e sul telefono.
 - **«Bozza» nell'elenco delle voci**: accanto alle voci con il campo `draft` vero, dove lo schema
   della raccolta lo ha, un'etichetta «Bozza»; entra nella 2.3.
+- **«Togli la foto»**, che in Figma non c'è: con l'indirizzo nascosto una foto facoltativa non si
+  potrebbe più togliere.

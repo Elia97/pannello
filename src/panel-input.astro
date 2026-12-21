@@ -1,10 +1,7 @@
 ---
-import type { Field } from './fields.js'
-import { isPanelImageSrc } from './image-src.js'
+import { fieldIds, type InputField, inputAttributes } from './field-attributes.js'
 import { messages } from './messages.js'
-import PanelNumber from './panel-number.astro'
-
-type InputField = Extract<Field, { kind: 'text' | 'image' | 'textarea' | 'date' | 'number' }>
+import PanelHelp from './panel-help.astro'
 
 interface Props {
   field: InputField
@@ -15,93 +12,22 @@ interface Props {
   focus?: boolean
 }
 
-const { field, name, value: text, required: htmlRequired, error, focus = false } = Astro.props
-const id = name.replaceAll('.', '-')
-const hintId = field.hint ? `${id}-hint` : undefined
-const errorId = error ? `${id}-error` : undefined
-const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
-const invalid = error ? 'true' : undefined
-const optional = field.required ? '' : messages.optional
-const preview = field.kind === 'image' && isPanelImageSrc(text)
+const { field, name, value, required, error, focus = false } = Astro.props
+const ids = fieldIds(name, field.hint, error)
+const shared = {
+  required,
+  'aria-invalid': error ? ('true' as const) : undefined,
+  'aria-describedby': ids.describedBy,
+  autofocus: focus,
+}
 ---
 
-{field.kind === 'text' && (
-  <div class="panel-field">
-    <label for={id}>{field.label}{optional}</label>
-    <input
-      id={id}
-      name={name}
-      type={field.inputType ?? 'text'}
-      value={text}
-      required={htmlRequired}
-      minlength={field.minLength}
-      maxlength={field.maxLength}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      autofocus={focus}
-    />
-    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
-    {error && <p id={errorId} class="panel-error">{error}</p>}
-  </div>
-)}
-
-{field.kind === 'image' && (
-  <div class="panel-field" data-image>
-    <label for={id}>{field.label}{optional}</label>
-    <img class="panel-preview" src={preview ? text : undefined} alt={messages.imagePreview} hidden={!preview} data-image-preview />
-    <input
-      id={id}
-      name={name}
-      type="text"
-      inputmode="url"
-      value={text}
-      required={htmlRequired}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      autofocus={focus}
-      data-image-src
-    />
-    <label for={`${id}-file`} class="panel-upload">{messages.imageChoose}</label>
-    <input id={`${id}-file`} type="file" accept="image/*" data-image-file />
-    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
-    {error && <p id={errorId} class="panel-error">{error}</p>}
-  </div>
-)}
-
-{field.kind === 'textarea' && (
-  <div class="panel-field">
-    <label for={id}>{field.label}{optional}</label>
-    <textarea
-      id={id}
-      name={name}
-      rows="4"
-      required={htmlRequired}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      autofocus={focus}>{text}</textarea>
-    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
-    {error && <p id={errorId} class="panel-error">{error}</p>}
-  </div>
-)}
-
-{field.kind === 'date' && (
-  <div class="panel-field">
-    <label for={id}>{field.label}{optional}</label>
-    <input
-      id={id}
-      name={name}
-      type="date"
-      value={text.slice(0, 10)}
-      required={htmlRequired}
-      aria-invalid={invalid}
-      aria-describedby={describedBy}
-      autofocus={focus}
-    />
-    {field.hint && <p id={hintId} class="panel-hint">{field.hint}</p>}
-    {error && <p id={errorId} class="panel-error">{error}</p>}
-  </div>
-)}
-
-{field.kind === 'number' && (
-  <PanelNumber field={field} name={name} value={text} required={htmlRequired} error={error} focus={focus} />
-)}
+<div class:list={['panel-field', { 'panel-field--invalid': error }]}>
+  <label for={ids.id}>{field.label}{field.required ? '' : messages.optional}</label>
+  {field.kind === 'textarea' ? (
+    <textarea id={ids.id} name={name} rows="3" {...shared}>{value}</textarea>
+  ) : (
+    <input id={ids.id} name={name} {...inputAttributes(field, value)} {...shared} />
+  )}
+  <PanelHelp ids={ids} hint={field.hint} error={error} />
+</div>
