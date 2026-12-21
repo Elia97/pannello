@@ -161,13 +161,31 @@ grep -q 'name="body"' <<< "${POST}" || fail "il post non ha il corpo"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=posts&entry=hello&lang=en" \
   --form-string collection=posts --form-string entry=hello --form-string lang=en \
   --form-string "sha=$(git hash-object src/content/posts/en/hello.md)" \
-  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string content.draft=true --form-string content.tags.0=news --form-string content.tags.1=guide \
+  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string content.comments=true --form-string content.draft=true --form-string content.tags.0=news --form-string content.tags.1=guide \
   --form-string "body=$(printf 'Changed paragraph.\r\nSecond line.')")"
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il salvataggio del post non rimanda all'esito: ${LOCATION}"; }
 EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # until it is ready\ntags: [ news, guide ]\n---\n\nChanged paragraph.\nSecond line.')"
 [ "$(cat src/content/posts/en/hello.md)" = "${EXPECTED}" ] || { cat src/content/posts/en/hello.md; fail "il post salvato non è quello atteso"; }
 grep -q 'First paragraph.' src/content/posts/hello.md || fail "il salvataggio in inglese ha toccato il post italiano"
 echo "✓ un post Markdown salva frontmatter e corpo, con il commento"
+
+INTRO="$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" || fail "GET della sezione con i default"
+checked() {
+  grep -qE "<input[^>]* name=\"$1\"[^>]* value=\"$2\"[^>]* checked" <<< "$3"
+}
+checked content.featured true "${INTRO}" || fail "un sì/no con il default acceso, che nel file manca, si apre spento"
+checked content.width narrow "${INTRO}" || fail "una scelta con un default, che nel file manca, si apre senza"
+checked content.links.__i__.newTab true "${INTRO}" || fail "l'elemento nuovo di una lista nasce senza i default"
+NEW_POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&lang=it&new")" || fail "GET della voce nuova"
+checked content.comments true "${NEW_POST}" || fail "la voce nuova nasce senza i default"
+BEFORE="$(git hash-object src/content/contact/intro.yml)"
+LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
+  --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
+  --form-string content.section=intro --form-string 'content.body=Scrivici per un preventivo.' \
+  --form-string content.featured=true --form-string content.width=narrow)"
+grep -q 'outcome=unchanged' <<< "${LOCATION}" || fail "salvare i default senza cambiare niente non lo dice: ${LOCATION}"
+[ "$(git hash-object src/content/contact/intro.yml)" = "${BEFORE}" ] || fail "salvare i default senza cambiare niente ha scritto il file"
+echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano non tocca il file"
 
 grep -q 'data-action="/pannello/anteprima"' <<< "${PAGE}" || fail "la sezione con il componente non ha il canvas"
 grep -q 'data-panel-canvas-view' <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" && fail "una sezione senza componente ha il canvas"

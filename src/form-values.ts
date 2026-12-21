@@ -1,5 +1,7 @@
 import { type Field, isScalarList } from './fields.ts'
 
+type Values = Record<string, unknown>
+
 type Tree = { [key: string]: Tree | string }
 
 function insert(tree: Tree, path: string[], value: string): void {
@@ -18,6 +20,21 @@ function insert(tree: Tree, path: string[], value: string): void {
 function hasText(raw: Tree | string | undefined): boolean {
   if (typeof raw === 'string') return raw !== ''
   return raw !== undefined && Object.values(raw).some(hasText)
+}
+
+function isSwitch(field: Field): boolean {
+  return field.kind === 'toggle' || field.kind === 'choice'
+}
+
+function hasContent(fields: Field[], raw: Tree | string | undefined): boolean {
+  if (typeof raw !== 'object') return false
+  const onlySwitches = fields.every(isSwitch)
+  return fields.some((field) => {
+    const value = raw[field.key]
+    if (field.kind === 'group') return hasContent(field.fields, value)
+    const untouched = isSwitch(field) && value === String(field.defaultValue)
+    return hasText(value) && (onlySwitches || !untouched)
+  })
 }
 
 function toNumber(raw: Tree | string | undefined): number | string | undefined {
@@ -42,7 +59,7 @@ function toItem(field: Extract<Field, { kind: 'list' }>, entry: Tree | string | 
 function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'fixed') return field.value
   if (field.kind === 'group') {
-    if (!field.required && !hasText(raw)) return undefined
+    if (!field.required && !hasContent(field.fields, raw)) return undefined
     return toObject(field.fields, typeof raw === 'object' ? raw : {})
   }
   if (field.kind === 'choices') return byIndex(raw)
@@ -69,6 +86,31 @@ export function formDataToValues(fields: Field[], data: FormData, prefix = 'cont
     insert(tree, name.slice(prefix.length + 1).split('.'), value)
   }
   return toObject(fields, tree)
+}
+
+function isRecord(value: unknown): value is Values {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function withDefault(field: Field, value: unknown): unknown {
+  // Zod dà il default com'è, senza passarlo dallo schema: i default dei campi al suo interno non valgono.
+  if (value === undefined && field.defaultValue !== undefined) return field.defaultValue
+  if (field.kind === 'group') {
+    if (value === undefined) return field.required ? withDefaults(field.fields, {}) : undefined
+    return isRecord(value) ? withDefaults(field.fields, value) : value
+  }
+  if (field.kind === 'list' && Array.isArray(value))
+    return value.map((item) => (isRecord(item) ? withDefaults(field.item, item) : item))
+  return value
+}
+
+export function withDefaults(fields: Field[], values: Values): Values {
+  const filled = { ...values }
+  for (const field of fields) {
+    const value = withDefault(field, values[field.key])
+    if (value !== undefined) filled[field.key] = value
+  }
+  return filled
 }
 
 function controlPath(fields: Field[], [key, ...rest]: string[]): string[] {

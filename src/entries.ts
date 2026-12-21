@@ -1,3 +1,5 @@
+import type { z } from 'astro/zod'
+
 import {
   type EntryTarget,
   entryFiles,
@@ -12,6 +14,7 @@ import {
 } from './collections.ts'
 import { type ContentStore, EntryExistsError, StaleShaError } from './content-store.ts'
 import { createEntry, readEntry } from './entry-document.ts'
+import { unwrap } from './fields.ts'
 import { messages } from './messages.ts'
 import { PanelError, requireStore, type Saved, saveFile, validContent } from './save.ts'
 import type { PanelLanguages } from './sections.ts'
@@ -120,13 +123,18 @@ export async function listEntries(
   languages: PanelLanguages | null,
 ): Promise<ListedEntry[]> {
   const files = await store.list(entryFolder(definition.folder, lang, languages))
-  const drafts = Object.hasOwn(definition.schema.shape, 'draft')
+  const draft = definition.schema.shape.draft as z.ZodType | undefined
+  const draftByDefault = draft && unwrap(draft).defaultValue
   const entries: ListedEntry[] = []
   for (const file of files) {
     const id = entryIdOf(file.name, definition.format)
     if (!isEntryId(id, languages)) continue
     const values = entryValues(file.text, definition)
-    entries.push({ id, title: titleOf(values, id), draft: drafts && values.draft === true })
+    entries.push({
+      id,
+      title: titleOf(values, id),
+      draft: draft !== undefined && (values.draft ?? draftByDefault) === true,
+    })
   }
   return entries
 }

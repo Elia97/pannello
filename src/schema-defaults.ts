@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'astro/zod'
 
 import { unwrap } from './fields.ts'
@@ -21,7 +22,7 @@ export function omitDefaults(schema: z.ZodObject, current: Values, next: Values)
   for (const [key, value] of Object.entries(next)) {
     const { schema: field, defaultValue } = unwrap(schema.shape[key] as z.ZodType)
     const written = current[key] !== undefined
-    if (written || defaultValue === undefined || JSON.stringify(value) !== JSON.stringify(defaultValue))
+    if (written || defaultValue === undefined || !isDeepStrictEqual(value, defaultValue))
       kept[key] = omitInside(field, current[key], value)
   }
   return kept

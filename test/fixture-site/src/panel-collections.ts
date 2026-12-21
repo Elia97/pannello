@@ -27,6 +27,7 @@ export const collections = definePanelCollections({
       title: z.string().min(1).meta({ label: 'Title' }),
       pubDate: z.coerce.date().meta({ label: 'Published on' }),
       draft: z.boolean().default(false).meta({ label: 'Draft' }),
+      comments: z.boolean().default(true).meta({ label: 'Comments' }),
       tags: z
         .array(z.enum(['guide', 'news']))
         .meta({ label: 'Tags' })

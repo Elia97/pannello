@@ -1,6 +1,7 @@
 ---
 import { fieldIds } from './field-attributes.js'
 import type { Field } from './fields.js'
+import { withDefaults } from './form-values.js'
 import { openItems, titleKey, titleText } from './list-items.js'
 import { messages } from './messages.js'
 import PanelAdd from './panel-add.astro'
@@ -39,6 +40,7 @@ const nested = (child: Field) => ({
   focus,
   insideOptional: insideOptional || !field.required,
 })
+const newItem = field.kind === 'list' ? withDefaults(field.item, {}) : {}
 const opened = openItems(name, items.length, errors)
 ---
 
@@ -98,7 +100,7 @@ const opened = openItems(name, items.length, errors)
     </ol>
     <template data-template>
       <PanelItem>
-        {field.item.map((child) => <Astro.self field={child} name={`${name}.__i__.${child.key}`} value={undefined} />)}
+        {field.item.map((child) => <Astro.self field={child} name={`${name}.__i__.${child.key}`} value={newItem[child.key]} />)}
       </PanelItem>
     </template>
     <PanelAdd count={items.length} max={field.max} focus={focused} />
