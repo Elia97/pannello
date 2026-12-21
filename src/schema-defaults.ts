@@ -17,13 +17,19 @@ function omitInside(schema: z.ZodType, current: unknown, next: unknown): unknown
   return next.map((item, index) => omitInside(element, items[index], item))
 }
 
+function impliedValue(schema: z.ZodType): unknown {
+  const { schema: field, required, defaultValue } = unwrap(schema)
+  return !required && field instanceof z.ZodBoolean ? (defaultValue ?? false) : defaultValue
+}
+
 export function omitDefaults(schema: z.ZodObject, current: Values, next: Values): Values {
   const kept: Values = {}
   for (const [key, value] of Object.entries(next)) {
-    const { schema: field, defaultValue } = unwrap(schema.shape[key] as z.ZodType)
+    const field = schema.shape[key] as z.ZodType
+    const implied = impliedValue(field)
     const written = current[key] !== undefined
-    if (written || defaultValue === undefined || !isDeepStrictEqual(value, defaultValue))
-      kept[key] = omitInside(field, current[key], value)
+    if (written || implied === undefined || !isDeepStrictEqual(value, implied))
+      kept[key] = omitInside(unwrap(field).schema, current[key], value)
   }
   return kept
 }

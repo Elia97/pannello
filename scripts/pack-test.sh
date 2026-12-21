@@ -181,11 +181,11 @@ checked content.comments true "${NEW_POST}" || fail "la voce nuova nasce senza i
 BEFORE="$(git hash-object src/content/contact/intro.yml)"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
   --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
-  --form-string content.section=intro --form-string 'content.body=Scrivici per un preventivo.' \
+  --form-string content.section=intro --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
   --form-string content.featured=true --form-string content.width=narrow)"
 grep -q 'outcome=unchanged' <<< "${LOCATION}" || fail "salvare i default senza cambiare niente non lo dice: ${LOCATION}"
 [ "$(git hash-object src/content/contact/intro.yml)" = "${BEFORE}" ] || fail "salvare i default senza cambiare niente ha scritto il file"
-echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano non tocca il file"
+echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano, con un testo su più righe, non tocca il file"
 
 grep -q 'data-action="/pannello/anteprima"' <<< "${PAGE}" || fail "la sezione con il componente non ha il canvas"
 grep -q 'data-panel-canvas-view' <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" && fail "una sezione senza componente ha il canvas"

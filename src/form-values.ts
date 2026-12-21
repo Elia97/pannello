@@ -83,7 +83,7 @@ export function formDataToValues(fields: Field[], data: FormData, prefix = 'cont
   const tree: Tree = {}
   for (const [name, value] of data.entries()) {
     if (typeof value !== 'string' || !name.startsWith(`${prefix}.`)) continue
-    insert(tree, name.slice(prefix.length + 1).split('.'), value)
+    insert(tree, name.slice(prefix.length + 1).split('.'), value.replaceAll('\r\n', '\n'))
   }
   return toObject(fields, tree)
 }
