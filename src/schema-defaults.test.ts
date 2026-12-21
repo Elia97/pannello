@@ -31,6 +31,13 @@ describe('omitDefaults', () => {
     expect(omitDefaults(schema, { ...base, draft: true, tags: ['a'] }, written)).toEqual(written)
   })
 
+  it('un sì/no facoltativo spento che nel file manca resta fuori, e uno che c’è si riscrive', () => {
+    const optional = z.strictObject({ pinned: z.boolean().optional(), count: z.number().optional() })
+    expect(omitDefaults(optional, {}, { pinned: false, count: 0 })).toEqual({ count: 0 })
+    expect(omitDefaults(optional, {}, { pinned: true })).toEqual({ pinned: true })
+    expect(omitDefaults(optional, { pinned: true }, { pinned: false })).toEqual({ pinned: false })
+  })
+
   it('vale anche in un gruppo e negli elementi di una lista', () => {
     const current = { ...base, links: [{ label: 'A' }, { label: 'B', blank: true }] }
     const next = {
@@ -52,6 +59,25 @@ describe('omitDefaults', () => {
 })
 
 describe('il salvataggio di una voce', () => {
+  it('un testo su più righe, che il browser manda con \\r\\n, non cambia il file', async () => {
+    const source = 'title: Web\nsummary: |-\n  First line\n  Second line\n'
+    const { files, store } = memoryFiles({ 'content/services/web.yml': source })
+    const data = new FormData()
+    const service = {
+      collection: 'services',
+      entry: 'web',
+      lang: 'it',
+      sha: gitBlobSha(source),
+      'content.title': 'Web',
+      'content.summary': 'First line\r\nSecond line',
+    }
+    for (const [name, value] of Object.entries(service)) data.set(name, value)
+    expect(await saveEntry(collections, languages, store, data)).toMatchObject({ changed: false })
+    data.set('content.summary', 'First line\r\nChanged line')
+    await saveEntry(collections, languages, store, data)
+    expect(files.get('content/services/web.yml')).toBe(source.replace('Second', 'Changed'))
+  })
+
   it('una voce senza un campo con il default, salvata com’è, non cambia', async () => {
     const source = '---\ntitle: "Hello"\npubDate: 2026-01-01\n---\n\nFirst.\n'
     const { files, store } = memoryFiles({ 'content/posts/hello.md': source })
