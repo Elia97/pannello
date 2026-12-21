@@ -139,6 +139,11 @@ Le scelte del 21/12:
   l'approvazione, perché i loro dettagli vengono dal disegno.
 - **Il disegno è approvato** da Elia il 21/12: le schermate, gli stati e le scelte stanno in
   `docs/UX.md` e nel file Figma; il font resta `system-ui`.
+- **Il canvas di anteprima**, approvato da Elia la sera del 21/12 dopo una prova su una copia del
+  portfolio: la sezione com'è sul sito accanto al modulo, aggiornata mentre si scrive, e il clic su
+  un testo che porta al suo campo (`docs/UX.md` § Il canvas di anteprima). Chiede qualcosa anche ai
+  siti — il componente di ogni sezione, la CSP, un'eccezione in `vercel.json` —: alla semina
+  diventa una voce sua, e le 2 giornate della milestone vanno riviste.
 - **Un aspetto neutro, uguale per ogni sito, con l'accento del sito**: il sito passa
   all'integrazione un colore d'accento e il logo, e chi scrive riconosce il suo sito; il pannello
   non legge i token del template, e la sua pagina resta separata dal CSS del sito.
