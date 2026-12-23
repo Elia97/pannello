@@ -1,6 +1,6 @@
 import { type Field, isScalarList } from './fields.ts'
 import { referenceId } from './reference-id.ts'
-import { textOrList } from './text-lines.ts'
+import { textLines, textOrList } from './text-lines.ts'
 
 type Values = Record<string, unknown>
 
@@ -104,6 +104,22 @@ export function formDataToValues(fields: Field[], data: FormData, prefix = 'cont
     insert(tree, name.slice(prefix.length + 1).split('.'), value.replaceAll('\r\n', '\n'))
   }
   return toObject(fields, tree)
+}
+
+function toRaw(value: unknown): Tree | string | undefined {
+  if (value === undefined || value === null || value === false) return undefined
+  if (typeof value !== 'object') return String(value)
+  const raw: Tree = {}
+  for (const [key, inner] of Object.entries(value)) {
+    const child = toRaw(inner)
+    if (child !== undefined) raw[key] = child
+  }
+  return raw
+}
+
+export function readsAsMissing(field: Field, value: unknown): boolean {
+  const raw = field.kind === 'lines' ? textLines(value).join('\n') : toRaw(value)
+  return toValue(field, raw) === undefined
 }
 
 function isRecord(value: unknown): value is Values {

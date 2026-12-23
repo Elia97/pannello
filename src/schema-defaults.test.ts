@@ -83,7 +83,67 @@ describe('omitDefaults, un testo o una lista di testi', () => {
   })
 })
 
+describe('omitDefaults, un campo facoltativo vuoto nel file', () => {
+  const value = z.union([z.string(), z.array(z.string())])
+  const optional = z.strictObject({
+    title: z.string().optional(),
+    value: value.optional(),
+    pair: z.tuple([z.string(), z.string()]).optional(),
+    main: link.optional(),
+    site: z.url().optional(),
+    items: z.array(z.strictObject({ label: z.string(), eyebrow: z.string().optional() })).optional(),
+  })
+
+  it('lasciato vuoto resta com’era, nell’ordine del file', () => {
+    const current = { value: [], main: { label: '', blank: false }, pair: ['', ''], title: '' }
+    expect(omitDefaults(optional, current, {})).toEqual(current)
+    expect(Object.keys(omitDefaults(optional, current, { title: 'T' }))).toEqual(['value', 'main', 'pair', 'title'])
+    expect(omitDefaults(optional, { value: [''] }, {})).toEqual({ value: [''] })
+  })
+
+  it('uno che aveva un contenuto, svuotato, esce', () => {
+    const current = { title: 'T', value: ['One', 'Two'], pair: ['A', ''], main: { label: '', blank: true } }
+    expect(omitDefaults(optional, current, {})).toEqual({})
+  })
+
+  it('esce anche un valore che lo schema rifiuta, e una chiave che lo schema non ha', () => {
+    expect(omitDefaults(optional, { site: '', title: null, legacy: '' }, {})).toEqual({})
+  })
+
+  it('in una lista resta all’elemento che lo aveva, anche se si sposta', () => {
+    const [first, second, third] = [{ label: 'A', eyebrow: '' }, { label: 'B' }, { label: 'C', eyebrow: 'Text' }]
+    const current = { items: [first, second, third] }
+    const save = (...items: unknown[]) => omitDefaults(optional, current, { items }).items
+    expect(save({ label: 'A' }, second, third)).toEqual([first, second, third])
+    expect(save(second, third)).toEqual([second, third])
+    expect(save(third, second, { label: 'A' })).toEqual([third, second, first])
+    expect(save({ label: 'Changed' }, second, { label: 'C' })).toEqual([
+      { label: 'Changed', eyebrow: '' },
+      second,
+      { label: 'C' },
+    ])
+  })
+})
+
 describe('il salvataggio di una voce', () => {
+  it('un testo facoltativo vuoto nel file resta, e uno svuotato esce', async () => {
+    const source = "summary: '' # to be written\ntitle: Web\n"
+    const { files, store } = memoryFiles({ 'content/services/web.yml': source })
+    const save = (summary: string) => {
+      const data = new FormData()
+      const sha = gitBlobSha(files.get('content/services/web.yml') ?? '')
+      const service = { collection: 'services', entry: 'web', lang: 'it', sha, 'content.title': 'Web' }
+      for (const [name, value] of Object.entries({ ...service, 'content.summary': summary })) data.set(name, value)
+      return saveEntry(collections, languages, store, data)
+    }
+    expect(await save('')).toMatchObject({ changed: false })
+    expect(files.get('content/services/web.yml')).toBe(source)
+    expect(await save('Fast sites')).toMatchObject({ changed: true })
+    expect(files.get('content/services/web.yml')).toContain('Fast sites')
+    expect(await save('')).toMatchObject({ changed: true })
+    expect(files.get('content/services/web.yml')).toBe('title: Web\n')
+  })
+
   it('un testo su più righe, che il browser manda con \\r\\n, non cambia il file', async () => {
     const source = 'title: Web\nsummary: |-\n  First line\n  Second line\n'
     const { files, store } = memoryFiles({ 'content/services/web.yml': source })
