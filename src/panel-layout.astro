@@ -436,6 +436,7 @@ const { title } = Astro.props
   }
   /* Sotto i 16px Safari su iPhone ingrandisce la pagina quando un campo prende il fuoco. */
   .panel-field > input,
+  .panel-field > select,
   .panel-field > textarea {
     box-sizing: border-box;
     width: 100%;
@@ -460,6 +461,7 @@ const { title } = Astro.props
   }
   @media (min-width: 48rem) {
     .panel-field > input,
+    .panel-field > select,
     .panel-field > textarea {
       font-size: inherit;
     }

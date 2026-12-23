@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -152,6 +152,29 @@ grep -q 'value="SEO"' <<< "${TAKEN}" || fail "con l'indirizzo già usato il modu
 grep -q 'lettere minuscole' <<< "$(create_entry --form-string 'entry=Con Spazi')" || fail "un indirizzo non valido non lo dice"
 [ ! -e 'src/content/services/con-spazi.yml' ] && [ ! -e 'src/content/services/Con Spazi.yml' ] || fail "un indirizzo non valido ha scritto un file"
 echo "✓ la voce nuova nasce in tutte le lingue, e un indirizzo già usato o non valido si rifiuta sul campo"
+
+OFFER="$(curl -fsS --max-time 10 "${URL}?collection=offers&entry=launch&lang=it" | tr -d '\n')" || { ./node_modules/.bin/astro dev logs; fail "GET della voce con i riferimenti"; }
+grep -qE '<select[^>]* name="content.service"[^>]*>.*<option value="web" selected[^>]*>Web design</option>' <<< "${OFFER}" || fail "un riferimento non è una scelta con i titoli delle voci"
+grep -qE 'name="content.extras.0" value="retired" checked[^>]*>\s*retired \(non c’è più\)' <<< "${OFFER}" || fail "un riferimento a una voce che non c'è più non si vede"
+grep -qE '<option value="en/web" selected[^>]*>Web design EN</option>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=offers&entry=launch&lang=en")" || fail "in inglese il riferimento non propone le voci inglesi"
+save_offer() {
+  curl -sS --max-time 10 "${URL}?_action=panel.saveEntry&collection=offers&entry=launch&lang=it" \
+    --form-string collection=offers --form-string entry=launch --form-string lang=it \
+    --form-string "sha=$(git hash-object src/content/offers/launch.yml)" --form-string content.title=Lancio "$@"
+}
+BEFORE="$(cat src/content/offers/launch.yml)"
+LOCATION="$(save_offer -o /dev/null -w '%{redirect_url}' --form-string content.service=web --form-string content.extras.0=retired --form-string content.extras.1=web)"
+grep -q 'outcome=unchanged' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "salvare i riferimenti senza cambiare niente non lo dice: ${LOCATION}"; }
+grep -qE 'id="content-service-error"[^>]*>Campo obbligatorio\.' <<< "$(save_offer --form-string content.service=)" || fail "un riferimento vuoto non ha l'errore sul campo"
+grep -qE 'id="content-service-error"[^>]*>La voce «never» non c’è più' <<< "$(save_offer --form-string content.service=never)" || fail "un riferimento a una voce che non c'è non ha l'errore sul campo"
+[ "$(cat src/content/offers/launch.yml)" = "${BEFORE}" ] || { cat src/content/offers/launch.yml; fail "un riferimento rifiutato, o salvato com'era, ha toccato il file"; }
+LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.createEntry&collection=offers&lang=en&new" \
+  --form-string collection=offers --form-string lang=en --form-string entry=spring --form-string content.title=Spring \
+  --form-string content.service=en/web --form-string content.extras.0=en/web)"
+grep -q 'outcome=created' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la voce con i riferimenti non si crea: ${LOCATION}"; }
+[ "$(cat src/content/offers/spring.yml)" = "$(printf 'title: Spring\nservice: web\nextras:\n  - web')" ] || { cat src/content/offers/spring.yml; fail "la voce nuova in italiano non cita le voci italiane"; }
+[ "$(cat src/content/offers/en/spring.yml)" = "$(printf 'title: Spring\nservice: en/web\nextras:\n  - en/web')" ] || { cat src/content/offers/en/spring.yml; fail "la voce nuova in inglese non cita le voci inglesi"; }
+echo "✓ un riferimento si sceglie fra le voci della lingua, e si rifiuta se vuoto o se la voce non c'è"
 
 POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&entry=hello&lang=en")" || fail "GET del post"
 grep -q 'type="date"' <<< "${POST}" || fail "il post non ha il campo data"

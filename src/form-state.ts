@@ -1,10 +1,23 @@
 import { isEntryId, type PanelCollection } from './collections.ts'
-import { describeObject } from './fields.ts'
+import { describeObject, type Field } from './fields.ts'
 import { errorsByControl, formDataToValues } from './form-values.ts'
 import { messages } from './messages.ts'
 import { submittedBody } from './save.ts'
 import { findTarget, type PanelLanguages, type PanelPages, type PanelTarget } from './sections.ts'
 import { type FieldErrors, validateContent } from './validation.ts'
+
+export interface Editor {
+  action: string
+  busy: 'save' | 'create'
+  submit: string
+  note: string
+  hidden: Record<string, string | undefined>
+  fields: Field[]
+  values: Record<string, unknown>
+  errors: FieldErrors
+  body?: string | undefined
+  entryId?: string | undefined
+}
 
 export interface SubmittedForm {
   target: PanelTarget

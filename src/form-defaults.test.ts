@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { memoryFiles } from '../test/memory-store.ts'
 import { gitBlobSha } from './content-store.ts'
-import { listEntries } from './entries.ts'
 import { readEntry } from './entry-document.ts'
+import { listEntries } from './entry-list.ts'
 import { describeField, describeObject } from './fields.ts'
 import { formDataToValues, withDefaults } from './form-values.ts'
 import { saveFile } from './save.ts'
@@ -56,7 +56,11 @@ function open(source: string) {
   const save = async (next: Record<string, unknown> = values) => {
     const data = submit(next)
     data.set('sha', gitBlobSha(source))
-    const { changed } = await saveFile(store, { file: 'a.yml', schema, format: 'yaml' }, data)
+    const { changed } = await saveFile(
+      { store, collections: {}, languages: null },
+      { file: 'a.yml', schema, format: 'yaml', lang: undefined },
+      data,
+    )
     return { changed, text: files.get('a.yml') }
   }
   return { values, save }

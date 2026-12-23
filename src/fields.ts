@@ -1,6 +1,7 @@
 import { z } from 'astro/zod'
 
 import { messages } from './messages.ts'
+import { arrayLimits, isTextOrList, referencedCollection } from './schema-shapes.ts'
 
 interface PanelMeta {
   label?: string
@@ -24,12 +25,25 @@ interface TextLimits {
   inputType?: InputType
 }
 
+export interface ReferenceEntry {
+  id: string
+  title: string
+  missing?: boolean
+}
+
+interface ReferenceTarget {
+  collection: string
+  entries: readonly ReferenceEntry[]
+}
+
 export type Field =
   | (FieldBase & TextLimits & { kind: 'text' | 'textarea' | 'lines' })
   | (FieldBase & TextLimits & { kind: 'image' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
   | (FieldBase & { kind: 'choices'; options: readonly string[]; max?: number })
+  | (FieldBase & ReferenceTarget & { kind: 'reference' })
+  | (FieldBase & ReferenceTarget & { kind: 'references'; min?: number; max?: number })
   | (FieldBase & { kind: 'group' | 'sequence'; fields: Field[] })
   | (FieldBase & { kind: 'list'; item: Field[]; max?: number })
   | (FieldBase & { kind: 'fixed'; value: string })
@@ -100,18 +114,14 @@ function numberField(base: FieldBase, schema: z.ZodNumber): Field {
   }
 }
 
-function arrayMax(schema: z.ZodArray): number | undefined {
-  for (const check of schema._zod.def.checks ?? []) {
-    const def = check._zod.def as { check: string; maximum?: number }
-    if (def.check === 'max_length' && typeof def.maximum === 'number') return def.maximum
-  }
-  return undefined
-}
-
 function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
   const { schema: element, defaultValue, meta } = unwrap(schema.element as z.ZodType)
-  const max = arrayMax(schema)
+  const { min, max } = arrayLimits(schema)
   const limit = max === undefined ? {} : { max }
+  const collection = referencedCollection(element)
+  if (collection !== undefined) {
+    return { ...base, kind: 'references', collection, entries: [], ...(min === undefined ? {} : { min }), ...limit }
+  }
   if (element instanceof z.ZodEnum) return { ...base, kind: 'choices', options: element.options.map(String), ...limit }
   const item =
     element instanceof z.ZodObject
@@ -136,19 +146,23 @@ function sequenceFields(schema: z.ZodTuple, path: string): Field[] {
   })
 }
 
-export function isTextOrList(schema: z.ZodType): boolean {
-  if (!(schema instanceof z.ZodUnion) || schema.options.length !== 2) return false
-  const options = schema.options as z.ZodType[]
-  const list = options.find((option) => option instanceof z.ZodArray)
-  return list?.element instanceof z.ZodString && options.some((option) => option instanceof z.ZodString)
-}
-
 function linesField(base: FieldBase): Field {
   return { ...base, kind: 'lines', hint: [messages.linesHint, base.hint].filter(Boolean).join(' ') }
 }
 
 export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
   return field.item.length === 1 && field.item[0]?.key === 'value'
+}
+
+function compositeField(base: FieldBase, schema: z.ZodType, path: string): Field | undefined {
+  if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
+  if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
+  if (isTextOrList(schema)) return linesField(base)
+  const collection = referencedCollection(schema)
+  if (collection !== undefined) return { ...base, kind: 'reference', collection, entries: [] }
+  if (schema instanceof z.ZodTuple && schema._zod.def.rest === null)
+    return { ...base, kind: 'sequence', fields: sequenceFields(schema, path) }
+  return undefined
 }
 
 export function describeField(key: string, input: z.ZodType, path = key): Field {
@@ -167,11 +181,8 @@ export function describeField(key: string, input: z.ZodType, path = key): Field 
   if (schema instanceof z.ZodNumber) return numberField(base, schema)
   if (schema instanceof z.ZodDate) return { ...base, kind: 'date' }
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
-  if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
-  if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
-  if (isTextOrList(schema)) return linesField(base)
-  if (schema instanceof z.ZodTuple && schema._zod.def.rest === null)
-    return { ...base, kind: 'sequence', fields: sequenceFields(schema, path) }
+  const composite = compositeField(base, schema, path)
+  if (composite) return composite
   throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
 }
 

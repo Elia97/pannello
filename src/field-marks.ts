@@ -1,4 +1,5 @@
-import { type Field, isScalarList } from './fields.ts'
+import type { Field } from './fields.ts'
+import { mapFields } from './map-fields.ts'
 
 const START = '\u2062'
 const END = '\u2063'
@@ -37,29 +38,13 @@ function markLines(value: unknown, name: string): unknown {
   return typeof value === 'string' ? markText(value, name) : value
 }
 
-function markValue(field: Field, value: unknown, name: string): unknown {
+function markField(field: Field, value: unknown, name: string, inside: () => unknown): unknown {
   if (field.kind === 'text' || field.kind === 'textarea')
     return typeof value === 'string' && field.inputType === undefined ? markText(value, name) : value
   if (field.kind === 'lines') return markLines(value, name)
-  if (field.kind === 'group')
-    return field.fields[0]?.kind === 'image' ? value : markFields(field.fields, value as Record<string, unknown>, name)
-  if (!Array.isArray(value)) return value
-  if (field.kind === 'sequence')
-    return field.fields.map((item, index) => markValue(item, value[index], `${name}.${index}`))
-  if (field.kind !== 'list') return value
-  const [scalar] = field.item
-  return value.map((item, index) =>
-    scalar && isScalarList(field)
-      ? markValue(scalar, item, `${name}.${index}.value`)
-      : markFields(field.item, item, `${name}.${index}`),
-  )
+  return field.kind === 'group' && field.fields[0]?.kind === 'image' ? value : inside()
 }
 
-export function markFields(fields: Field[], values: Record<string, unknown>, prefix = 'content') {
-  const marked = { ...values }
-  for (const field of fields) {
-    const value = values[field.key]
-    if (value !== undefined) marked[field.key] = markValue(field, value, `${prefix}.${field.key}`)
-  }
-  return marked
+export function markFields(fields: Field[], values: Record<string, unknown>): Record<string, unknown> {
+  return mapFields(fields, values, markField)
 }

@@ -1,0 +1,38 @@
+---
+import { fieldIds, referenceChoices } from './field-attributes.js'
+import type { Field } from './fields.js'
+import { messages } from './messages.js'
+import PanelHelp from './panel-help.astro'
+
+interface Props {
+  field: Extract<Field, { kind: 'reference' }>
+  name: string
+  value: unknown
+  required: boolean
+  error?: string | undefined
+  focus?: boolean
+}
+
+const { field, name, value, required, error, focus = false } = Astro.props
+const ids = fieldIds(name, field.hint, error)
+const options = referenceChoices(field.entries, [value])
+const chosen = options.some((option) => option.checked)
+---
+
+<div class:list={['panel-field', { 'panel-field--invalid': error }]}>
+  <label for={ids.id}>{field.label}{field.required ? '' : messages.optional}</label>
+  <select
+    id={ids.id}
+    name={name}
+    required={required}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={ids.describedBy}
+    autofocus={focus}
+  >
+    {(!required || !chosen) && (
+      <option value="" selected={!chosen}>{field.required ? messages.chooseReference : messages.noReference}</option>
+    )}
+    {options.map((option) => <option value={option.value} selected={option.checked}>{option.label}</option>)}
+  </select>
+  <PanelHelp ids={ids} hint={field.hint} error={error} />
+</div>

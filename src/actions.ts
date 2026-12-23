@@ -117,7 +117,9 @@ export const panelActions: {
   signIn: FormAction<{ email: string }>
   signOut: FormAction<{ signedOut: true }>
 } = {
-  save: defineFormAction('panel:save', (data, context) => saveSection(pages, languages, storeFor(context), data)),
+  save: defineFormAction('panel:save', (data, context) =>
+    saveSection(pages, collections, languages, storeFor(context), data),
+  ),
   publish: defineFormAction('panel:publish', (_data, context) => publishContent(storeFor(context))),
   preview: defineFormAction('panel:preview', (_data, context) => previewContent(storeFor(context))),
   saveEntry: defineFormAction('panel:save-entry', (data, context) =>

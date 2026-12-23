@@ -42,9 +42,9 @@ describe('inputAttributes', () => {
 describe('choiceOptions', () => {
   it('mostra le opzioni nell’ordine dello schema, e salva quelle del file nel loro', () => {
     expect(choiceOptions(['news', 'guide', 'case'], ['case', 'news'])).toEqual([
-      { value: 'news', index: 1, checked: true },
-      { value: 'guide', index: 2, checked: false },
-      { value: 'case', index: 0, checked: true },
+      { value: 'news', label: 'news', index: 1, checked: true },
+      { value: 'guide', label: 'guide', index: 2, checked: false },
+      { value: 'case', label: 'case', index: 0, checked: true },
     ])
   })
 

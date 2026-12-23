@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { languages, pages } from '../test/fixtures/sections.ts'
+import { collections, languages, pages } from '../test/fixtures/sections.ts'
 import {
   ContentConflictError,
   type ContentStore,
@@ -51,31 +51,33 @@ async function rejection(run: Promise<unknown>): Promise<PanelError> {
   return error as PanelError
 }
 
+function saveHero(store: ContentStore | undefined, data: FormData) {
+  return saveSection(pages, collections, languages, store, data)
+}
+
 describe('saveSection', () => {
   it('senza un archivio attivo risponde FORBIDDEN', async () => {
-    expect((await rejection(saveSection(pages, languages, undefined, form(valid)))).code).toBe('FORBIDDEN')
+    expect((await rejection(saveHero(undefined, form(valid)))).code).toBe('FORBIDDEN')
   })
 
   it('una pagina, una sezione o una lingua sconosciute, o la versione mancante, sono BAD_REQUEST', async () => {
     const store = memoryStore()
     for (const wrong of [{ section: 'nope' }, { page: 'contact' }, { lang: 'fr' }]) {
-      expect((await rejection(saveSection(pages, languages, store, form({ ...valid, ...wrong })))).code).toBe(
-        'BAD_REQUEST',
-      )
+      expect((await rejection(saveHero(store, form({ ...valid, ...wrong })))).code).toBe('BAD_REQUEST')
     }
     const { sha: _sha, ...withoutSha } = valid
-    expect((await rejection(saveSection(pages, languages, store, form(withoutSha)))).code).toBe('BAD_REQUEST')
+    expect((await rejection(saveHero(store, form(withoutSha)))).code).toBe('BAD_REQUEST')
   })
 
   it('un valore che lo schema rifiuta è BAD_REQUEST, con il messaggio che rimanda ai campi', async () => {
-    const error = await rejection(saveSection(pages, languages, memoryStore(), form({ ...valid, 'content.title': '' })))
+    const error = await rejection(saveHero(memoryStore(), form({ ...valid, 'content.title': '' })))
     expect(error.code).toBe('BAD_REQUEST')
     expect(error.message).toBe('Il contenuto non è valido: correggi i campi segnati.')
   })
 
   it('scrive il file riscritto con il messaggio del commit', async () => {
     const store = memoryStore()
-    const result = await saveSection(pages, languages, store, form(valid))
+    const result = await saveHero(store, form(valid))
     expect(store.written).toEqual([
       ['test/fixtures/hero.yml', NEW, 'fix(content): test/fixtures/hero.yml aggiornato dal pannello'],
     ])
@@ -84,7 +86,7 @@ describe('saveSection', () => {
 
   it('in un’altra lingua scrive il file nella cartella della lingua', async () => {
     const store = memoryStore()
-    const result = await saveSection(pages, languages, store, form({ ...valid, lang: 'en' }))
+    const result = await saveHero(store, form({ ...valid, lang: 'en' }))
     expect(store.written[0]?.[0]).toBe('test/fixtures/en/hero.yml')
     expect(result.lang).toBe('en')
   })
@@ -92,13 +94,13 @@ describe('saveSection', () => {
   it('in un sito senza lingue ignora la lingua', async () => {
     const store = memoryStore()
     const { lang: _lang, ...withoutLang } = valid
-    expect((await saveSection(pages, null, store, form(withoutLang))).lang).toBeUndefined()
+    expect((await saveSection(pages, collections, null, store, form(withoutLang))).lang).toBeUndefined()
     expect(store.written[0]?.[0]).toBe('test/fixtures/hero.yml')
   })
 
   it('non scrive niente se il contenuto è identico e la versione è quella letta', async () => {
     const store = memoryStore()
-    const result = await saveSection(pages, languages, store, form({ ...valid, 'content.title': 'Old title' }))
+    const result = await saveHero(store, form({ ...valid, 'content.title': 'Old title' }))
     expect(result).toEqual({ ...hero, lang: 'it', sha: gitBlobSha(SOURCE), changed: false })
     expect(store.written).toEqual([])
   })
@@ -107,11 +109,11 @@ describe('saveSection', () => {
     const stale = memoryStore(SOURCE, async (path) => {
       throw new StaleShaError(path)
     })
-    expect((await rejection(saveSection(pages, languages, stale, form(valid)))).code).toBe('CONFLICT')
+    expect((await rejection(saveHero(stale, form(valid)))).code).toBe('CONFLICT')
     const broken = memoryStore(SOURCE, async () => {
       throw new Error('disk full')
     })
-    await expect(saveSection(pages, languages, broken, form(valid))).rejects.toThrow('disk full')
+    await expect(saveHero(broken, form(valid))).rejects.toThrow('disk full')
   })
 })
 

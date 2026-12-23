@@ -1,11 +1,11 @@
 ---
-import { choiceOptions, fieldIds } from './field-attributes.js'
+import { choiceOptions, fieldIds, referenceChoices } from './field-attributes.js'
 import type { Field } from './fields.js'
 import { messages } from './messages.js'
 import PanelHelp from './panel-help.astro'
 
 interface Props {
-  field: Extract<Field, { kind: 'choice' | 'choices' }>
+  field: Extract<Field, { kind: 'choice' | 'choices' | 'references' }>
   name: string
   value: unknown
   error?: string | undefined
@@ -14,10 +14,12 @@ interface Props {
 
 const { field, name, value, error, focus = false } = Astro.props
 const ids = fieldIds(name, field.hint, error)
-const multiple = field.kind === 'choices'
-const options = choiceOptions(field.options, Array.isArray(value) ? value : [value])
+const multiple = field.kind !== 'choice'
+const current = Array.isArray(value) ? value : [value]
+const options =
+  field.kind === 'references' ? referenceChoices(field.entries, current) : choiceOptions(field.options, current)
 const none = !multiple && !field.required
-const limit = field.kind === 'choices' && field.max ? messages.atMost(field.max) : ''
+const limit = field.kind !== 'choice' && field.max ? messages.atMost(field.max) : ''
 ---
 
 <fieldset class:list={['panel-field', { 'panel-field--invalid': error }]} aria-describedby={ids.describedBy}>
@@ -35,9 +37,10 @@ const limit = field.kind === 'choices' && field.max ? messages.atMost(field.max)
           checked={option.checked}
           autofocus={focus && !none && position === 0}
         />
-        {option.value}
+        {option.label}
       </label>
     ))}
+    {field.kind === 'references' && options.length === 0 && <p class="panel-hint">{messages.emptyCollection}</p>}
   </div>
   <PanelHelp ids={ids} hint={field.hint} error={error} />
 </fieldset>
