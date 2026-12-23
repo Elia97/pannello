@@ -1,4 +1,5 @@
 import { type Field, isScalarList } from './fields.ts'
+import { textOrList } from './text-lines.ts'
 
 type Values = Record<string, unknown>
 
@@ -71,6 +72,7 @@ function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'list') return byIndex(raw).map((entry) => toItem(field, entry))
   if (field.kind === 'toggle') return raw === 'true'
   if (field.kind === 'number') return toNumber(raw)
+  if (field.kind === 'lines') return textOrList(raw)
   if (typeof raw !== 'string' || (raw === '' && !field.required)) return undefined
   return raw
 }
@@ -129,6 +131,7 @@ function controlPath(fields: Field[], [key, ...rest]: string[]): string[] {
   if (key === undefined) return []
   const field = fields.find((candidate) => candidate.key === key)
   if (field?.kind === 'group' || field?.kind === 'sequence') return [key, ...controlPath(field.fields, rest)]
+  if (field?.kind === 'lines') return [key]
   const [index, ...inner] = rest
   if (field?.kind !== 'list' || index === undefined) return [key, ...rest]
   return [key, index, ...controlPath(field.item, isScalarList(field) ? ['value', ...inner] : inner)]

@@ -24,7 +24,7 @@ const shared = {
 
 <div class:list={['panel-field', { 'panel-field--invalid': error }]}>
   <label for={ids.id}>{field.label}{field.required ? '' : messages.optional}</label>
-  {field.kind === 'textarea' ? (
+  {field.kind === 'textarea' || field.kind === 'lines' ? (
     <textarea id={ids.id} name={name} rows="3" {...shared}>{value}</textarea>
   ) : (
     <input id={ids.id} name={name} {...inputAttributes(field, value)} {...shared} />

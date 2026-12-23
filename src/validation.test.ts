@@ -62,6 +62,26 @@ describe('validateContent', () => {
   })
 })
 
+describe('validateContent, un testo o una lista di testi', () => {
+  it('senza valore è un campo obbligatorio, e un valore sbagliato tiene il messaggio della sua forma', () => {
+    const value = z.union([z.string().max(5), z.array(z.string().max(5))])
+    const result = validateContent(z.strictObject({ empty: value, text: value, list: value, other: value }), {
+      text: 'Too long',
+      list: ['One', 'Too long'],
+      other: 3,
+    })
+    expect(result).toEqual({
+      success: false,
+      errors: {
+        'content.empty': 'Campo obbligatorio.',
+        'content.text': 'Al massimo 5 caratteri.',
+        'content.list.1': 'Al massimo 5 caratteri.',
+        'content.other': 'Input non valido',
+      },
+    })
+  })
+})
+
 describe('validateContent, numeri e indirizzi', () => {
   it('i numeri, interi e con i limiti esclusi, e gli indirizzi web ed email', () => {
     const numbers = z.strictObject({

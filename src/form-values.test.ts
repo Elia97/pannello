@@ -126,6 +126,26 @@ describe('le sequenze fisse', () => {
   })
 })
 
+describe('un testo o una lista di testi', () => {
+  const value = z.union([z.string(), z.array(z.string())])
+  const fields = describeObject(z.strictObject({ value, notes: value.optional(), rows: z.array(value) }))
+
+  it('una riga è un testo, più righe una lista, e le righe vuote non contano', () => {
+    const data = new FormData()
+    data.set('content.value', '\r\n.308 Win\r\n  \r\n')
+    data.set('content.notes', '\r\n')
+    data.set('content.rows.0.value', 'One\r\n\r\nTwo')
+    expect(formDataToValues(fields, data)).toEqual({ value: '.308 Win', rows: [['One', 'Two']] })
+  })
+
+  it('l’errore di una voce della lista sta sul campo, che è uno solo', () => {
+    expect(errorsByControl(fields, { 'content.value.1': 'a', 'content.rows.2.0': 'b' })).toEqual({
+      'content.value': 'a',
+      'content.rows.2.value': 'b',
+    })
+  })
+})
+
 describe('errorsByControl', () => {
   it('porta l’errore di una lista di valori sul suo campo, e lascia gli altri dove sono', () => {
     const fields = describeObject(

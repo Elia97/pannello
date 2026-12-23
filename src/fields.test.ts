@@ -90,6 +90,32 @@ describe('describeField, le sequenze fisse', () => {
   })
 })
 
+describe('describeField, un testo o una lista di testi', () => {
+  const [text, list] = [z.string(), z.array(z.string())]
+
+  it('è un campo solo, in qualunque ordine, con l’aiuto davanti a quello dello schema', () => {
+    const field = { key: 'value', label: 'Value', required: true, kind: 'lines' }
+    const hint = 'Se sono più voci, scrivine una per riga.'
+    expect(describeField('value', z.union([text, list]).meta({ label: 'Value' }))).toEqual({ ...field, hint })
+    const hinted = z.union([list, text]).meta({ label: 'Value', hint: 'Like .308 Win' })
+    expect(describeField('value', hinted)).toEqual({ ...field, hint: `${hint} Like .308 Win` })
+  })
+
+  it('si ferma su ogni altra unione, con il percorso', () => {
+    const others = [
+      z.union([text, z.number()]),
+      z.union([text, z.array(z.number())]),
+      z.union([list, z.number()]),
+      z.union([text, list, z.number()]),
+      z.union([text, z.array(z.url())]),
+    ]
+    for (const value of others)
+      expect(() => describeObject(z.strictObject({ specs: z.array(z.strictObject({ value })) }))).toThrow(
+        'unsupported schema type "union" at "specs.value"',
+      )
+  })
+})
+
 describe('describeField, i numeri', () => {
   it('un numero con i limiti dello schema, intero o no', () => {
     expect(describeField('order', z.number().int().min(0).meta({ label: 'Position' }))).toEqual({

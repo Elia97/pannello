@@ -37,6 +37,8 @@ function issueMessage(issue: Issue): string | undefined {
   switch (issue.code) {
     case 'invalid_type':
       return typeMessage(issue)
+    case 'invalid_union':
+      return issue.input === undefined ? messages.required : undefined
     case 'invalid_format':
       return FORMATS[issue.format]
     case 'too_small':

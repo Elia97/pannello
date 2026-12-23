@@ -5,6 +5,7 @@ import PanelChoices from './panel-choices.astro'
 import PanelInput from './panel-input.astro'
 import PanelPhoto from './panel-photo.astro'
 import PanelToggle from './panel-toggle.astro'
+import { textLines } from './text-lines.js'
 
 interface Props {
   field: Exclude<Field, { kind: 'group' | 'sequence' | 'list' }>
@@ -16,9 +17,12 @@ interface Props {
 }
 
 const { field, name, value, required, error, focus } = Astro.props
-const text =
-  typeof value === 'string' ? value : typeof value === 'boolean' || typeof value === 'number' ? String(value) : ''
-const INPUTS: readonly Field['kind'][] = ['text', 'textarea', 'date', 'number']
+const text = Array.isArray(value)
+  ? textLines(value).join('\n')
+  : ['string', 'boolean', 'number'].includes(typeof value)
+    ? String(value)
+    : ''
+const INPUTS: readonly Field['kind'][] = ['text', 'textarea', 'lines', 'date', 'number']
 const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(candidate.kind)
 ---
 
