@@ -117,6 +117,8 @@ per gli esiti, rosso per gli errori, con un'icona, perché il colore da solo non
 4. P3, «Togli la voce…» → P5: «Togliere «…»?», con l'avviso che vale in tutte le lingue →
    «Togli la voce» → P2, «Voce tolta.»; «Annulla» → P3.
    - CL-VO2.
+5. L'indirizzo di una voce che non c'è più, su P3 o P5 → P2, «La voce non c'è più.»; se è stata tolta
+   mentre si scriveva, Salva resta su P3, lo dice e tiene quanto scritto.
 
 ## Le scelte del disegno
 

@@ -125,3 +125,7 @@ export function panelUrl(route: string, query: string, outcome?: string): string
   const params = [query, outcome && `outcome=${outcome}`].filter(Boolean).join('&')
   return params ? `${route}?${params}` : route
 }
+
+export function goneUrl(route: string, { collection, lang }: EntryTarget): string {
+  return panelUrl(route, entryQuery({ collection, lang }), 'missing')
+}

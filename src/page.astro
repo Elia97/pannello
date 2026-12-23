@@ -4,7 +4,7 @@ import { collections, hasCanvas, languages, pages, route } from 'virtual:pannell
 
 import { loginPath, readAccessConfig, readSession } from './access.js'
 import { entryQuery } from './collections.js'
-import { countEntries, entryTitle, listEntries } from './entries.js'
+import { countEntries, entryTitle, findFile, listEntries } from './entries.js'
 import { readEntry } from './entry-document.js'
 import { describeObject } from './fields.js'
 import { languageName, submittedEntry, submittedForm } from './form-state.js'
@@ -29,7 +29,7 @@ import PanelSubmit from './panel-submit.astro'
 import { targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
 import type { FieldErrors } from './validation.js'
-import { type PanelView, panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.js'
+import { goneUrl, type PanelView, panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.js'
 
 if (Astro.getActionResult(actions.panel.signOut)?.data)
   return Astro.redirect(`${loginPath(route)}?outcome=signed-out`, 303)
@@ -124,7 +124,9 @@ if (view.kind === 'home') {
   const { definition } = target
   const kept = savedEntry?.error && form ? submittedEntry(definition, languages, form) : undefined
   stale = kept !== undefined && savedEntry?.error?.code === 'CONFLICT'
-  const current = kept && !stale ? undefined : await store.read(target.file)
+  const keeps = kept !== undefined && !stale
+  const current = keeps ? undefined : await findFile(store, target.file)
+  if (!keeps && !current) return Astro.redirect(goneUrl(route, target), 303)
   const read = current ? readEntry(current.text, definition.format) : undefined
   const fields = describeObject(definition.schema)
   const label = current ? entryTitle(current.text, definition, target.entry) : target.entry
@@ -140,7 +142,7 @@ if (view.kind === 'home') {
       collection: target.collection,
       entry: target.entry,
       lang: target.lang,
-      sha: kept && !stale ? kept.sha : current?.sha,
+      sha: keeps ? kept.sha : current?.sha,
     },
     fields,
     values: kept?.values ?? withDefaults(fields, read?.values ?? {}),
@@ -177,7 +179,8 @@ if (view.kind === 'home') {
   }
 } else if (view.kind === 'remove') {
   const { target } = view
-  const current = await store.read(target.file)
+  const current = await findFile(store, target.file)
+  if (!current) return Astro.redirect(goneUrl(route, target), 303)
   const label = entryTitle(current.text, target.definition, target.entry)
   title = messages.removeTitle(label)
   trail = { parent: target.definition.title, current: label }

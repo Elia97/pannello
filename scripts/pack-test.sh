@@ -223,6 +223,23 @@ grep -q 'collection=services&lang=it&outcome=removed' <<< "${LOCATION}" || { ./n
 [ ! -e src/content/services/seo.yml ] && [ ! -e src/content/services/en/seo.yml ] || fail "la voce non è stata tolta da tutte le lingue"
 echo "✓ togliere chiede conferma, rifiuta una versione superata e toglie la voce da tutte le lingue"
 
+for query in 'entry=seo&lang=it' 'entry=seo&lang=it&remove' 'entry=never&lang=it'; do
+  STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "${URL}?collection=services&${query}")"
+  [ "${STATUS}" = "303 ${URL}?collection=services&lang=it&outcome=missing" ] || fail "una voce che non c'è (${query}) risponde ${STATUS}"
+done
+GONE="$(curl -fsS --max-time 10 "${URL}?collection=services&lang=it&outcome=missing")" || fail "GET dell'elenco dopo una voce che non c'è"
+grep -q 'La voce non c’è più.' <<< "${GONE}" || fail "l'elenco non dice che la voce non c'è più"
+STATUS="$(remove_entry -o /dev/null -w '%{redirect_url}' --form-string sha=0000)"
+grep -q 'outcome=missing' <<< "${STATUS}" || fail "togliere una voce già tolta non rimanda all'elenco: ${STATUS}"
+GONE="$(curl -sS --max-time 10 -w '%{http_code}' "${URL}?_action=panel.saveEntry&collection=services&entry=seo&lang=it" \
+  --form-string collection=services --form-string entry=seo --form-string lang=it --form-string sha=0000 \
+  --form-string 'content.title=Written meanwhile')"
+grep -q '404$' <<< "${GONE}" || fail "salvare una voce già tolta non risponde 404"
+grep -q 'le modifiche non sono salvate' <<< "${GONE}" || fail "salvare una voce già tolta non lo dice"
+grep -q 'value="Written meanwhile"' <<< "${GONE}" || fail "salvando una voce già tolta il modulo non tiene quanto scritto"
+[ ! -e src/content/services/seo.yml ] || fail "salvare una voce già tolta l'ha scritta di nuovo"
+echo "✓ una voce che non c'è più porta all'elenco, e salvarla tiene quanto scritto"
+
 REMOTE=(-H 'x-forwarded-for: 203.0.113.7')
 LOGIN="${URL}/accesso"
 STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "${REMOTE[@]}" "${URL}")"

@@ -12,7 +12,13 @@ import {
   type PanelCollections,
   pickLanguage,
 } from './collections.ts'
-import { type ContentStore, EntryExistsError, StaleShaError } from './content-store.ts'
+import {
+  type ContentStore,
+  EntryExistsError,
+  MissingFileError,
+  StaleShaError,
+  type StoredFile,
+} from './content-store.ts'
 import { createEntry, readEntry } from './entry-document.ts'
 import { unwrap } from './fields.ts'
 import { messages } from './messages.ts'
@@ -41,6 +47,15 @@ function requestedEntry(collections: PanelCollections, languages: PanelLanguages
   return target
 }
 
+export async function findFile(store: ContentStore, path: string): Promise<StoredFile | undefined> {
+  try {
+    return await store.read(path)
+  } catch (error) {
+    if (error instanceof MissingFileError) return undefined
+    throw error
+  }
+}
+
 export async function saveEntry(
   collections: PanelCollections,
   languages: PanelLanguages | null,
@@ -50,8 +65,13 @@ export async function saveEntry(
   const active = requireStore(store)
   const target = requestedEntry(collections, languages, data)
   const { file, definition } = target
-  const saved = await saveFile(active, { file, schema: definition.schema, format: definition.format }, data)
-  return { collection: target.collection, entry: target.entry, lang: target.lang, ...saved }
+  try {
+    const saved = await saveFile(active, { file, schema: definition.schema, format: definition.format }, data)
+    return { collection: target.collection, entry: target.entry, lang: target.lang, ...saved }
+  } catch (error) {
+    if (error instanceof MissingFileError) throw new PanelError('NOT_FOUND', messages.saveMissing)
+    throw error
+  }
 }
 
 export async function addEntry(

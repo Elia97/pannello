@@ -90,6 +90,9 @@ export const messages = {
   uploadFailed: 'La foto non si è caricata: riprova.',
   uploadInactive: 'Il caricamento delle foto non è configurato su questo sito.',
   missingEntry: 'Voce o versione mancante.',
+  entryMissing: 'La voce non c’è più. È stata tolta, oppure l’indirizzo non è quello giusto.',
+  saveMissing:
+    'La voce non c’è più, e le modifiche non sono salvate. Il modulo tiene quanto hai scritto: se serve ancora, copialo in una voce nuova.',
   entryIdInvalid:
     'L’indirizzo vuole lettere minuscole, cifre e trattini, come servizi-web, e non il nome di una lingua.',
   entryExists: 'Esiste già una voce con questo indirizzo: scegline un altro.',

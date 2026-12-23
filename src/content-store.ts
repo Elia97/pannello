@@ -43,6 +43,8 @@ export interface ContentStore {
   preview?(): Promise<Preview | undefined>
 }
 
+export class MissingFileError extends Error {}
+
 export class StaleShaError extends Error {}
 
 export class UnprotectedBaseError extends Error {}
@@ -61,7 +63,8 @@ export function gitBlobSha(text: string): string {
 export const localStore: ContentStore = {
   mode: 'local',
   async read(path) {
-    const text = await readFile(path, 'utf8')
+    const text = await readFile(path, 'utf8').catch(ignoreMissing(undefined))
+    if (text === undefined) throw new MissingFileError(path)
     return { text, sha: gitBlobSha(text) }
   },
   async write(path, text, baseSha) {

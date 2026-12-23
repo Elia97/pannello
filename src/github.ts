@@ -1,6 +1,7 @@
 import {
   ContentConflictError,
   type ContentStore,
+  MissingFileError,
   type NewFile,
   NothingToPublishError,
   type Preview,
@@ -40,8 +41,14 @@ class GitHubContentStore implements ContentStore {
   async read(path: string) {
     const ref = await this.branch.readRef()
     const url = `/repos/${this.config.repo}/contents/${path}?ref=${encodeURIComponent(ref)}`
-    const file = await this.call<{ content: string; sha: string }>('GET', url)
-    return { text: Buffer.from(file.content, 'base64').toString('utf8'), sha: file.sha }
+    try {
+      const file = await this.call<{ content: string; sha: string }>('GET', url)
+      return { text: Buffer.from(file.content, 'base64').toString('utf8'), sha: file.sha }
+    } catch (error) {
+      // GitHub risponde 404 anche per un ramo che non c'è e per un repository che l'App non vede.
+      const missing = error instanceof GitHubError && error.status === 404 && (await this.branch.branchSha(ref))
+      throw missing ? new MissingFileError(path) : error
+    }
   }
 
   async write(path: string, text: string, baseSha: string, message: string) {

@@ -16,8 +16,8 @@ import {
   store,
   TOKEN,
 } from '../test/fake-github.ts'
-import { StaleShaError } from './content-store.ts'
-import { readGitHubConfig } from './github-client.ts'
+import { MissingFileError, StaleShaError } from './content-store.ts'
+import { GitHubError, readGitHubConfig } from './github-client.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -72,6 +72,21 @@ describe('read e write', () => {
     })
     expect((await store().read('a.yml')).sha).toBe('blob1')
     expect(calls.at(-1)?.path).toBe('/repos/owner/site/contents/a.yml?ref=main')
+  })
+
+  it('un 404 è un file che non c’è solo se il ramo c’è; il resto è un errore di GitHub', async () => {
+    const token = { 'POST /app/installations/456/access_tokens': TOKEN }
+    const content = 'GET /repos/owner/site/contents/a.yml?ref=main'
+    fakeGitHub({ ...token, 'GET /repos/owner/site/git/ref/heads/main': BRANCH('m1') })
+    await expect(store().read('a.yml')).rejects.toBeInstanceOf(MissingFileError)
+    fakeGitHub(token)
+    await expect(store().read('a.yml')).rejects.toMatchObject({ status: 404 })
+    fakeGitHub({
+      ...token,
+      'GET /repos/owner/site/git/ref/heads/main': BRANCH('m1'),
+      [content]: () => ({ status: 403 }),
+    })
+    await expect(store().read('a.yml')).rejects.toBeInstanceOf(GitHubError)
   })
 
   it('crea il ramo dei contenuti dal principale e ci scrive con lo SHA letto', async () => {

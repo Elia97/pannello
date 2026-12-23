@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { EntryExistsError, gitBlobSha, localStore, StaleShaError } from './content-store.ts'
+import { EntryExistsError, gitBlobSha, localStore, MissingFileError, StaleShaError } from './content-store.ts'
 
 describe('gitBlobSha', () => {
   it('coincide con lo SHA del blob di git, quello che la Contents API di GitHub confronta', () => {
@@ -25,6 +25,12 @@ describe('localStore', () => {
     const saved = await localStore.write(path, 'title: New\n', current.sha, 'unused')
     expect(saved.sha).toBe(gitBlobSha('title: New\n'))
     expect(readFileSync(path, 'utf8')).toBe('title: New\n')
+  })
+
+  it('un file che non c’è si distingue da un altro errore', async () => {
+    const path = file()
+    await expect(localStore.read(`${path}.missing`)).rejects.toBeInstanceOf(MissingFileError)
+    await expect(localStore.read(join(path, 'inside.yml'))).rejects.toMatchObject({ code: 'ENOTDIR' })
   })
 
   it('rifiuta la scrittura su una versione superata', async () => {
