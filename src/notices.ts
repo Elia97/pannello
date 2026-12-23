@@ -19,6 +19,7 @@ const OUTCOMES: ReadonlyMap<string | null, Notice> = new Map([
   ['unchanged', notice('info', messages.unchanged)],
   ['created', notice('success', messages.created)],
   ['removed', notice('success', messages.removed)],
+  ['missing', notice('info', messages.entryMissing)],
   ['published', notice('success', messages.published)],
   ['link-sent', notice('success', messages.linkSent)],
   ['signed-out', notice('info', messages.signedOut)],

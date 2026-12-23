@@ -1,4 +1,10 @@
-import { type ContentStore, EntryExistsError, gitBlobSha, StaleShaError } from '../src/content-store.ts'
+import {
+  type ContentStore,
+  EntryExistsError,
+  gitBlobSha,
+  MissingFileError,
+  StaleShaError,
+} from '../src/content-store.ts'
 
 export function memoryFiles(initial: Record<string, string> = {}) {
   const files = new Map(Object.entries(initial))
@@ -7,7 +13,7 @@ export function memoryFiles(initial: Record<string, string> = {}) {
     mode: 'local',
     async read(path) {
       const text = files.get(path)
-      if (text === undefined) throw new Error(`missing ${path}`)
+      if (text === undefined) throw new MissingFileError(path)
       return { text, sha: gitBlobSha(text) }
     },
     async write(path, text, baseSha, message) {

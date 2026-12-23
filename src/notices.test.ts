@@ -17,6 +17,7 @@ describe('gli esiti', () => {
     expect(outcomeNotice('saved')).toEqual({ tone: 'success', title: 'Salvato.', detail: '' })
     expect(outcomeNotice('unchanged')?.tone).toBe('info')
     expect(outcomeNotice('signed-out')?.tone).toBe('info')
+    expect(outcomeNotice('missing')).toMatchObject({ tone: 'info', title: 'La voce non c’è più.' })
     expect(outcomeNotice('link-sent')?.title).toBe('Il link è in arrivo: controlla la posta.')
     for (const outcome of [null, '', 'nope', 'constructor']) expect(outcomeNotice(outcome)).toBeUndefined()
   })

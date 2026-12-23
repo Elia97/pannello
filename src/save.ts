@@ -18,7 +18,7 @@ import { omitDefaults } from './schema-defaults.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
 import { validateContent } from './validation.ts'
 
-export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'CONFLICT'
+export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
 
 export class PanelError extends Error {
   readonly code: PanelErrorCode
