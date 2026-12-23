@@ -35,6 +35,7 @@ export const pages = definePanelPages({
             .tuple([z.string().min(1).meta({ label: 'First line' }), z.string().min(1)])
             .meta({ label: 'Headline' }),
           body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
+          hours: z.union([z.string(), z.array(z.string())]).meta({ label: 'Opening hours' }),
           featured: z.boolean().default(true).meta({ label: 'Featured' }),
           width: z.enum(['wide', 'narrow']).default('narrow').meta({ label: 'Width' }),
           links: z.array(z.strictObject({ label: z.string().min(1), newTab: z.boolean().default(true) })).default([]),

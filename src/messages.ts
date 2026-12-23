@@ -72,6 +72,7 @@ export const messages = {
   itemRemoved: 'Elemento tolto.',
   itemMovedUp: 'Elemento spostato su.',
   itemMovedDown: 'Elemento spostato giù.',
+  linesHint: 'Se sono più voci, scrivine una per riga.',
   imageLabel: 'Immagine',
   imageSrc:
     'Serve un indirizzo di Cloudinary (https://res.cloudinary.com/…) o un percorso del sito che comincia con /.',

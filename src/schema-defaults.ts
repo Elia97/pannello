@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'astro/zod'
 
-import { unwrap } from './fields.ts'
+import { isTextOrList, unwrap } from './fields.ts'
+import { sameLines } from './text-lines.ts'
 
 type Values = Record<string, unknown>
 
@@ -16,6 +17,7 @@ function elementAt(schema: z.ZodType, index: number): z.ZodType | undefined {
 
 function omitInside(schema: z.ZodType, current: unknown, next: unknown): unknown {
   if (schema instanceof z.ZodObject) return omitDefaults(schema, asRecord(current), asRecord(next))
+  if (isTextOrList(schema)) return sameLines(current, next) ? current : next
   if (!Array.isArray(next)) return next
   const items = Array.isArray(current) ? current : []
   return next.map((item, index) => {
@@ -29,14 +31,18 @@ function impliedValue(schema: z.ZodType): unknown {
   return !required && field instanceof z.ZodBoolean ? (defaultValue ?? false) : defaultValue
 }
 
+function isImplied(schema: z.ZodType, value: unknown): boolean {
+  const implied = impliedValue(schema)
+  if (implied === undefined) return false
+  return isTextOrList(unwrap(schema).schema) ? sameLines(value, implied) : isDeepStrictEqual(value, implied)
+}
+
 export function omitDefaults(schema: z.ZodObject, current: Values, next: Values): Values {
   const kept: Values = {}
   for (const [key, value] of Object.entries(next)) {
     const field = schema.shape[key] as z.ZodType
-    const implied = impliedValue(field)
     const written = current[key] !== undefined
-    if (written || implied === undefined || !isDeepStrictEqual(value, implied))
-      kept[key] = omitInside(unwrap(field).schema, current[key], value)
+    if (written || !isImplied(field, value)) kept[key] = omitInside(unwrap(field).schema, current[key], value)
   }
   return kept
 }

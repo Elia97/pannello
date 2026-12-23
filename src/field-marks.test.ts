@@ -41,6 +41,14 @@ describe('i campi marcati', () => {
     expect(names((third as { label: string }).label)).toEqual(['content.lines.2.label'])
   })
 
+  it('un testo o una lista di testi porta su ogni riga il nome del campo, che è uno solo', () => {
+    const value = z.union([z.string(), z.array(z.string())])
+    const fields = describeObject(z.strictObject({ size: value, sizes: value }))
+    const { size, sizes } = markFields(fields, { size: 'One', sizes: ['One', 'Two'] })
+    expect(names(size)).toEqual(['content.size'])
+    expect((sizes as string[]).map(names)).toEqual([['content.sizes'], ['content.sizes']])
+  })
+
   it('non marca indirizzi, scelte, valori fissi e immagini', () => {
     const [button] = marked.buttons as { url: string }[]
     expect([marked.section, marked.align, marked.image, button?.url]).toEqual([

@@ -32,9 +32,15 @@ function markText(text: string, name: string): string {
   return text.replace(/[^\r\n]*\S[^\r\n]*/g, (line) => `${line}${mark}`)
 }
 
+function markLines(value: unknown, name: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => markLines(item, name))
+  return typeof value === 'string' ? markText(value, name) : value
+}
+
 function markValue(field: Field, value: unknown, name: string): unknown {
   if (field.kind === 'text' || field.kind === 'textarea')
     return typeof value === 'string' && field.inputType === undefined ? markText(value, name) : value
+  if (field.kind === 'lines') return markLines(value, name)
   if (field.kind === 'group')
     return field.fields[0]?.kind === 'image' ? value : markFields(field.fields, value as Record<string, unknown>, name)
   if (!Array.isArray(value)) return value

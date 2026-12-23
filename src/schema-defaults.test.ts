@@ -66,6 +66,23 @@ describe('omitDefaults', () => {
   })
 })
 
+describe('omitDefaults, un testo o una lista di testi', () => {
+  const value = z.union([z.string(), z.array(z.string())])
+  const specs = z.strictObject({
+    specs: z.array(z.strictObject({ value })),
+    notes: value.default(['None']),
+    rows: z.array(value).default([]),
+  })
+
+  it('con le stesse righe resta la forma del file, con righe diverse arriva quella nuova', () => {
+    const current = { specs: [{ value: ['One'] }, { value: 'One\n\nTwo\n' }], rows: [['One'], 'Two'] }
+    const same = { specs: [{ value: 'One' }, { value: ['One', 'Two'] }], notes: 'None', rows: ['One', 'Two'] }
+    expect(omitDefaults(specs, current, same)).toEqual(current)
+    const next = { specs: [{ value: 'Two' }, { value: ['One', 'Three'] }], notes: 'Some', rows: [['One', 'Two']] }
+    expect(omitDefaults(specs, current, next)).toEqual(next)
+  })
+})
+
 describe('il salvataggio di una voce', () => {
   it('un testo su più righe, che il browser manda con \\r\\n, non cambia il file', async () => {
     const source = 'title: Web\nsummary: |-\n  First line\n  Second line\n'

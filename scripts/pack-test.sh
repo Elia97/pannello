@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -183,27 +183,41 @@ LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_ac
   --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
   --form-string content.section=intro --form-string content.headline.0=Parliamo --form-string 'content.headline.1=del progetto.' \
   --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
-  --form-string content.featured=true --form-string content.width=narrow)"
+  --form-string 'content.hours=Lun-Ven 9-13' --form-string content.featured=true --form-string content.width=narrow)"
 grep -q 'outcome=unchanged' <<< "${LOCATION}" || fail "salvare i default senza cambiare niente non lo dice: ${LOCATION}"
 [ "$(git hash-object src/content/contact/intro.yml)" = "${BEFORE}" ] || fail "salvare i default senza cambiare niente ha scritto il file"
-echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano, con un testo su più righe, non tocca il file"
+echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano, con un testo su più righe e una lista di una voce sola, non tocca il file"
 
 FLAT_INTRO="$(tr -d '\n' <<< "${INTRO}")"
 grep -qE '<legend[^>]*>Headline</legend>.*First line</label>.*name="content.headline.0"[^>]* value="Parliamo".*>2</label>.*name="content.headline.1"[^>]* value="del progetto."' <<< "${FLAT_INTRO}" \
   || fail "la sequenza fissa non ha un campo per posizione, con la sua etichetta"
 grep -q 'data-list="content.headline"' <<< "${INTRO}" && fail "la sequenza fissa si può allungare"
-save_headline() {
-  curl -sS --max-time 10 "$@" "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
+save_intro() {
+  curl -sS --max-time 10 "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
     --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
-    --form-string content.section=intro --form-string content.headline.0=Parliamo \
+    --form-string content.section=intro --form-string content.headline.0=Parliamo --form-string 'content.headline.1=di te.' \
     --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
-    --form-string content.featured=true --form-string content.width=narrow
+    --form-string content.featured=true --form-string content.width=narrow "$@"
 }
-grep -qE 'id="content-headline-1-error"[^>]*>Campo obbligatorio\.' <<< "$(save_headline --form-string content.headline.1=)" || fail "una posizione vuota non ha l'errore sul suo campo"
-LOCATION="$(save_headline -o /dev/null -w '%{redirect_url}' --form-string 'content.headline.1=di te.')"
+grep -qE 'id="content-headline-1-error"[^>]*>Campo obbligatorio\.' <<< "$(save_intro --form-string content.headline.1= --form-string content.hours=Lun)" || fail "una posizione vuota non ha l'errore sul suo campo"
+LOCATION="$(save_intro -o /dev/null -w '%{redirect_url}' --form-string 'content.hours=Lun-Ven 9-13')"
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la sequenza fissa non si salva: ${LOCATION}"; }
 [ "$(sed -n '2,4p' src/content/contact/intro.yml)" = "$(printf 'headline:\n  - Parliamo\n  - "di te." # resta dopo il salvataggio')" ] || { cat src/content/contact/intro.yml; fail "la sequenza fissa salvata non è quella attesa"; }
 echo "✓ una sequenza fissa ha un campo per posizione, e salvarla riscrive solo la riga cambiata"
+
+grep -qE '<textarea[^>]* name="content.hours"[^>]*>Lun-Ven 9-13</textarea>.*id="content-hours-hint"[^>]*>Se sono più voci, scrivine una per riga\.' <<< "${FLAT_INTRO}" \
+  || fail "un testo o una lista di testi non è un'area sola con il suo aiuto"
+BEFORE="$(git hash-object src/content/contact/intro.yml)"
+grep -qE 'id="content-hours-error"[^>]*>Campo obbligatorio\.' <<< "$(save_intro --form-string content.hours=)" || fail "un testo o una lista di testi vuoto non ha l'errore sul campo"
+save_hours() {
+  BEFORE="$(git hash-object src/content/contact/intro.yml)"
+  LOCATION="$(save_intro -o /dev/null -w '%{redirect_url}' --form-string "content.hours=$1")"
+  grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "un testo o una lista di testi non si salva: ${LOCATION}"; }
+  [ "$(sed -n '/^hours/,$p' src/content/contact/intro.yml)" = "$2" ] || { cat src/content/contact/intro.yml; fail "un testo o una lista di testi salvato non è quello atteso"; }
+}
+save_hours 'Sempre aperti' 'hours: Sempre aperti'
+save_hours $'Lun-Ven 9-13\r\n\r\nSab 9-12' "$(printf 'hours:\n  - Lun-Ven 9-13\n  - Sab 9-12')"
+echo "✓ un testo o una lista di testi è un'area sola: una riga si salva come testo, più righe come lista"
 
 grep -q 'data-action="/pannello/anteprima"' <<< "${PAGE}" || fail "la sezione con il componente non ha il canvas"
 grep -q 'data-panel-canvas-view' <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" && fail "una sezione senza componente ha il canvas"

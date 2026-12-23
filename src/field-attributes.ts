@@ -1,6 +1,6 @@
 import type { Field } from './fields.ts'
 
-export type InputField = Extract<Field, { kind: 'text' | 'textarea' | 'number' | 'date' }>
+export type InputField = Extract<Field, { kind: 'text' | 'textarea' | 'lines' | 'number' | 'date' }>
 
 export interface FieldIds {
   id: string

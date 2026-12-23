@@ -1,5 +1,7 @@
 import { z } from 'astro/zod'
 
+import { messages } from './messages.ts'
+
 interface PanelMeta {
   label?: string
   hint?: string
@@ -23,7 +25,7 @@ interface TextLimits {
 }
 
 export type Field =
-  | (FieldBase & TextLimits & { kind: 'text' | 'textarea' })
+  | (FieldBase & TextLimits & { kind: 'text' | 'textarea' | 'lines' })
   | (FieldBase & TextLimits & { kind: 'image' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
@@ -134,6 +136,17 @@ function sequenceFields(schema: z.ZodTuple, path: string): Field[] {
   })
 }
 
+export function isTextOrList(schema: z.ZodType): boolean {
+  if (!(schema instanceof z.ZodUnion) || schema.options.length !== 2) return false
+  const options = schema.options as z.ZodType[]
+  const list = options.find((option) => option instanceof z.ZodArray)
+  return list?.element instanceof z.ZodString && options.some((option) => option instanceof z.ZodString)
+}
+
+function linesField(base: FieldBase): Field {
+  return { ...base, kind: 'lines', hint: [messages.linesHint, base.hint].filter(Boolean).join(' ') }
+}
+
 export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
   return field.item.length === 1 && field.item[0]?.key === 'value'
 }
@@ -156,6 +169,7 @@ export function describeField(key: string, input: z.ZodType, path = key): Field 
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
   if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
   if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
+  if (isTextOrList(schema)) return linesField(base)
   if (schema instanceof z.ZodTuple && schema._zod.def.rest === null)
     return { ...base, kind: 'sequence', fields: sequenceFields(schema, path) }
   throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
