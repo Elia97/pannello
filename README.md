@@ -124,7 +124,7 @@ export const collections = definePanelCollections({
 })
 ```
 
-Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo. Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
+Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo, con «Inserisci una foto» per le foto fra i paragrafi (§ Le immagini). Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
 
 L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente.
 
@@ -159,6 +159,8 @@ z.strictObject({
 | `CLOUDINARY_URL` | `cloudinary://<api_key>:<api_secret>@<cloud_name>`, come la dà la console di Cloudinary del committente |
 
 Senza la variabile «Carica una foto» risponde che il caricamento non è configurato, e l'immagine si cambia soltanto nel file. La CSP del sito deve ammettere `https://res.cloudinary.com` fra le immagini e `https://api.cloudinary.com` fra le connessioni della pagina del pannello.
+
+**Una foto nel corpo.** Sopra il corpo di un documento Markdown «Inserisci una foto» apre una finestra con lo stesso caricamento e il testo alternativo, obbligatorio come in `imageSchema()`. «Inserisci nel testo» scrive `![testo alternativo](https://res.cloudinary.com/…)` nel punto del cursore, dopo il testo selezionato se ce n'è, e Ctrl+Z la annulla. I caratteri che in Markdown hanno un senso, come `[` e `*`, nel testo alternativo si scrivono con `\` davanti. Le dimensioni della foto non si scrivono: nel sito le decide chi rende il Markdown.
 
 ## Chi entra
 
@@ -205,7 +207,7 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 
 L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrittura, e *Deployments* in lettura per l'anteprima.
 
-**Salva e Pubblica.** Salva sta in una barra ferma in fondo allo schermo mentre il modulo scorre. L'esito compare in un riquadro sotto il titolo della pagina. Salva e Pubblica durano qualche secondo: il pulsante dice che cosa sta facendo, e fino alla risposta non si salva né si pubblica una seconda volta; Salva aspetta anche una foto che si sta caricando. Se nel frattempo qualcuno ha salvato la stessa sezione, da un'altra scheda o da un altro dispositivo, il pannello lo dice e il modulo tiene quanto scritto: salvarlo di nuovo sostituisce la versione attuale, «Ricarica la versione attuale» la mostra e scarta le modifiche.
+**Salva e Pubblica.** Salva sta in una barra ferma in fondo allo schermo mentre il modulo scorre. L'esito compare in un riquadro sotto il titolo della pagina. Salva e Pubblica durano qualche secondo: il pulsante dice che cosa sta facendo, e fino alla risposta non si salva né si pubblica una seconda volta; Salva aspetta anche una foto che si sta caricando, in un campo o per il corpo. Se nel frattempo qualcuno ha salvato la stessa sezione, da un'altra scheda o da un altro dispositivo, il pannello lo dice e il modulo tiene quanto scritto: salvarlo di nuovo sostituisce la versione attuale, «Ricarica la versione attuale» la mostra e scarta le modifiche.
 
 **L'anteprima.** Con la GitHub App, sotto l'esito c'è il link all'anteprima di Vercel dell'ultimo salvataggio. Il pannello la legge dallo stato del deploy che Vercel scrive su GitHub per il commit di testa del ramo dei contenuti, senza un token di Vercel. Finché il deploy si costruisce, la pagina lo dice e ricontrolla ogni 5 secondi, per 5 minuti al massimo. Se le preview del progetto Vercel sono protette, chi scrive deve poterle aprire: un account del team, o la protezione tolta sulle preview.
 

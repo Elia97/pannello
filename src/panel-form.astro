@@ -1,7 +1,9 @@
 ---
 import type { Field } from './fields.js'
 import { messages } from './messages.js'
+import PanelBodyPhoto from './panel-body-photo.astro'
 import PanelField from './panel-field.astro'
+import PanelIcon from './panel-icon.astro'
 import PanelSubmit from './panel-submit.astro'
 import type { FieldErrors } from './validation.js'
 
@@ -53,6 +55,7 @@ const idError = errors.entry
   {body !== undefined && (
     <div class="panel-field">
       <label for="body">{messages.body}</label>
+      <button type="button" class="panel-button panel-body-photo" data-body-photo-open><PanelIcon name="upload" />{messages.bodyPhoto}</button>
       <textarea id="body" name="body" rows="12" class="panel-body">{body}</textarea>
     </div>
   )}
@@ -64,6 +67,7 @@ const idError = errors.entry
     </p>
   </div>
 </form>
+{body !== undefined && <PanelBodyPhoto />}
 
 <style is:global>
   .panel-save-bar {
@@ -326,7 +330,8 @@ const idError = errors.entry
   @media (scripting: none) {
     .panel-item-actions,
     .panel-add,
-    .panel-photo-buttons {
+    .panel-photo-buttons,
+    .panel-field > .panel-body-photo {
       display: none;
     }
   }
