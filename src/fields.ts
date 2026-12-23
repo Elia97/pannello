@@ -28,7 +28,7 @@ export type Field =
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
   | (FieldBase & { kind: 'choices'; options: readonly string[]; max?: number })
-  | (FieldBase & { kind: 'group'; fields: Field[] })
+  | (FieldBase & { kind: 'group' | 'sequence'; fields: Field[] })
   | (FieldBase & { kind: 'list'; item: Field[]; max?: number })
   | (FieldBase & { kind: 'fixed'; value: string })
   | (FieldBase & { kind: 'date' })
@@ -124,6 +124,16 @@ function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
   return { ...base, kind: 'list', item, ...limit }
 }
 
+function sequenceFields(schema: z.ZodTuple, path: string): Field[] {
+  return schema._zod.def.items.map((item, index) => {
+    const element = item as z.ZodType
+    const at = `${path}.${index}`
+    const { required, defaultValue, meta } = unwrap(element)
+    if (!required || defaultValue !== undefined) throw new Error(`panel: unsupported optional element at "${at}"`)
+    return { ...describeField(String(index), element, at), label: meta.label ?? String(index + 1) }
+  })
+}
+
 export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
   return field.item.length === 1 && field.item[0]?.key === 'value'
 }
@@ -146,6 +156,8 @@ export function describeField(key: string, input: z.ZodType, path = key): Field 
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
   if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
   if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
+  if (schema instanceof z.ZodTuple && schema._zod.def.rest === null)
+    return { ...base, kind: 'sequence', fields: sequenceFields(schema, path) }
   throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
 }
 

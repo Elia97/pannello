@@ -31,6 +31,9 @@ export const pages = definePanelPages({
         file: 'src/content/contact/intro.yml',
         schema: z.strictObject({
           section: z.literal('intro'),
+          headline: z
+            .tuple([z.string().min(1).meta({ label: 'First line' }), z.string().min(1)])
+            .meta({ label: 'Headline' }),
           body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
           featured: z.boolean().default(true).meta({ label: 'Featured' }),
           width: z.enum(['wide', 'narrow']).default('narrow').meta({ label: 'Width' }),

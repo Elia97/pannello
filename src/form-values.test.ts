@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { heroSchema } from '../test/fixtures/sections.ts'
 import { describeField, describeObject } from './fields.ts'
-import { errorsByControl, formDataToValues } from './form-values.ts'
+import { errorsByControl, formDataToValues, withDefaults } from './form-values.ts'
 
 describe('formDataToValues', () => {
   it('ricostruisce l’oggetto in ordine di indice, tralasciando i facoltativi vuoti', () => {
@@ -82,6 +82,47 @@ describe('formDataToValues, le scelte multiple', () => {
     data.set('content.tags.1', 'news')
     data.set('content.tags.0', 'case')
     expect(formDataToValues(fields, data)).toEqual({ tags: ['case', 'news'] })
+  })
+})
+
+describe('le sequenze fisse', () => {
+  const link = z.strictObject({ label: z.string().optional(), blank: z.boolean().default(true) })
+  const fields = describeObject(
+    z.strictObject({
+      lines: z.tuple([z.string(), z.number()]),
+      links: z.tuple([link, link]).optional(),
+      rows: z.array(z.tuple([z.string(), z.string()])),
+    }),
+  )
+
+  it('diventano una lista lunga quanto lo schema, e una facoltativa vuota manca', () => {
+    const data = new FormData()
+    data.set('content.lines.1', '2')
+    data.set('content.lines.0', '')
+    data.set('content.links.0.blank', 'true')
+    data.set('content.rows.0.value.1', 'B')
+    data.set('content.rows.0.value.0', 'A')
+    expect(formDataToValues(fields, data)).toEqual({ lines: ['', 2], rows: [['A', 'B']] })
+    data.set('content.links.1.label', 'Two')
+    expect(formDataToValues(fields, data).links).toEqual([{ blank: true }, { label: 'Two', blank: false }])
+    expect(formDataToValues(fields, new FormData())).toEqual({ lines: [undefined, undefined], rows: [] })
+  })
+
+  it('si aprono con i default dei loro elementi, anche se nel file sono più corte', () => {
+    expect(withDefaults(fields, { links: [{ label: 'One' }] })).toEqual({
+      lines: [undefined, undefined],
+      links: [{ label: 'One', blank: true }, { blank: true }],
+    })
+    expect(withDefaults(fields, { lines: 'broken' })).toEqual({ lines: 'broken' })
+  })
+
+  it('l’errore di un elemento resta sul suo campo, anche in una lista', () => {
+    const errors = { 'content.lines.1': 'a', 'content.links.0.label': 'b', 'content.rows.2.1': 'c' }
+    expect(Object.keys(errorsByControl(fields, errors))).toEqual([
+      'content.lines.1',
+      'content.links.0.label',
+      'content.rows.2.value.1',
+    ])
   })
 })
 

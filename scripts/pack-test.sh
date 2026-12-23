@@ -181,11 +181,29 @@ checked content.comments true "${NEW_POST}" || fail "la voce nuova nasce senza i
 BEFORE="$(git hash-object src/content/contact/intro.yml)"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
   --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
-  --form-string content.section=intro --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
+  --form-string content.section=intro --form-string content.headline.0=Parliamo --form-string 'content.headline.1=del progetto.' \
+  --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
   --form-string content.featured=true --form-string content.width=narrow)"
 grep -q 'outcome=unchanged' <<< "${LOCATION}" || fail "salvare i default senza cambiare niente non lo dice: ${LOCATION}"
 [ "$(git hash-object src/content/contact/intro.yml)" = "${BEFORE}" ] || fail "salvare i default senza cambiare niente ha scritto il file"
 echo "✓ il modulo si apre con i default dello schema, e salvarli com'erano, con un testo su più righe, non tocca il file"
+
+FLAT_INTRO="$(tr -d '\n' <<< "${INTRO}")"
+grep -qE '<legend[^>]*>Headline</legend>.*First line</label>.*name="content.headline.0"[^>]* value="Parliamo".*>2</label>.*name="content.headline.1"[^>]* value="del progetto."' <<< "${FLAT_INTRO}" \
+  || fail "la sequenza fissa non ha un campo per posizione, con la sua etichetta"
+grep -q 'data-list="content.headline"' <<< "${INTRO}" && fail "la sequenza fissa si può allungare"
+save_headline() {
+  curl -sS --max-time 10 "$@" "${URL}?_action=panel.save&page=contact&section=intro&lang=it" \
+    --form-string page=contact --form-string section=intro --form-string lang=it --form-string "sha=${BEFORE}" \
+    --form-string content.section=intro --form-string content.headline.0=Parliamo \
+    --form-string $'content.body=Scrivici per un preventivo.\r\nRispondiamo in giornata.' \
+    --form-string content.featured=true --form-string content.width=narrow
+}
+grep -qE 'id="content-headline-1-error"[^>]*>Campo obbligatorio\.' <<< "$(save_headline --form-string content.headline.1=)" || fail "una posizione vuota non ha l'errore sul suo campo"
+LOCATION="$(save_headline -o /dev/null -w '%{redirect_url}' --form-string 'content.headline.1=di te.')"
+grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la sequenza fissa non si salva: ${LOCATION}"; }
+[ "$(sed -n '2,4p' src/content/contact/intro.yml)" = "$(printf 'headline:\n  - Parliamo\n  - "di te." # resta dopo il salvataggio')" ] || { cat src/content/contact/intro.yml; fail "la sequenza fissa salvata non è quella attesa"; }
+echo "✓ una sequenza fissa ha un campo per posizione, e salvarla riscrive solo la riga cambiata"
 
 grep -q 'data-action="/pannello/anteprima"' <<< "${PAGE}" || fail "la sezione con il componente non ha il canvas"
 grep -q 'data-panel-canvas-view' <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" && fail "una sezione senza componente ha il canvas"

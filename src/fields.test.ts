@@ -66,6 +66,30 @@ describe('describeField, le liste', () => {
   })
 })
 
+describe('describeField, le sequenze fisse', () => {
+  it('un campo per posizione, con l’etichetta dell’elemento o il suo numero', () => {
+    const lines = z.tuple([z.string().min(1).meta({ label: 'First line' }), z.number()]).meta({ label: 'Headline' })
+    expect(describeField('headline', lines)).toEqual({
+      key: 'headline',
+      label: 'Headline',
+      required: true,
+      kind: 'sequence',
+      fields: [
+        { key: '0', label: 'First line', required: true, kind: 'text', minLength: 1 },
+        { key: '1', label: '2', required: true, kind: 'number', integer: false },
+      ],
+    })
+  })
+
+  it('si ferma su una coda aperta e su un elemento che può mancare, con il percorso', () => {
+    const open = z.tuple([z.string()], z.string())
+    expect(() => describeField('lines', open, 'hero.lines')).toThrow('unsupported schema type "tuple" at "hero.lines"')
+    for (const element of [z.string().optional(), z.string().default('x')])
+      expect(() => describeField('lines', z.tuple([z.string(), element]))).toThrow('optional element at "lines.1"')
+    expect(() => describeField('lines', z.tuple([z.bigint()]))).toThrow('at "lines.0"')
+  })
+})
+
 describe('describeField, i numeri', () => {
   it('un numero con i limiti dello schema, intero o no', () => {
     expect(describeField('order', z.number().int().min(0).meta({ label: 'Position' }))).toEqual({

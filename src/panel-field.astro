@@ -24,13 +24,14 @@ const { field, name, value, errors = {}, focus, insideOptional = false } = Astro
 const items = Array.isArray(value) ? value : []
 const record = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
 const itemValue = (item: unknown, key: string) =>
-  typeof item === 'object' && item !== null ? (item as Record<string, unknown>)[key] : item
+  typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>)[key] : item
 const error = errors[name]
 const focused = name === focus
 const ids = fieldIds(name, field.hint, error)
 
-const children = field.kind === 'group' ? field.fields : []
-const image = children[0]?.kind === 'image' ? children[0] : undefined
+const nests = field.kind === 'group' || field.kind === 'sequence'
+const children = nests ? field.fields : []
+const image = field.kind === 'group' && children[0]?.kind === 'image' ? children[0] : undefined
 const imageName = `${name}.${image?.key}`
 const nested = (child: Field) => ({
   field: child,
@@ -44,7 +45,7 @@ const newItem = field.kind === 'list' ? withDefaults(field.item, {}) : {}
 const opened = openItems(name, items.length, errors)
 ---
 
-{field.kind !== 'group' && field.kind !== 'list' && (
+{field.kind !== 'group' && field.kind !== 'sequence' && field.kind !== 'list' && (
   <PanelControl field={field} name={name} value={value} required={field.required && !insideOptional} error={error} focus={focused} />
 )}
 
@@ -60,7 +61,7 @@ const opened = openItems(name, items.length, errors)
   </PanelPhoto>
 )}
 
-{field.kind === 'group' && !image && (
+{nests && !image && (
   <PanelGroup label={`${field.label}${field.required ? '' : messages.optional}`} ids={ids} hint={field.hint} error={error}>
     <div class="panel-group-fields">
       {children.map((child) => <Astro.self {...nested(child)} />)}

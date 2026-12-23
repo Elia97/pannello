@@ -9,12 +9,19 @@ function asRecord(value: unknown): Values {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Values) : {}
 }
 
+function elementAt(schema: z.ZodType, index: number): z.ZodType | undefined {
+  if (schema instanceof z.ZodTuple) return schema._zod.def.items[index] as z.ZodType | undefined
+  return schema instanceof z.ZodArray ? (schema.element as z.ZodType) : undefined
+}
+
 function omitInside(schema: z.ZodType, current: unknown, next: unknown): unknown {
   if (schema instanceof z.ZodObject) return omitDefaults(schema, asRecord(current), asRecord(next))
-  if (!(schema instanceof z.ZodArray && Array.isArray(next))) return next
-  const { schema: element } = unwrap(schema.element as z.ZodType)
+  if (!Array.isArray(next)) return next
   const items = Array.isArray(current) ? current : []
-  return next.map((item, index) => omitInside(element, items[index], item))
+  return next.map((item, index) => {
+    const element = elementAt(schema, index)
+    return element ? omitInside(unwrap(element).schema, items[index], item) : item
+  })
 }
 
 function impliedValue(schema: z.ZodType): unknown {

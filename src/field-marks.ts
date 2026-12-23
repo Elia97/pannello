@@ -37,7 +37,10 @@ function markValue(field: Field, value: unknown, name: string): unknown {
     return typeof value === 'string' && field.inputType === undefined ? markText(value, name) : value
   if (field.kind === 'group')
     return field.fields[0]?.kind === 'image' ? value : markFields(field.fields, value as Record<string, unknown>, name)
-  if (field.kind !== 'list' || !Array.isArray(value)) return value
+  if (!Array.isArray(value)) return value
+  if (field.kind === 'sequence')
+    return field.fields.map((item, index) => markValue(item, value[index], `${name}.${index}`))
+  if (field.kind !== 'list') return value
   const [scalar] = field.item
   return value.map((item, index) =>
     scalar && isScalarList(field)

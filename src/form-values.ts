@@ -31,7 +31,7 @@ function hasContent(fields: Field[], raw: Tree | string | undefined): boolean {
   const onlySwitches = fields.every(isSwitch)
   return fields.some((field) => {
     const value = raw[field.key]
-    if (field.kind === 'group') return hasContent(field.fields, value)
+    if (field.kind === 'group' || field.kind === 'sequence') return hasContent(field.fields, value)
     const untouched = isSwitch(field) && value === String(field.defaultValue)
     return hasText(value) && (onlySwitches || !untouched)
   })
@@ -56,12 +56,17 @@ function toItem(field: Extract<Field, { kind: 'list' }>, entry: Tree | string | 
   return scalar && isScalarList(field) ? toValue(scalar, entry.value) : toObject(field.item, entry)
 }
 
+function toFields(field: Extract<Field, { fields: Field[] }>, raw: Tree | string | undefined): unknown {
+  if (!field.required && !hasContent(field.fields, raw)) return undefined
+  const tree = typeof raw === 'object' ? raw : {}
+  return field.kind === 'sequence'
+    ? field.fields.map((item) => toValue(item, tree[item.key]))
+    : toObject(field.fields, tree)
+}
+
 function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'fixed') return field.value
-  if (field.kind === 'group') {
-    if (!field.required && !hasContent(field.fields, raw)) return undefined
-    return toObject(field.fields, typeof raw === 'object' ? raw : {})
-  }
+  if (field.kind === 'group' || field.kind === 'sequence') return toFields(field, raw)
   if (field.kind === 'choices') return byIndex(raw)
   if (field.kind === 'list') return byIndex(raw).map((entry) => toItem(field, entry))
   if (field.kind === 'toggle') return raw === 'true'
@@ -92,6 +97,12 @@ function isRecord(value: unknown): value is Values {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function sequenceDefaults(field: Extract<Field, { fields: Field[] }>, value: unknown): unknown {
+  if (value === undefined && !field.required) return undefined
+  const items = value === undefined ? [] : value
+  return Array.isArray(items) ? field.fields.map((item, index) => withDefault(item, items[index])) : items
+}
+
 function withDefault(field: Field, value: unknown): unknown {
   // Zod dà il default com'è, senza passarlo dallo schema: i default dei campi al suo interno non valgono.
   if (value === undefined && field.defaultValue !== undefined) return field.defaultValue
@@ -99,6 +110,7 @@ function withDefault(field: Field, value: unknown): unknown {
     if (value === undefined) return field.required ? withDefaults(field.fields, {}) : undefined
     return isRecord(value) ? withDefaults(field.fields, value) : value
   }
+  if (field.kind === 'sequence') return sequenceDefaults(field, value)
   if (field.kind === 'list' && Array.isArray(value))
     return value.map((item) => (isRecord(item) ? withDefaults(field.item, item) : item))
   return value
@@ -116,10 +128,10 @@ export function withDefaults(fields: Field[], values: Values): Values {
 function controlPath(fields: Field[], [key, ...rest]: string[]): string[] {
   if (key === undefined) return []
   const field = fields.find((candidate) => candidate.key === key)
-  if (field?.kind === 'group') return [key, ...controlPath(field.fields, rest)]
+  if (field?.kind === 'group' || field?.kind === 'sequence') return [key, ...controlPath(field.fields, rest)]
   const [index, ...inner] = rest
   if (field?.kind !== 'list' || index === undefined) return [key, ...rest]
-  return [key, index, ...(isScalarList(field) ? ['value'] : controlPath(field.item, inner))]
+  return [key, index, ...controlPath(field.item, isScalarList(field) ? ['value', ...inner] : inner)]
 }
 
 export function errorsByControl(fields: Field[], errors: Record<string, string>): Record<string, string> {
