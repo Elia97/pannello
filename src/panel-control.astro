@@ -7,7 +7,7 @@ import PanelPhoto from './panel-photo.astro'
 import PanelToggle from './panel-toggle.astro'
 
 interface Props {
-  field: Exclude<Field, { kind: 'group' | 'list' }>
+  field: Exclude<Field, { kind: 'group' | 'sequence' | 'list' }>
   name: string
   value: unknown
   required: boolean

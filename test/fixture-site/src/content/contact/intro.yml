@@ -1,4 +1,7 @@
 section: intro
+headline:
+  - Parliamo
+  - "del progetto." # resta dopo il salvataggio
 body: |-
   Scrivici per un preventivo.
   Rispondiamo in giornata.

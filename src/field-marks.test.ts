@@ -1,3 +1,4 @@
+import { z } from 'astro/zod'
 import { describe, expect, it } from 'vitest'
 
 import { heroSchema, introSchema } from '../test/fixtures/sections.ts'
@@ -28,6 +29,16 @@ describe('i campi marcati', () => {
     const lines = String(marked.subtitle).split('\r\n')
     expect(lines.map(names)).toEqual([['content.subtitle'], [], ['content.subtitle']])
     expect(readMarks(String(marked.subtitle)).names).toEqual(['content.subtitle'])
+  })
+
+  it('ogni posizione di una sequenza fissa porta il suo nome', () => {
+    const fields = describeObject(
+      z.strictObject({ lines: z.tuple([z.string(), z.number(), z.strictObject({ label: z.string() })]) }),
+    )
+    const [first, second, third] = markFields(fields, { lines: ['One', 2, { label: 'Three' }] }).lines as unknown[]
+    expect(names(first)).toEqual(['content.lines.0'])
+    expect(second).toBe(2)
+    expect(names((third as { label: string }).label)).toEqual(['content.lines.2.label'])
   })
 
   it('non marca indirizzi, scelte, valori fissi e immagini', () => {

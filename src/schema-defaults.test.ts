@@ -56,6 +56,14 @@ describe('omitDefaults', () => {
     })
     expect(omitDefaults(schema, {}, { links: [{ label: 'A', blank: false }] })).toEqual({ links: [{ label: 'A' }] })
   })
+
+  it('vale in ogni posizione di una sequenza fissa, con lo schema della sua', () => {
+    const fixed = z.strictObject({ pair: z.tuple([z.string(), link, link]) })
+    const next = { pair: ['T', { label: 'A', blank: false }, { label: 'B', blank: false }] }
+    expect(omitDefaults(fixed, { pair: ['T', { label: 'A' }, { label: 'B', blank: true }] }, next)).toEqual({
+      pair: ['T', { label: 'A' }, { label: 'B', blank: false }],
+    })
+  })
 })
 
 describe('il salvataggio di una voce', () => {
