@@ -4,10 +4,11 @@ import { collections, hasCanvas, languages, pages, route } from 'virtual:pannell
 
 import { loginPath, readAccessConfig, readSession } from './access.js'
 import { entryQuery } from './collections.js'
-import { countEntries, entryTitle, findFile, listEntries } from './entries.js'
+import { findFile } from './entries.js'
 import { readEntry } from './entry-document.js'
+import { countEntries, entryTitle, listEntries } from './entry-list.js'
 import { describeObject } from './fields.js'
-import { languageName, submittedEntry, submittedForm } from './form-state.js'
+import { type Editor, languageName, submittedEntry, submittedForm } from './form-state.js'
 import { withDefaults } from './form-values.js'
 import { messages } from './messages.js'
 import { notice, pageNotice } from './notices.js'
@@ -26,9 +27,9 @@ import PanelPreview from './panel-preview.astro'
 import PanelRemove from './panel-remove.astro'
 import PanelStatus from './panel-status.astro'
 import PanelSubmit from './panel-submit.astro'
+import { fillReferences, localizeReferences, referenceErrors } from './references.js'
 import { targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
-import type { FieldErrors } from './validation.js'
 import { goneUrl, type PanelView, panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.js'
 
 if (Astro.getActionResult(actions.panel.signOut)?.data)
@@ -68,21 +69,9 @@ if (published?.data) return Astro.redirect(panelUrl(route, viewQuery(view), 'pub
 const failure = saved?.error ?? savedEntry?.error ?? created?.error ?? removed?.error ?? published?.error
 const lang = viewLang(view)
 const local = store.mode === 'local'
+const source = { store, collections, languages }
 const urlOf = (query: string) => panelUrl(route, query)
 const here = (action: string) => [action, viewQuery(view)].filter(Boolean).join('&')
-
-interface Editor {
-  action: string
-  busy: 'save' | 'create'
-  submit: string
-  note: string
-  hidden: Record<string, string | undefined>
-  fields: ReturnType<typeof describeObject>
-  values: Record<string, unknown>
-  errors: FieldErrors
-  body?: string | undefined
-  entryId?: string | undefined
-}
 
 let title: string = messages.home
 let note: string | undefined
@@ -100,8 +89,10 @@ if (view.kind === 'home') {
 } else if (view.kind === 'section') {
   const { target } = view
   stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
-  const current = submitted && !stale ? undefined : await store.read(target.file)
-  const fields = describeObject(target.entry.schema)
+  const keeps = submitted !== undefined && !stale
+  const current = keeps ? await findFile(store, target.file) : await store.read(target.file)
+  const written = readEntry(current?.text ?? '', 'yaml').values
+  const fields = await fillReferences(source, describeObject(target.entry.schema), target.lang, written)
   title = `${pages[target.page]?.title} · ${target.entry.title}`
   trail = { parent: pages[target.page]?.title, current: target.entry.title }
   editor = {
@@ -113,11 +104,11 @@ if (view.kind === 'home') {
       page: target.page,
       section: target.section,
       lang: target.lang,
-      sha: submitted && !stale ? submitted.sha : current?.sha,
+      sha: keeps ? submitted.sha : current?.sha,
     },
     fields,
-    values: submitted?.values ?? withDefaults(fields, readEntry(current?.text ?? '', 'yaml').values),
-    errors: submitted?.errors ?? {},
+    values: submitted?.values ?? withDefaults(fields, written),
+    errors: submitted ? { ...referenceErrors(fields, submitted.values), ...submitted.errors } : {},
   }
 } else if (view.kind === 'entry') {
   const { target } = view
@@ -125,10 +116,10 @@ if (view.kind === 'home') {
   const kept = savedEntry?.error && form ? submittedEntry(definition, languages, form) : undefined
   stale = kept !== undefined && savedEntry?.error?.code === 'CONFLICT'
   const keeps = kept !== undefined && !stale
-  const current = keeps ? undefined : await findFile(store, target.file)
+  const current = await findFile(store, target.file)
   if (!keeps && !current) return Astro.redirect(goneUrl(route, target), 303)
-  const read = current ? readEntry(current.text, definition.format) : undefined
-  const fields = describeObject(definition.schema)
+  const read = readEntry(current?.text ?? '', definition.format)
+  const fields = await fillReferences(source, describeObject(definition.schema), target.lang, read.values)
   const label = current ? entryTitle(current.text, definition, target.entry) : target.entry
   title = `${definition.title} · ${label}`
   note = messages.entryAddress(target.entry)
@@ -145,9 +136,9 @@ if (view.kind === 'home') {
       sha: keeps ? kept.sha : current?.sha,
     },
     fields,
-    values: kept?.values ?? withDefaults(fields, read?.values ?? {}),
-    errors: kept?.errors ?? {},
-    body: definition.format === 'markdown' ? (kept?.body ?? read?.body ?? '') : undefined,
+    values: kept?.values ?? withDefaults(fields, read.values),
+    errors: kept ? { ...referenceErrors(fields, kept.values), ...kept.errors } : {},
+    body: definition.format === 'markdown' ? (kept?.body ?? read.body) : undefined,
   }
   back = {
     href: urlOf(entryQuery({ collection: target.collection, lang })),
@@ -156,8 +147,9 @@ if (view.kind === 'home') {
 } else if (view.kind === 'new') {
   const { definition } = view
   const kept = created?.error && form ? submittedEntry(definition, languages, form) : undefined
-  const errors = { ...kept?.errors }
-  const fields = describeObject(definition.schema)
+  const fields = await fillReferences(source, describeObject(definition.schema), view.lang)
+  const cited = kept ? await localizeReferences(source, fields, kept.values, view.lang) : undefined
+  const errors = { ...cited?.errors, ...kept?.errors }
   if (created?.error?.code === 'CONFLICT') errors.entry = created.error.message
   title = messages.newEntryTitle(definition.title)
   trail = { parent: definition.title, current: messages.newEntryTrail }

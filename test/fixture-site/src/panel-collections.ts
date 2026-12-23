@@ -1,3 +1,4 @@
+import { reference } from 'astro:content'
 import { definePanelCollections } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
@@ -32,6 +33,17 @@ export const collections = definePanelCollections({
         .array(z.enum(['guide', 'news']))
         .meta({ label: 'Tags' })
         .optional(),
+      service: reference('services').meta({ label: 'Service' }).optional(),
+    }),
+  },
+  offers: {
+    title: 'Offers',
+    folder: 'src/content/offers',
+    format: 'yaml',
+    schema: z.strictObject({
+      title: z.string().min(1).meta({ label: 'Title' }),
+      service: reference('services').meta({ label: 'Service' }),
+      extras: z.array(reference('services')).max(2).meta({ label: 'Extras' }).default([]),
     }),
   },
 })

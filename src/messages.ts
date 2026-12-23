@@ -17,6 +17,8 @@ export const messages = {
   invalidEmail: 'Scrivi un indirizzo email, come nome@esempio.it.',
   choose: 'Scegli una delle opzioni.',
   invalidValue: 'Valore non valido.',
+  missingReference: (id: string) => `La voce «${id}» non c’è più: scegline un’altra.`,
+  untranslatedReference: (id: string) => `La voce «${id}» non c’è in tutte le lingue del sito: scegline un’altra.`,
   stale:
     'Il contenuto è cambiato da quando hai aperto la pagina. Il modulo tiene quanto hai scritto: salvalo di nuovo per sostituire la versione attuale, o ricarica la versione attuale e perdi le modifiche.',
   reloadCurrent: 'Ricarica la versione attuale',
@@ -58,6 +60,9 @@ export const messages = {
   publish: 'Pubblica',
   optional: ' (facoltativo)',
   none: 'Nessuno',
+  noReference: 'Nessuna',
+  chooseReference: 'Scegli una voce',
+  goneReference: (id: string) => `${id} (non c’è più)`,
   atMost: (max: number) => ` (al massimo ${max})`,
   moveUp: 'Sposta su',
   moveDown: 'Sposta giù',

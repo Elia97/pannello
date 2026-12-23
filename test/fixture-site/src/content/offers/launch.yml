@@ -1,0 +1,5 @@
+title: Lancio
+service: web # resta dopo il salvataggio
+extras:
+  - retired
+  - web

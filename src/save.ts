@@ -1,6 +1,6 @@
 import type { z } from 'astro/zod'
 
-import type { EntryFormat } from './collections.ts'
+import type { EntryFormat, PanelCollections } from './collections.ts'
 import {
   ContentConflictError,
   type ContentStore,
@@ -14,9 +14,10 @@ import { type EntryContent, readEntry, rewriteEntry } from './entry-document.ts'
 import { describeObject } from './fields.ts'
 import { formDataToValues } from './form-values.ts'
 import { messages } from './messages.ts'
+import { fillReferences, type ReferenceSource, referenceErrors } from './references.ts'
 import { omitDefaults } from './schema-defaults.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
-import { validateContent } from './validation.ts'
+import { type FieldErrors, validateContent } from './validation.ts'
 
 export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
 
@@ -41,6 +42,7 @@ export interface EditTarget {
   file: string
   schema: z.ZodObject
   format: EntryFormat
+  lang: string | undefined
 }
 
 export interface Saved {
@@ -64,12 +66,20 @@ export function validContent(schema: z.ZodObject, format: EntryFormat, data: For
   return { values, body: format === 'markdown' ? submittedBody(data) : '' }
 }
 
-export async function saveFile(store: ContentStore, target: EditTarget, data: FormData): Promise<Saved> {
+export function requireNoErrors(errors: FieldErrors): void {
+  if (Object.keys(errors).length > 0) throw new PanelError('BAD_REQUEST', messages.invalid)
+}
+
+export async function saveFile(source: ReferenceSource, target: EditTarget, data: FormData): Promise<Saved> {
+  const { store } = source
   const baseSha = data.get('sha')
   if (typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
   const content = validContent(target.schema, target.format, data)
   const current = await store.read(target.file)
-  const values = omitDefaults(target.schema, readEntry(current.text, target.format).values, content.values)
+  const written = readEntry(current.text, target.format).values
+  const fields = await fillReferences(source, describeObject(target.schema), target.lang, written)
+  requireNoErrors(referenceErrors(fields, content.values))
+  const values = omitDefaults(target.schema, written, content.values)
   const text = rewriteEntry(current.text, target.format, { ...content, values })
   if (text === current.text && current.sha === baseSha) return { sha: current.sha, changed: false }
   try {
@@ -83,11 +93,12 @@ export async function saveFile(store: ContentStore, target: EditTarget, data: Fo
 
 export async function saveSection(
   pages: PanelPages,
+  collections: PanelCollections,
   languages: PanelLanguages | null,
   store: ContentStore | undefined,
   data: FormData,
 ): Promise<SaveResult> {
-  const active = requireStore(store)
+  const source = { store: requireStore(store), collections, languages }
   const target = findTarget(pages, languages, {
     page: data.get('page'),
     section: data.get('section'),
@@ -95,7 +106,7 @@ export async function saveSection(
   })
   if (!target) throw new PanelError('BAD_REQUEST', messages.missingSection)
   const { page, section, lang } = target
-  const saved = await saveFile(active, { file: target.file, schema: target.entry.schema, format: 'yaml' }, data)
+  const saved = await saveFile(source, { file: target.file, schema: target.entry.schema, format: 'yaml', lang }, data)
   return { page, section, lang, ...saved }
 }
 

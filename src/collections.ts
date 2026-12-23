@@ -1,6 +1,7 @@
 import type { z } from 'astro/zod'
 
 import { describeObject } from './fields.ts'
+import { mapReferenceFields, type ReferenceField } from './map-fields.ts'
 import type { PanelComponent, PanelLanguages } from './sections.ts'
 
 export type EntryFormat = 'yaml' | 'markdown'
@@ -30,7 +31,13 @@ export interface EntryRequest {
 }
 
 export function definePanelCollections<T extends PanelCollections>(collections: T): T {
-  for (const [name, { schema }] of Object.entries(collections)) describeObject(schema, name)
+  for (const [name, { schema }] of Object.entries(collections)) {
+    const check = (field: ReferenceField, path: string) => {
+      findReferenced(collections, field.collection, path)
+      return field
+    }
+    mapReferenceFields(describeObject(schema, name), check, name)
+  }
   return collections
 }
 
@@ -44,9 +51,21 @@ function extension(format: EntryFormat): string {
   return format === 'markdown' ? '.md' : '.yml'
 }
 
+function isDefaultLanguage(lang: string | undefined, languages: PanelLanguages | null): boolean {
+  return !languages || lang === undefined || lang === languages.default
+}
+
 export function entryFolder(folder: string, lang: string | undefined, languages: PanelLanguages | null): string {
-  if (!languages || lang === undefined || lang === languages.default) return folder
-  return `${folder}/${lang}`
+  return isDefaultLanguage(lang, languages) ? folder : `${folder}/${lang}`
+}
+
+export function referenceTo(id: string, lang: string | undefined, languages: PanelLanguages | null): string {
+  return isDefaultLanguage(lang, languages) ? id : `${lang}/${id}`
+}
+
+export function unlocalizedId(id: string, languages: PanelLanguages | null): string {
+  const slash = id.indexOf('/')
+  return languages?.all.includes(id.slice(0, slash)) ? id.slice(slash + 1) : id
 }
 
 export function entryFile(
@@ -65,6 +84,12 @@ export function entryFiles(definition: PanelCollection, id: string, languages: P
 
 export function findCollection(collections: PanelCollections, id: unknown): PanelCollection | undefined {
   return typeof id === 'string' && Object.hasOwn(collections, id) ? collections[id] : undefined
+}
+
+export function findReferenced(collections: PanelCollections, name: string, path: string): PanelCollection {
+  const definition = findCollection(collections, name)
+  if (!definition) throw new Error(`panel: unknown collection "${name}" at "${path}"`)
+  return definition
 }
 
 export function pickLanguage(languages: PanelLanguages | null, lang: unknown): string | undefined {

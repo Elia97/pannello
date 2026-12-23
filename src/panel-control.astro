@@ -4,6 +4,7 @@ import type { Field } from './fields.js'
 import PanelChoices from './panel-choices.astro'
 import PanelInput from './panel-input.astro'
 import PanelPhoto from './panel-photo.astro'
+import PanelReference from './panel-reference.astro'
 import PanelToggle from './panel-toggle.astro'
 import { textLines } from './text-lines.js'
 
@@ -29,7 +30,10 @@ const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(c
 {field.kind === 'fixed' && <input type="hidden" name={name} value={field.value} />}
 {isInput(field) && <PanelInput field={field} name={name} value={text} required={required} error={error} focus={focus} />}
 {field.kind === 'toggle' && <PanelToggle field={field} name={name} checked={text === 'true'} error={error} focus={focus} />}
-{(field.kind === 'choice' || field.kind === 'choices') && (
+{field.kind === 'reference' && (
+  <PanelReference field={field} name={name} value={value} required={required} error={error} focus={focus} />
+)}
+{(field.kind === 'choice' || field.kind === 'choices' || field.kind === 'references') && (
   <PanelChoices field={field} name={name} value={value} error={error} focus={focus} />
 )}
 {field.kind === 'image' && <PanelPhoto field={field} name={name} value={text} error={error} focus={focus} />}

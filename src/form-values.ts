@@ -1,4 +1,5 @@
 import { type Field, isScalarList } from './fields.ts'
+import { referenceId } from './reference-id.ts'
 import { textOrList } from './text-lines.ts'
 
 type Values = Record<string, unknown>
@@ -65,10 +66,20 @@ function toFields(field: Extract<Field, { fields: Field[] }>, raw: Tree | string
     : toObject(field.fields, tree)
 }
 
+function toReferences(
+  field: Extract<Field, { kind: 'references' }>,
+  raw: Tree | string | undefined,
+): unknown[] | undefined {
+  const ids = byIndex(raw)
+  return ids.length === 0 && !field.required && field.min ? undefined : ids
+}
+
 function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'fixed') return field.value
   if (field.kind === 'group' || field.kind === 'sequence') return toFields(field, raw)
   if (field.kind === 'choices') return byIndex(raw)
+  if (field.kind === 'reference') return referenceId(raw)
+  if (field.kind === 'references') return toReferences(field, raw)
   if (field.kind === 'list') return byIndex(raw).map((entry) => toItem(field, entry))
   if (field.kind === 'toggle') return raw === 'true'
   if (field.kind === 'number') return toNumber(raw)

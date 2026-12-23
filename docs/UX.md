@@ -140,6 +140,8 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   giù e Togli, con l'icona e il nome per chi non vede. All'apertura è aperto il primo elemento, o
   quelli con un errore. «Aggiungi» spento dice perché (CL-CA2).
 - **Una lista di opzioni fisse**, come i Filtri di un lavoro, è un gruppo di caselle.
+- **Un riferimento a una voce** di una raccolta è un menu a scelta con i titoli delle voci, perché
+  possono essere tante; più riferimenti sono un gruppo di caselle.
 - **Sul telefono i campi scrivono a 16 px**, non a 14: sotto i 16 px Safari su iPhone ingrandisce
   la pagina quando un campo prende il fuoco.
 - **I gruppi** hanno l'etichetta sopra e i campi rientrati, con una riga a sinistra.
