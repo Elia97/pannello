@@ -17,12 +17,16 @@ function buttons(): NodeListOf<HTMLButtonElement> {
   return document.querySelectorAll<HTMLButtonElement>('[data-panel-busy] button[type="submit"], button[form]')
 }
 
+function isUploading(form: HTMLFormElement): boolean {
+  return form.id === 'panel-form' && document.querySelector('[data-image-file]:disabled') !== null
+}
+
 function onSubmit(event: SubmitEvent): void {
   const form = event.target
   if (!(form instanceof HTMLFormElement)) return
   const label = LABELS[form.dataset.panelBusy ?? '']
   if (!label) return
-  if (form.querySelector('[data-image-file]:disabled')) {
+  if (isUploading(form)) {
     event.preventDefault()
     showNotice('upload')
     return

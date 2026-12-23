@@ -102,6 +102,18 @@ describe('il caricamento di una foto', () => {
   })
 })
 
+describe('il caricamento nella finestra della foto nel corpo', () => {
+  it('dice di inserire la foto nel testo, non di salvare', async () => {
+    const dialog = document.createElement('dialog')
+    dialog.append(...document.body.children)
+    document.body.append(dialog)
+    signUpload.mockResolvedValue({ data: SIGNED })
+    respond(200, { secure_url: UPLOADED })
+    await uploadImage(fileInput(cat()))
+    expect(status().textContent).toBe('Foto caricata: ora inseriscila nel testo.')
+  })
+})
+
 describe('il caricamento che non riesce', () => {
   it('mostra il messaggio della firma rifiutata, e non chiama Cloudinary', async () => {
     signUpload.mockResolvedValue({ error: { message: 'Il caricamento delle foto non è configurato su questo sito.' } })

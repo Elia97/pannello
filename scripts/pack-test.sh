@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -181,6 +181,10 @@ grep -q 'type="date"' <<< "${POST}" || fail "il post non ha il campo data"
 grep -q 'role="switch"' <<< "${POST}" || fail "il post non ha il sì/no"
 grep -qE 'type="checkbox" name="content.tags.[01]" value="guide"' <<< "${POST}" || fail "il post non ha la scelta multipla"
 grep -q 'name="body"' <<< "${POST}" || fail "il post non ha il corpo"
+grep -qE '<button[^>]* data-body-photo-open' <<< "${POST}" || fail "accanto al corpo non c'è «Inserisci una foto»"
+grep -qE '</form>\s*<dialog[^>]* data-body-photo' <<< "$(tr -d '\n' <<< "${POST}")" || fail "la finestra della foto non sta fuori dal modulo"
+grep -qE 'name="body-photo.alt"[^>]* required' <<< "${POST}" || fail "la foto nel corpo non chiede il testo alternativo"
+grep -q 'data-body-photo' <<< "${PAGE}" && fail "una sezione, che non ha un corpo, offre la foto nel testo"
 LOCATION="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=posts&entry=hello&lang=en" \
   --form-string collection=posts --form-string entry=hello --form-string lang=en \
   --form-string "sha=$(git hash-object src/content/posts/en/hello.md)" \
@@ -258,8 +262,8 @@ grep -q '"content.title":"Campo obbligatorio."}422$' <<< "$(canvas "${CANVAS}" -
 grep -q '403$' <<< "$(canvas "${CANVAS}" -H 'x-forwarded-for: 203.0.113.7' --form-string lang=it --form-string content.title=x)" || fail "da fuori, senza sessione, il canvas risponde"
 [ "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "${CANVAS}")" = 405 ] || fail "il canvas risponde a un GET"
 ENTRY="$(curl -sS --max-time 10 "${CANVAS}" --form-string collection=posts --form-string entry=hello --form-string lang=it \
-  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string 'body=One **two**.')"
-grep -q '<p>One <strong>two</strong>.</p>' <<< "${ENTRY}" || fail "il canvas non trasforma il Markdown della voce"
+  --form-string content.title=Hello --form-string content.pubDate=2026-02-01 --form-string 'body=One **two**. ![A \[new\] lab](https://res.cloudinary.com/demo/image/upload/lab.jpg)')"
+grep -q '<p>One <strong>two</strong>. <img src="https://res.cloudinary.com/demo/image/upload/lab.jpg" alt="A \[new\] lab"></p>' <<< "${ENTRY}" || fail "il canvas non trasforma il Markdown della voce, con la sua foto"
 grep -rlE 'site-hero' dist/server | grep -q . || fail "la build non ha il CSS del sito per il canvas"
 grep -oE '"route":"/pannello","[^}]*"styles":\[[^]]*' -r dist/server | grep -q 'site-hero' && fail "nella build il CSS del sito è nella pagina del pannello"
 grep -rqE '\.panel-canvas-frame\{[^}]*overflow:clip' dist || fail "il riquadro del canvas può scorrere: un clic su un testo decentrato lo sposta"

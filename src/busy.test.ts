@@ -49,13 +49,6 @@ describe('l’attesa su Salva e Pubblica', () => {
     expect(button('[data-panel-busy="save"]').textContent).toBe('Salva le modifiche')
   })
 
-  it('Salva aspetta la fine del caricamento di una foto', () => {
-    ;(form('[data-panel-busy="save"]').querySelector('[data-image-file]') as HTMLInputElement).disabled = true
-    expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
-    expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
-    expect(status().textContent).toBe('Aspetta')
-  })
-
   it('il Salva in cima, fuori dal modulo, mette in attesa sé stesso e spegne quello in fondo', () => {
     const top = document.querySelector('#top') as HTMLButtonElement
     submit('[data-panel-busy="save"]', top)
@@ -88,5 +81,21 @@ describe('l’attesa su Salva e Pubblica', () => {
     onPageShow({ persisted: true } as PageTransitionEvent)
     expect(button('[data-panel-busy="publish"]').querySelector('svg')).not.toBeNull()
     expect(button('[data-panel-busy="publish"]').textContent).toBe('Pubblica')
+  })
+})
+
+describe('Salva e le foto in caricamento', () => {
+  it('Salva aspetta la fine del caricamento di una foto', () => {
+    ;(form('[data-panel-busy="save"]').querySelector('[data-image-file]') as HTMLInputElement).disabled = true
+    expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
+    expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
+    expect(status().textContent).toBe('Aspetta')
+  })
+
+  it('aspetta anche una foto del corpo, che si carica fuori dal modulo, e Pubblica no', () => {
+    document.body.insertAdjacentHTML('beforeend', '<dialog><input type="file" data-image-file disabled /></dialog>')
+    expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
+    expect(status().textContent).toBe('Aspetta')
+    expect(submit('[data-panel-busy="publish"]').defaultPrevented).toBe(false)
   })
 })

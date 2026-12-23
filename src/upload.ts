@@ -15,7 +15,7 @@ interface CloudinaryResponse {
 
 type Tone = 'success' | 'error'
 
-function showState(field: Element, message: string, tone?: Tone): void {
+export function showState(field: Element, message: string, tone?: Tone): void {
   const status = field.querySelector('[data-image-status]')
   if (!status) return
   status.textContent = message
@@ -72,7 +72,7 @@ export async function uploadImage(input: HTMLInputElement): Promise<void> {
       return
     }
     src.value = await sendToCloudinary(data as SignedUpload, file)
-    showState(field, messages.uploaded, 'success')
+    showState(field, field.closest('dialog') ? messages.bodyPhotoUploaded : messages.uploaded, 'success')
   } catch (error) {
     console.error('[panel:upload]', error)
     showState(field, messages.uploadFailed, 'error')
@@ -85,15 +85,19 @@ export async function uploadImage(input: HTMLInputElement): Promise<void> {
   }
 }
 
-function removePhoto(field: Element): void {
+export function clearPhoto(field: Element): void {
   const src = field.querySelector<HTMLInputElement>('[data-image-src]')
   if (src) src.value = ''
   const texts = field.closest('[data-photo]')?.querySelectorAll<HTMLInputElement>('input[type="text"]') ?? []
   for (const text of texts) text.value = ''
   showPhoto(field, '')
+}
+
+function removePhoto(field: Element): void {
+  clearPhoto(field)
   showState(field, messages.imageRemoved)
   field.querySelector<HTMLElement>('[data-image-file]')?.focus()
-  announceChange(src)
+  announceChange(field.querySelector('[data-image-src]'))
 }
 
 export function onChange(event: Event): void {

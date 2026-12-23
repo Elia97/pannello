@@ -148,6 +148,10 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
 - **Il campo immagine** mostra l'anteprima, «Carica una foto» (poi «Carica un'altra foto») e lo
   stato del caricamento accanto; l'indirizzo della foto non si mostra, resta un campo nascosto.
   Dove la foto è facoltativa c'è anche «Togli la foto», che svuota pure il testo alternativo.
+- **Una foto nel corpo di un documento** si aggiunge da «Inserisci una foto», sopra il testo: una
+  finestra del kit (Dialog) con il campo immagine, il testo alternativo obbligatorio, «Annulla» e
+  «Inserisci nel testo», che scrive la riga Markdown nel punto del cursore. In Figma non c'è: è
+  nata dopo, per gli articoli con molte foto (#61).
 - **Le lingue**, in un sito che ne ha più d'una, sono una fila di pulsanti sopra il titolo, e il
   titolo dice quale è aperta.
 - **L'accesso** è una scheda al centro, con il logo e il nome del sito.

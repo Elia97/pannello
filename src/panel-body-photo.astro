@@ -1,0 +1,39 @@
+---
+import { describeField } from './fields.js'
+import { imageSchema } from './image.js'
+import { messages } from './messages.js'
+import PanelField from './panel-field.astro'
+
+const photo = describeField('body-photo', imageSchema().meta({ label: messages.bodyPhotoLabel }))
+---
+
+<dialog class="panel-dialog" aria-labelledby="body-photo-title" data-body-photo>
+  <form method="dialog">
+    <div class="panel-dialog-text">
+      <h2 id="body-photo-title">{messages.bodyPhoto}</h2>
+      <PanelField field={photo} name={photo.key} value={{}} />
+    </div>
+    <div class="panel-dialog-actions">
+      <button type="button" class="panel-button" data-body-photo-cancel>{messages.cancel}</button>
+      <button type="submit" class="panel-button panel-button--primary">{messages.bodyPhotoInsert}</button>
+    </div>
+  </form>
+</dialog>
+
+<style is:global>
+  dialog.panel-dialog {
+    margin: auto;
+    padding: 0;
+    background: var(--panel-background);
+    color: inherit;
+  }
+  dialog.panel-dialog::backdrop {
+    background: var(--panel-backdrop);
+  }
+  .panel-dialog h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: var(--panel-weight-medium);
+    line-height: 1.5rem;
+  }
+</style>
