@@ -64,7 +64,7 @@
     "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@elia97/officina": "^0.23.0",
+    "@elia97/officina": "^0.25.0",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^4.1.12",
     "astro": "^7.4.13",

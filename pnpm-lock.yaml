@@ -25,8 +25,8 @@ importers:
         specifier: ^21.3.0
         version: 21.3.0
       '@elia97/officina':
-        specifier: ^0.23.0
-        version: 0.23.0(@biomejs/biome@2.6.11)(@types/node@24.19.5)(sharp@0.35.6(@types/node@24.19.5))
+        specifier: ^0.25.0
+        version: 0.25.0(@biomejs/biome@2.6.11)(@types/node@24.19.5)(sharp@0.35.6(@types/node@24.19.5))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.5
@@ -397,8 +397,8 @@ packages:
     resolution: {integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ==}
     engines: {node: '>=22'}
 
-  '@elia97/officina@0.23.0':
-    resolution: {integrity: sha512-yaBJZgLmdOS55YNhPEZIYjB3MII9jiTk6NLnsbjhjQzHCKycSX1MERDiJSS6/EXKPYf4XH0ohkRmH3l4kc8Cxw==}
+  '@elia97/officina@0.25.0':
+    resolution: {integrity: sha512-fuSfTT25ctfQaiVq5ra0IpyqzNjCIhd2o7AeyesJbRycD/IxzTu/c8WYMqAVyk0IRqxTKHp3LjlczDpbvZmdLQ==}
     engines: {node: '>=24.2.0'}
     hasBin: true
     peerDependencies:
@@ -3004,7 +3004,7 @@ snapshots:
 
   '@conventional-changelog/template@1.4.1': {}
 
-  '@elia97/officina@0.23.0(@biomejs/biome@2.6.11)(@types/node@24.19.5)(sharp@0.35.6(@types/node@24.19.5))':
+  '@elia97/officina@0.25.0(@biomejs/biome@2.6.11)(@types/node@24.19.5)(sharp@0.35.6(@types/node@24.19.5))':
     dependencies:
       '@biomejs/biome': 2.6.11
       plop: 4.0.5(@types/node@24.19.5)
