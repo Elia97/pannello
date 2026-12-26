@@ -140,9 +140,17 @@ export const collections = definePanelCollections({
 })
 ```
 
-Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo, con «Inserisci una foto» per le foto fra i paragrafi (§ Le immagini). Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, nella lingua di default se è un testo tradotto, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
+Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo, con «Inserisci una foto» per le foto fra i paragrafi (§ Le immagini). Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, nella lingua di default se è un testo tradotto, o con l'indirizzo se non lo ha; un altro campo si dice con `titleField` (qui sotto); se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
 
 L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente. Con `singleFile: true` (§ Uso in un sito) una voce è un file solo, che si crea e si toglie da solo; il corpo di un documento Markdown ha allora una lingua sola.
+
+**Il campo che fa da titolo.** Una collection senza `title` dice con `titleField` quale campo la nomina, nell'elenco, nei riferimenti e in testa alla voce:
+
+```ts
+partners: { title: 'Partner', folder: 'src/content/partners', format: 'yaml', schema: partnersSchema, titleField: 'name' },
+```
+
+Il campo è un testo, anche tradotto (`{ it: …, en: … }`, nella lingua di default). Dove è vuoto valgono il `title` e poi l'indirizzo, come senza l'opzione. Un nome che lo schema non ha, o un campo che non è un testo, ferma `definePanelCollections` (`titleField "nome" is not a text field of "partners"`).
 
 **I riferimenti.** Un campo `reference('categories')` di `astro:content` è un menu a scelta fra le voci di quella collection, con il loro titolo, e dove è facoltativo ha anche «Nessuna»; `z.array(reference('accessories'))` è un gruppo di caselle, con il massimo e il minimo dello schema, che tiene l'ordine del file e mette in coda le voci aggiunte.
 

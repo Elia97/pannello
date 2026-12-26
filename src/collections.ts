@@ -1,8 +1,9 @@
 import type { z } from 'astro/zod'
 
-import { describeObject } from './fields.ts'
+import { describeObject, type Field } from './fields.ts'
 import { mapReferenceFields, type ReferenceField } from './map-fields.ts'
 import { contentLanguage, type PanelComponent, type PanelLanguages } from './sections.ts'
+import { isText } from './translated-text.ts'
 
 export type EntryFormat = 'yaml' | 'markdown'
 
@@ -13,6 +14,7 @@ export interface PanelCollection {
   schema: z.ZodObject
   component?: PanelComponent
   singleFile?: boolean
+  titleField?: string
 }
 
 export type PanelCollections = Record<string, PanelCollection>
@@ -32,13 +34,21 @@ export interface EntryRequest {
   lang?: unknown
 }
 
+function checkTitleField(fields: Field[], name: string, titleField: string): void {
+  const field = fields.find(({ key }) => key === titleField)
+  const readable = field && (field.kind === 'group' ? field.fields.every(isText) : isText(field))
+  if (!readable) throw new Error(`panel: titleField "${titleField}" is not a text field of "${name}"`)
+}
+
 export function definePanelCollections<T extends PanelCollections>(collections: T): T {
-  for (const [name, { schema }] of Object.entries(collections)) {
+  for (const [name, { schema, titleField }] of Object.entries(collections)) {
     const check = (field: ReferenceField, path: string) => {
       findReferenced(collections, field.collection, path)
       return field
     }
-    mapReferenceFields(describeObject(schema, name), check, name)
+    const fields = describeObject(schema, name)
+    mapReferenceFields(fields, check, name)
+    if (titleField !== undefined) checkTitleField(fields, name, titleField)
   }
   return collections
 }

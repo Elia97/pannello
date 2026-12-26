@@ -84,6 +84,22 @@ describe('il resto del registro', () => {
     ).toThrow('unsupported schema type "bigint" at "works.size"')
   })
 
+  it('definePanelCollections si ferma su un titleField che non è un testo dello schema', () => {
+    const name = z.string()
+    const schema = z.strictObject({
+      name,
+      quote: z.strictObject({ it: name, en: name }).optional(),
+      size: z.number(),
+      box: z.strictObject({ it: name, size: z.number() }),
+    })
+    const define = (titleField: string) => () =>
+      definePanelCollections({ works: { title: 'Works', folder: 'c/works', format: 'yaml', schema, titleField } })
+    for (const field of ['name', 'quote']) expect(define(field)).not.toThrow()
+    for (const field of ['nome', 'size', 'box']) {
+      expect(define(field)).toThrow(`titleField "${field}" is not a text field of "works"`)
+    }
+  })
+
   it('sceglie la lingua chiesta se il sito la ha, altrimenti quella di default', () => {
     expect(pickLanguage(languages, 'en')).toBe('en')
     expect(pickLanguage(languages, 'fr')).toBe('it')
