@@ -48,6 +48,14 @@ describe('choiceOptions', () => {
     ])
   })
 
+  it('mostra il nome di un’opzione, e il valore del file dove un nome non c’è', () => {
+    const options = choiceOptions(['news', 'constructor'], ['news'], new Map([['news', 'News item']]))
+    expect(options.map(({ value, label }) => [value, label])).toEqual([
+      ['news', 'News item'],
+      ['constructor', 'constructor'],
+    ])
+  })
+
   it('senza un valore nessuna è segnata', () => {
     expect(choiceOptions(['start', 'center'], [undefined]).map(({ checked }) => checked)).toEqual([false, false])
   })

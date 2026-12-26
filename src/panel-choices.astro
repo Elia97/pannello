@@ -17,7 +17,9 @@ const ids = fieldIds(name, field.hint, error)
 const multiple = field.kind !== 'choice'
 const current = Array.isArray(value) ? value : [value]
 const options =
-  field.kind === 'references' ? referenceChoices(field.entries, current) : choiceOptions(field.options, current)
+  field.kind === 'references'
+    ? referenceChoices(field.entries, current)
+    : choiceOptions(field.options, current, field.names)
 const none = !multiple && !field.required
 const limit = field.kind !== 'choice' && field.max ? messages.atMost(field.max) : ''
 ---

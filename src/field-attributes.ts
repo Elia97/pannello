@@ -36,13 +36,17 @@ export interface Option {
   checked: boolean
 }
 
-export function choiceOptions(options: readonly string[], current: readonly unknown[]): Option[] {
+export function choiceOptions(
+  options: readonly string[],
+  current: readonly unknown[],
+  names?: ReadonlyMap<string, string>,
+): Option[] {
   const chosen = options.filter((option) => current.includes(option))
   chosen.sort((a, b) => current.indexOf(a) - current.indexOf(b))
   const order = [...chosen, ...options.filter((option) => !current.includes(option))]
   return options.map((value) => ({
     value,
-    label: value,
+    label: names?.get(value) ?? value,
     index: order.indexOf(value),
     checked: current.includes(value),
   }))
@@ -52,6 +56,5 @@ export function referenceChoices(entries: readonly ReferenceEntry[], current: re
   const cited = current.map(referenceId)
   const shown = entries.filter(({ id, missing }) => !missing || cited.includes(id))
   const labels = new Map(shown.map(({ id, title, missing }) => [id, missing ? messages.goneReference(id) : title]))
-  const options = choiceOptions([...labels.keys()], cited)
-  return options.map((option) => ({ ...option, label: labels.get(option.value) ?? option.value }))
+  return choiceOptions([...labels.keys()], cited, labels)
 }

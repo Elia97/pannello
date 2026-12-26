@@ -57,6 +57,21 @@ describe('describeField, le liste', () => {
     expect(describeField('tags', tags.max(1).optional())).toMatchObject({ kind: 'choices', max: 1, required: false })
   })
 
+  it('i nomi delle opzioni stanno sul campo o sull’enum della lista, e vincono quelli del campo', () => {
+    const tag = z.enum(['news', 'guide']).meta({ options: { news: 'News item' } })
+    const names = (field: z.ZodType) => describeField('tags', field)
+    expect(names(tag.optional())).toMatchObject({ kind: 'choice', names: new Map([['news', 'News item']]) })
+    expect(names(z.array(tag))).toMatchObject({ kind: 'choices', names: new Map([['news', 'News item']]) })
+    expect(names(z.array(tag).meta({ options: { guide: 'How-to' } }))).toMatchObject({
+      names: new Map([['guide', 'How-to']]),
+    })
+  })
+
+  it('un nome per un’opzione che lo schema non ha è un errore con il percorso', () => {
+    const works = z.strictObject({ day: z.enum(['Monday']).meta({ options: { monday: 'First day' } }) })
+    expect(() => describeObject(works, 'works')).toThrow('unknown option "monday" named at "works.day"')
+  })
+
   it('in una lista di valori il campo prende l’etichetta sua, o quella della lista', () => {
     const labelled = z.array(z.string().meta({ label: 'Phone' })).meta({ label: 'Phones' })
     expect(describeField('phones', labelled)).toMatchObject({ item: [{ key: 'value', label: 'Phone' }] })

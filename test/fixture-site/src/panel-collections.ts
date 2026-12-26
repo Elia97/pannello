@@ -31,7 +31,7 @@ export const collections = definePanelCollections({
       comments: z.boolean().default(true).meta({ label: 'Comments' }),
       tags: z
         .array(z.enum(['guide', 'news']))
-        .meta({ label: 'Tags' })
+        .meta({ label: 'Tags', options: { news: 'News item' } })
         .optional(),
       service: reference('services').meta({ label: 'Service' }).optional(),
       place: reference('places').meta({ label: 'Place' }).optional(),

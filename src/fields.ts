@@ -1,12 +1,13 @@
 import { z } from 'astro/zod'
 
 import { messages } from './messages.ts'
-import { arrayLimits, isTextOrList, referencedCollection } from './schema-shapes.ts'
+import { arrayLimits, type Choices, enumChoices, isTextOrList, referencedCollection } from './schema-shapes.ts'
 
 interface PanelMeta {
   label?: string
   hint?: string
   widget?: 'textarea' | 'image' | 'pdf'
+  options?: Record<string, string>
 }
 
 interface FieldBase {
@@ -40,8 +41,8 @@ export type Field =
   | (FieldBase & TextLimits & { kind: 'text' | 'textarea' | 'lines' })
   | (FieldBase & TextLimits & { kind: 'image' | 'pdf' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
-  | (FieldBase & { kind: 'choice'; options: readonly string[] })
-  | (FieldBase & { kind: 'choices'; options: readonly string[]; max?: number })
+  | (FieldBase & Choices & { kind: 'choice' })
+  | (FieldBase & Choices & { kind: 'choices'; max?: number })
   | (FieldBase & ReferenceTarget & { kind: 'reference' })
   | (FieldBase & ReferenceTarget & { kind: 'references'; min?: number; max?: number })
   | (FieldBase & { kind: 'group' | 'sequence'; fields: Field[] })
@@ -114,7 +115,7 @@ function numberField(base: FieldBase, schema: z.ZodNumber): Field {
   }
 }
 
-function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
+function arrayField(base: FieldBase, schema: z.ZodArray, names: PanelMeta['options'], path: string): Field {
   const { schema: element, defaultValue, meta } = unwrap(schema.element as z.ZodType)
   const { min, max } = arrayLimits(schema)
   const limit = max === undefined ? {} : { max }
@@ -122,7 +123,9 @@ function arrayField(base: FieldBase, schema: z.ZodArray, path: string): Field {
   if (collection !== undefined) {
     return { ...base, kind: 'references', collection, entries: [], ...(min === undefined ? {} : { min }), ...limit }
   }
-  if (element instanceof z.ZodEnum) return { ...base, kind: 'choices', options: element.options.map(String), ...limit }
+  if (element instanceof z.ZodEnum) {
+    return { ...base, kind: 'choices', ...enumChoices(element, names ?? meta.options, path), ...limit }
+  }
   const item =
     element instanceof z.ZodObject
       ? describeObject(element, path)
@@ -154,9 +157,9 @@ export function isScalarList(field: Extract<Field, { kind: 'list' }>): boolean {
   return field.item.length === 1 && field.item[0]?.key === 'value'
 }
 
-function compositeField(base: FieldBase, schema: z.ZodType, path: string): Field | undefined {
+function compositeField(base: FieldBase, schema: z.ZodType, meta: PanelMeta, path: string): Field | undefined {
   if (schema instanceof z.ZodObject) return { ...base, kind: 'group', fields: describeObject(schema, path) }
-  if (schema instanceof z.ZodArray) return arrayField(base, schema, path)
+  if (schema instanceof z.ZodArray) return arrayField(base, schema, meta.options, path)
   if (isTextOrList(schema)) return linesField(base)
   const collection = referencedCollection(schema)
   if (collection !== undefined) return { ...base, kind: 'reference', collection, entries: [] }
@@ -176,12 +179,12 @@ export function describeField(key: string, input: z.ZodType, path = key): Field 
   }
 
   if (schema instanceof z.ZodLiteral) return { ...base, kind: 'fixed', value: String(schema.value) }
-  if (schema instanceof z.ZodEnum) return { ...base, kind: 'choice', options: schema.options.map(String) }
+  if (schema instanceof z.ZodEnum) return { ...base, kind: 'choice', ...enumChoices(schema, meta.options, path) }
   if (schema instanceof z.ZodString || schema instanceof z.ZodStringFormat) return stringField(base, schema, meta)
   if (schema instanceof z.ZodNumber) return numberField(base, schema)
   if (schema instanceof z.ZodDate) return { ...base, kind: 'date' }
   if (schema instanceof z.ZodBoolean) return { ...base, kind: 'toggle' }
-  const composite = compositeField(base, schema, path)
+  const composite = compositeField(base, schema, meta, path)
   if (composite) return composite
   throw new Error(`panel: unsupported schema type "${schema._zod.def.type}" at "${path}"`)
 }

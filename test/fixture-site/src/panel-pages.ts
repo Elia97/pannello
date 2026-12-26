@@ -41,7 +41,10 @@ export const pages = definePanelPages({
           brochure: pdfSchema().meta({ label: 'Brochure' }).optional(),
           hours: z.union([z.string(), z.array(z.string())]).meta({ label: 'Opening hours' }),
           featured: z.boolean().default(true).meta({ label: 'Featured' }),
-          width: z.enum(['wide', 'narrow']).default('narrow').meta({ label: 'Width' }),
+          width: z
+            .enum(['wide', 'narrow'])
+            .default('narrow')
+            .meta({ label: 'Width', options: { wide: 'Full width' } }),
           links: z.array(z.strictObject({ label: z.string().min(1), newTab: z.boolean().default(true) })).default([]),
         }),
       },

@@ -65,6 +65,15 @@ export const server = { contact, panel: panelActions }
 
 Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indirizzo web, email e telefono dai formati di Zod 4 (`z.url()`, `z.email()`, `z.e164()`, gli altri formati come testo), numero da `z.number()` con i limiti e il passo dello schema, scelta da un `z.enum`, scelta multipla da `z.array(z.enum(…))`, data da `z.coerce.date()` o `z.iso.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), PDF (§ I PDF), un testo o una lista di testi da `z.union([z.string(), z.array(z.string())])`, riferimenti alle voci di una collection da `reference('…')` (§ Le collection), gruppi, liste e sequenze fisse da `z.tuple([…])`, con le etichette e gli aiuti da `.meta({ label, hint })`. Un elemento di una lista si apre e si chiude, e in testa porta il suo numero con il campo `title` o `name`, altrimenti con il primo testo; di un testo tradotto, quello nella lingua di default. Una sequenza fissa ha un campo per posizione, senza aggiungere, togliere o spostare: l'etichetta è quella dell'elemento, altrimenti il suo numero. Un elemento facoltativo o con un default, e una coda aperta (`z.tuple([…], z.string())`), non si rendono. Un testo o una lista di testi è un'area sola, una riga per voce: una riga si salva come testo, più righe come lista, le righe vuote non contano, e senza modifiche resta la forma che c'era nel file. Ogni altra unione non si rende. Un tipo che il pannello non sa rendere ferma il registro quando si carica, con il percorso del campo (`works.order`): `definePanelPages` e `definePanelCollections` descrivono ogni schema, e il test dei registri del sito lo trova prima del deploy. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
+**I nomi delle opzioni.** Una scelta mostra i valori dello schema, come stanno nel file. Con `options` in `.meta()` un'opzione prende un nome per chi scrive:
+
+```ts
+day: z.enum(['Monday', 'Tuesday']).meta({ label: 'Giorno', options: { Monday: 'Lunedì', Tuesday: 'Martedì' } }),
+tags: z.array(z.enum(['news', 'guide'])).meta({ label: 'Argomenti', options: { guide: 'Guida' } }),
+```
+
+Nel file si salva sempre il valore, mai il nome. Un'opzione senza nome mostra il valore. In una lista i nomi possono stare anche sull'enum; se ci sono tutti e due, valgono solo quelli del campo. Un nome per un'opzione che lo schema non ha ferma il registro quando si carica (`unknown option "monday" named at "events.day"`).
+
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
 ## L'aspetto
