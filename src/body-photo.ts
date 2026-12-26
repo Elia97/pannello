@@ -1,5 +1,5 @@
 import { messages } from './messages.ts'
-import { clearPhoto, showState } from './upload.ts'
+import { clearUpload, showState } from './upload.ts'
 
 const DIALOG = '[data-body-photo]'
 
@@ -26,12 +26,12 @@ export function onClick({ target }: Event): void {
 
 export function onSubmit(event: Event): void {
   const dialog = event.target instanceof Element ? event.target.closest<HTMLDialogElement>(DIALOG) : null
-  const field = dialog?.querySelector('[data-image]')
+  const field = dialog?.querySelector('[data-upload]')
   const alt = dialog?.querySelector<HTMLInputElement>('input[type="text"]')
   const area = document.querySelector<HTMLTextAreaElement>('textarea[name="body"]')
   if (!(dialog && field && alt && area)) return
   event.preventDefault()
-  const src = field.querySelector<HTMLInputElement>('[data-image-src]')?.value
+  const src = field.querySelector<HTMLInputElement>('[data-upload-src]')?.value
   alt.value = alt.value.trim()
   if (field.hasAttribute('data-uploading')) showState(field, messages.bodyPhotoWait)
   else if (!src) showState(field, messages.bodyPhotoMissing, 'error')
@@ -43,9 +43,9 @@ export function onSubmit(event: Event): void {
 }
 
 export function onClose({ target }: Event): void {
-  const field = target instanceof Element && target.matches(DIALOG) ? target.querySelector('[data-image]') : null
+  const field = target instanceof Element && target.matches(DIALOG) ? target.querySelector('[data-upload]') : null
   if (!field || field.hasAttribute('data-uploading')) return
-  clearPhoto(field)
+  clearUpload(field)
   showState(field, messages.imageFormats)
 }
 

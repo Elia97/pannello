@@ -59,8 +59,9 @@ aggiorna mentre si scrive (§ Il canvas di anteprima).
 | CL-AC2 | L'email non è fra quelle ammesse | Non dire se l'indirizzo esiste | «Se questo indirizzo può entrare nel pannello, il link è in arrivo: controlla la posta.» |
 | CL-CA1 | Un campo è vuoto, troppo lungo o nel formato sbagliato | L'errore sul campo, e il primo campo sbagliato a fuoco | «Il contenuto non è valido: correggi i campi segnati.» e il messaggio del campo |
 | CL-CA2 | Una lista è al massimo | «Aggiungi» spento, e il massimo detto nell'etichetta | «I servizi (al massimo 3)» |
-| CL-FO1 | Si salva mentre una foto si carica | Fermare il salvataggio e dire perché | «Aspetta che la foto finisca di caricarsi, poi salva.» |
+| CL-FO1 | Si salva mentre una foto o un PDF si carica | Fermare il salvataggio e dire perché | «Aspetta che il file finisca di caricarsi, poi salva.» |
 | CL-FO2 | La foto non si carica | Il campo torna com'era, e si può riprovare | «La foto non si è caricata: riprova.» |
+| CL-FO3 | Il file scelto non è un PDF, o supera i 10 MB | Rifiutarlo prima di mandarlo, e il campo resta com'era | «Questo file non è un PDF: scegline un altro.», «Il PDF supera i 10 MB: riducilo, o scegline un altro.» |
 | CL-AN1 | Mentre si scrive un campo non è valido | Il canvas tiene l'ultima versione buona, attenuata, e dice che cosa aspetta | «L'anteprima aspetta i campi segnati» e il campo che manca |
 | CL-AN2 | Il canvas non si costruisce: il componente del sito si rompe, o il server non risponde | Il modulo funziona lo stesso; dopo Salva resta l'anteprima del sito intero | «L'anteprima qui accanto non si carica: le modifiche si salvano lo stesso.» |
 | CL-SA1 | Qualcun altro ha cambiato la sezione dopo l'apertura | Tenere quanto scritto, e scegliere fra sostituire e ricaricare | il messaggio `stale` e «Ricarica la versione attuale» |
@@ -148,6 +149,9 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
 - **Il campo immagine** mostra l'anteprima, «Carica una foto» (poi «Carica un'altra foto») e lo
   stato del caricamento accanto; l'indirizzo della foto non si mostra, resta un campo nascosto.
   Dove la foto è facoltativa c'è anche «Togli la foto», che svuota pure il testo alternativo.
+- **Il campo PDF** mostra il nome del file, che è il link per aprirlo, «Carica un PDF» (poi «Carica
+  un altro PDF») e sotto il limite, detto prima: «Solo PDF, al massimo 10 MB». Dove è facoltativo
+  c'è anche «Togli il PDF». In Figma non c'è: è nato dopo, per i menù (#74).
 - **Una foto nel corpo di un documento** si aggiunge da «Inserisci una foto», sopra il testo: una
   finestra del kit (Dialog) con il campo immagine, il testo alternativo obbligatorio, «Annulla» e
   «Inserisci nel testo», che scrive la riga Markdown nel punto del cursore. In Figma non c'è: è

@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto'
 import process from 'node:process'
 
-const ALLOWED_FORMATS = 'jpg,jpeg,png,webp,avif,gif'
+export type UploadKind = 'image' | 'pdf'
+
+const PARAMS: Record<UploadKind, Record<string, string>> = {
+  image: { allowed_formats: 'jpg,jpeg,png,webp,avif,gif' },
+  pdf: { allowed_formats: 'pdf', use_filename: 'true' },
+}
 
 export interface CloudinaryConfig {
   cloudName: string
@@ -39,8 +44,8 @@ function signature(params: Record<string, string>, secret: string): string {
   return createHash('sha1').update(`${signed}${secret}`).digest('hex')
 }
 
-export function signUpload(config: CloudinaryConfig, now = Date.now()): SignedUpload {
-  const params = { allowed_formats: ALLOWED_FORMATS, timestamp: String(Math.floor(now / 1000)) }
+export function signUpload(config: CloudinaryConfig, kind: UploadKind = 'image', now = Date.now()): SignedUpload {
+  const params = { ...PARAMS[kind], timestamp: String(Math.floor(now / 1000)) }
   return {
     url: `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`,
     fields: { ...params, api_key: config.apiKey, signature: signature(params, config.apiSecret) },

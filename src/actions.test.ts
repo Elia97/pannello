@@ -90,7 +90,14 @@ describe('la firma del caricamento', () => {
     vi.stubEnv('CLOUDINARY_URL', 'cloudinary://123:secret@demo')
     expect(await sign(new FormData(), context('localhost:4321'))).toMatchObject({
       url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
-      fields: { api_key: '123', signature: expect.stringMatching(/^[0-9a-f]{40}$/) },
+      fields: {
+        api_key: '123',
+        allowed_formats: expect.stringContaining('jpg'),
+        signature: expect.stringMatching(/^[0-9a-f]{40}$/),
+      },
+    })
+    expect(await sign(form({ kind: 'pdf' }), context('localhost:4321'))).toMatchObject({
+      fields: { allowed_formats: 'pdf' },
     })
   })
 })

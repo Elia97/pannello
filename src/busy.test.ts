@@ -10,7 +10,7 @@ function render() {
     <template data-panel-notice="upload"><p>Aspetta</p></template>
     <button type="submit" form="panel-form" id="top">Salva le modifiche</button>
     <form id="panel-form" data-panel-busy="save">
-      <input type="file" data-image-file />
+      <input type="file" data-upload-file />
       <button type="submit">Salva le modifiche</button>
     </form>
     <form data-panel-busy="publish"><button type="submit"><svg></svg><span data-panel-label>Pubblica</span></button></form>
@@ -86,14 +86,14 @@ describe('l’attesa su Salva e Pubblica', () => {
 
 describe('Salva e le foto in caricamento', () => {
   it('Salva aspetta la fine del caricamento di una foto', () => {
-    ;(form('[data-panel-busy="save"]').querySelector('[data-image-file]') as HTMLInputElement).disabled = true
+    ;(form('[data-panel-busy="save"]').querySelector('[data-upload-file]') as HTMLInputElement).disabled = true
     expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
     expect(form('[data-panel-busy="save"]').hasAttribute('aria-busy')).toBe(false)
     expect(status().textContent).toBe('Aspetta')
   })
 
   it('aspetta anche una foto del corpo, che si carica fuori dal modulo, e Pubblica no', () => {
-    document.body.insertAdjacentHTML('beforeend', '<dialog><input type="file" data-image-file disabled /></dialog>')
+    document.body.insertAdjacentHTML('beforeend', '<dialog><input type="file" data-upload-file disabled /></dialog>')
     expect(submit('[data-panel-busy="save"]').defaultPrevented).toBe(true)
     expect(status().textContent).toBe('Aspetta')
     expect(submit('[data-panel-busy="publish"]').defaultPrevented).toBe(false)

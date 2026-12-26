@@ -231,8 +231,9 @@ const idError = errors.entry
     min-height: 0;
     object-fit: contain;
   }
-  .panel-photo [hidden],
-  .panel-photo:not([data-uploading]) .panel-photo-preview svg,
+  .panel-upload [hidden],
+  .panel-upload:not([data-uploading]) .panel-icon--spin,
+  .panel-pdf[data-uploading] .panel-pdf-file > :not(.panel-icon--spin),
   .panel-photo[data-uploading] .panel-photo-preview > :not(svg) {
     display: none;
   }
@@ -243,19 +244,38 @@ const idError = errors.entry
     gap: var(--panel-space-xs);
     min-width: 12.5rem;
   }
-  .panel-photo-buttons {
+  .panel-upload-buttons {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: var(--panel-space-2xs);
   }
-  .panel-photo input:focus-visible + .panel-button {
+  .panel-upload input:focus-visible + .panel-button {
     outline: 2px solid var(--panel-ring);
     outline-offset: 2px;
   }
-  .panel-photo input:disabled + .panel-button {
+  .panel-upload input:disabled + .panel-button {
     cursor: progress;
     opacity: 0.5;
+  }
+
+  .panel-pdf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-space-xs);
+  }
+  .panel-pdf-file {
+    display: flex;
+    align-items: center;
+    min-height: 1.5rem;
+    color: var(--panel-muted-foreground);
+  }
+  .panel-pdf-file a {
+    display: inline-flex;
+    gap: var(--panel-space-2xs);
+    align-items: center;
+    color: var(--panel-foreground);
+    overflow-wrap: anywhere;
   }
 
   .panel-items {
@@ -335,7 +355,7 @@ const idError = errors.entry
   @media (scripting: none) {
     .panel-item-actions,
     .panel-add,
-    .panel-photo-buttons,
+    .panel-upload-buttons,
     .panel-field > .panel-body-photo {
       display: none;
     }

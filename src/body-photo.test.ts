@@ -17,7 +17,7 @@ function render() {
     <dialog data-body-photo>
       <form method="dialog">
         <fieldset data-photo>
-          <div data-image><input type="hidden" data-image-src /><p data-image-status></p></div>
+          <div data-upload="image"><input type="hidden" data-upload-src /><p data-upload-status></p></div>
           <input type="text" name="body-photo.alt" required />
         </fieldset>
         <button type="button" data-body-photo-cancel>cancel</button>
@@ -31,8 +31,8 @@ const find = <T extends HTMLElement>(selector: string) => document.querySelector
 const area = () => find<HTMLTextAreaElement>('textarea')
 const dialog = () => find<HTMLDialogElement>('dialog')
 const alt = () => find<HTMLInputElement>('[name="body-photo.alt"]')
-const src = () => find<HTMLInputElement>('[data-image-src]')
-const status = () => find('[data-image-status]').textContent
+const src = () => find<HTMLInputElement>('[data-upload-src]')
+const status = () => find('[data-upload-status]').textContent
 
 function insert(values: { alt?: string; src?: string }): void {
   alt().value = values.alt ?? ''
@@ -71,7 +71,7 @@ describe('la finestra della foto nel corpo', () => {
 
   it('chiusa durante un caricamento, tiene la foto che arriva', () => {
     alt().value = 'A lab'
-    find('[data-image]').setAttribute('data-uploading', '')
+    find('[data-upload]').setAttribute('data-uploading', '')
     dialog().dispatchEvent(new Event('close'))
     expect(alt().value).toBe('A lab')
     onClose(new Event('close'))
@@ -119,7 +119,7 @@ describe('ciò che manca', () => {
   })
 
   it('mentre la foto si carica dice di aspettare', () => {
-    find('[data-image]').setAttribute('data-uploading', '')
+    find('[data-upload]').setAttribute('data-uploading', '')
     insert({ alt: 'A lab', src: PHOTO })
     expect(status()).toContain('Aspetta')
     expect([dialog().open, area().value]).toEqual([true, TEXT])

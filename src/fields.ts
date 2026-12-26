@@ -6,7 +6,7 @@ import { arrayLimits, isTextOrList, referencedCollection } from './schema-shapes
 interface PanelMeta {
   label?: string
   hint?: string
-  widget?: 'textarea' | 'image'
+  widget?: 'textarea' | 'image' | 'pdf'
 }
 
 interface FieldBase {
@@ -38,7 +38,7 @@ interface ReferenceTarget {
 
 export type Field =
   | (FieldBase & TextLimits & { kind: 'text' | 'textarea' | 'lines' })
-  | (FieldBase & TextLimits & { kind: 'image' })
+  | (FieldBase & TextLimits & { kind: 'image' | 'pdf' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & { kind: 'choice'; options: readonly string[] })
   | (FieldBase & { kind: 'choices'; options: readonly string[]; max?: number })
