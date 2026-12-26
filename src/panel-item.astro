@@ -7,15 +7,16 @@ interface Props {
   open?: boolean | undefined
   first?: boolean
   last?: boolean
+  translated?: boolean
 }
 
-const { title = '', open = true, first = false, last = false } = Astro.props
+const { title = '', open = true, first = false, last = false, translated = false } = Astro.props
 ---
 
 <li class="panel-item" data-item>
   <details open={open}>
     <summary><PanelIcon name="chevron" /><span data-item-title>{title}</span></summary>
-    <div class="panel-item-fields"><slot /></div>
+    <div class:list={['panel-item-fields', { 'panel-translated': translated }]}><slot /></div>
   </details>
   <PanelItemActions first={first} last={last} />
 </li>

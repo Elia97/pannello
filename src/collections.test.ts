@@ -50,6 +50,7 @@ describe('findEntry', () => {
       collection: 'services',
       entry: 'web',
       lang: 'en',
+      contentLang: 'en',
       definition: services,
       file: 'content/services/en/web.yml',
     })

@@ -128,9 +128,8 @@ describe('addEntry con i riferimenti', () => {
     const data = form({ ...sent, 'content.category': 'italian-only' })
     await expect(addEntry(collections, languages, source.store, data)).rejects.toThrow(PanelError)
     expect(files.has('c/products/new.yml')).toBe(false)
-    const fields = describeObject(productSchema)
     const errors = async (category: string) =>
-      (await localizeReferences(source, fields, { category }, 'it')).errors['content.category']
+      (await localizeReferences(source, collections.products, { category }, 'it')).errors['content.category']
     expect(await errors('italian-only')).toBe(
       'La voce «italian-only» non c’è in tutte le lingue del sito: scegline un’altra.',
     )

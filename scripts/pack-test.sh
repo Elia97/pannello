@@ -269,6 +269,54 @@ grep -oE '"route":"/pannello","[^}]*"styles":\[[^]]*' -r dist/server | grep -q '
 grep -rqE '\.panel-canvas-frame\{[^}]*overflow:clip' dist || fail "il riquadro del canvas può scorrere: un clic su un testo decentrato lo sposta"
 echo "✓ il canvas rende sezioni e voci con il CSS del sito, solo a chi può modificare, e il pannello resta senza"
 
+BANNER="$(curl -fsS --max-time 10 "${URL}?page=contact&section=banner&lang=en")" || { ./node_modules/.bin/astro dev logs; fail "GET della sezione con un file solo"; }
+grep -q 'class="panel-languages"' <<< "${BANNER}" && fail "una sezione con un file solo fa scegliere la lingua"
+grep -qE '<h1[^>]*>Banner</h1>' <<< "${BANNER}" || fail "il titolo di una sezione con un file solo nomina una lingua"
+grep -q 'class="panel-languages"' <<< "${PAGE}" || fail "una sezione con un file per lingua non fa più scegliere la lingua"
+grep -qE 'class="panel-group-fields panel-translated".*>Italiano</label>.*name="content.title.it"[^>]* value="Vieni a trovarci".*>Inglese</label>.*name="content.title.en"[^>]* value="Come and see us"' <<< "$(tr -d '\n' <<< "${BANNER}")" \
+  || fail "un testo tradotto non ha i due campi affiancati, con il nome della lingua"
+grep -qE '<span data-item-title[^>]*>1 · Sala</span>' <<< "${BANNER}" || fail "l'elemento con il titolo tradotto non lo porta in testa"
+grep -qE '<span data-item-title[^>]*>1 · Aperto la sera</span>' <<< "${BANNER}" || fail "l'elemento che è un testo tradotto non lo porta in testa"
+grep -qE 'name="panel-canvas-language" value="/pannello/anteprima/en" checked' <<< "${BANNER}" || fail "l'anteprima non parte dalla lingua in cui si naviga"
+grep -q 'name="panel-canvas-language"' <<< "${PAGE}" && fail "una sezione con un file per lingua fa scegliere la lingua dell'anteprima"
+save_banner() {
+  curl -sS --max-time 10 "$@" --form-string page=contact --form-string section=banner --form-string lang=en \
+    --form-string content.section=banner --form-string 'content.title.it=Vieni a trovarci' --form-string content.url=/contatti \
+    --form-string content.rooms.0.size=40 --form-string content.rooms.0.name.it=Sala --form-string content.rooms.0.name.en=Hall \
+    --form-string 'content.notes.0.it=Aperto la sera' --form-string 'content.notes.0.en=Open in the evening'
+}
+BEFORE="$(cat src/content/contact/banner.yml)"
+for title in 'Come and see us' 'Visit us'; do
+  LOCATION="$(save_banner -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.save&page=contact&section=banner&lang=en" \
+    --form-string "sha=$(git hash-object src/content/contact/banner.yml)" --form-string "content.title.en=${title}")"
+  OUTCOME="$([ "${title}" = 'Visit us' ] && echo saved || echo unchanged)"
+  grep -q "lang=en&outcome=${OUTCOME}" <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la sezione con un file solo non si salva: ${LOCATION}"; }
+done
+[ "$(cat src/content/contact/banner.yml)" = "${BEFORE/Come and see us/Visit us}" ] || { cat src/content/contact/banner.yml; fail "il file unico salvato non è quello atteso"; }
+[ ! -e src/content/contact/en/banner.yml ] || fail "una sezione con un file solo ha scritto nella cartella en/"
+for lang in it en; do
+  SHOWN="$(save_banner "${URL}/anteprima$([ "${lang}" = it ] || echo "/${lang}")" --form-string 'content.title.en=Visit us')"
+  grep -qE ">$([ "${lang}" = it ] && echo 'Vieni a trovarci' || echo 'Visit us')" <<< "${SHOWN}" || fail "l'anteprima di un file solo non rende in ${lang}"
+done
+echo "✓ una sezione con un file solo ha i testi in ogni lingua nello stesso modulo, e l'anteprima nella lingua scelta"
+
+for lang in it en; do
+  grep -qE '>Sala grande</span>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=places&lang=${lang}")" || fail "la raccolta con un file solo non mostra il titolo nella lingua di default (${lang})"
+done
+grep -qE '<option value="hall"[^>]*>Sala grande</option>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=posts&entry=hello&lang=en")" || fail "una voce inglese non cita senza lingua la raccolta con un file solo"
+place() {
+  curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "${URL}?_action=panel.$1Entry&collection=places&lang=en$2" \
+    --form-string collection=places --form-string entry=inn --form-string lang=en "${@:3}"
+}
+LOCATION="$(place create '&new' --form-string content.title.it=Locanda --form-string content.title.en=Inn --form-string content.service=web)"
+grep -q 'collection=places&entry=inn&lang=en&outcome=created' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la voce con un file solo non si crea: ${LOCATION}"; }
+[ "$(cat src/content/places/inn.yml)" = "$(printf 'title:\n  it: Locanda\n  en: Inn\nservice: web')" ] || { cat src/content/places/inn.yml; fail "la voce con un file solo non è quella attesa"; }
+[ ! -e src/content/places/en ] || fail "la raccolta con un file solo ha scritto nella cartella en/"
+LOCATION="$(place remove '&entry=inn' --form-string "sha=$(git hash-object src/content/places/inn.yml)")"
+grep -q 'outcome=removed' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la voce con un file solo non si toglie: ${LOCATION}"; }
+[ ! -e src/content/places/inn.yml ] && [ -e src/content/places/hall.yml ] || fail "togliere la voce con un file solo ha toccato altro"
+echo "✓ una raccolta con un file solo si elenca, si crea, si cita e si toglie senza cartelle per lingua"
+
 CONFIRM="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=seo&lang=it&remove")" || fail "GET della conferma"
 grep -q 'Togliere «SEO»?' <<< "${CONFIRM}" || fail "la conferma non nomina la voce"
 remove_entry() {

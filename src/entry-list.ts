@@ -5,6 +5,7 @@ import type { ContentStore } from './content-store.ts'
 import { readEntry } from './entry-document.ts'
 import { unwrap } from './fields.ts'
 import type { PanelLanguages } from './sections.ts'
+import { textIn } from './translated-text.ts'
 
 export interface ListedEntry {
   id: string
@@ -20,12 +21,18 @@ function entryValues(text: string, definition: PanelCollection): Record<string, 
   }
 }
 
-function titleOf({ title }: Record<string, unknown>, fallback: string): string {
-  return typeof title === 'string' && title.trim() !== '' ? title : fallback
+function titleOf({ title }: Record<string, unknown>, languages: PanelLanguages | null, fallback: string): string {
+  const text = textIn(title, languages)
+  return text.trim() === '' ? fallback : text
 }
 
-export function entryTitle(text: string, definition: PanelCollection, fallback: string): string {
-  return titleOf(entryValues(text, definition), fallback)
+export function entryTitle(
+  text: string,
+  definition: PanelCollection,
+  languages: PanelLanguages | null,
+  fallback: string,
+): string {
+  return titleOf(entryValues(text, definition), languages, fallback)
 }
 
 export async function listEntries(
@@ -34,7 +41,7 @@ export async function listEntries(
   lang: string | undefined,
   languages: PanelLanguages | null,
 ): Promise<ListedEntry[]> {
-  const files = await store.list(entryFolder(definition.folder, lang, languages))
+  const files = await store.list(entryFolder(definition, lang, languages))
   const draft = definition.schema.shape.draft as z.ZodType | undefined
   const draftByDefault = draft && unwrap(draft).defaultValue
   const entries: ListedEntry[] = []
@@ -44,7 +51,7 @@ export async function listEntries(
     const values = entryValues(file.text, definition)
     entries.push({
       id,
-      title: titleOf(values, id),
+      title: titleOf(values, languages, id),
       draft: draft !== undefined && (values.draft ?? draftByDefault) === true,
     })
   }

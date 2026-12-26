@@ -104,6 +104,7 @@ export function canvasPath(route: string, languages: PanelLanguages | null, lang
 
 export interface ViewCanvas {
   action: string
+  languages: { lang: string; action: string }[]
   place: string
   kind: 'section' | 'entry'
 }
@@ -115,10 +116,16 @@ export function viewCanvas(
   trail: { parent?: string | undefined; current: string },
 ): ViewCanvas | undefined {
   if (view.kind !== 'section' && view.kind !== 'entry') return undefined
-  const { component } = view.kind === 'section' ? view.target.entry : view.target.definition
+  const { component, singleFile } = view.kind === 'section' ? view.target.entry : view.target.definition
   if (!component) return undefined
   const place = [trail.parent, trail.current].filter(Boolean).join(' › ')
-  return { action: canvasPath(route, languages, view.target.lang), place, kind: view.kind }
+  const choices = singleFile && languages && languages.all.length > 1 ? languages.all : []
+  return {
+    action: canvasPath(route, languages, view.target.lang),
+    languages: choices.map((lang) => ({ lang, action: canvasPath(route, languages, lang) })),
+    place,
+    kind: view.kind,
+  }
 }
 
 export function panelUrl(route: string, query: string, outcome?: string): string {

@@ -5,16 +5,17 @@ interface Props {
   name: string
   label: string
   options: readonly { value: string; text: string; icon?: 'monitor' | 'tablet' | 'phone' }[]
+  current?: string | undefined
 }
 
-const { name, label, options } = Astro.props
+const { name, label, options, current = options[0]?.value } = Astro.props
 ---
 
 <fieldset class="panel-segments">
   <legend class="panel-sr-only">{label}</legend>
-  {options.map(({ value, text, icon }, index) => (
+  {options.map(({ value, text, icon }) => (
     <label>
-      <input class="panel-sr-only" type="radio" name={name} value={value} checked={index === 0} autocomplete="off" />
+      <input class="panel-sr-only" type="radio" name={name} value={value} checked={value === current} autocomplete="off" />
       {icon && <PanelIcon name={icon} />}{text}
     </label>
   ))}

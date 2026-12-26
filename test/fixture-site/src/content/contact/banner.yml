@@ -1,0 +1,11 @@
+section: banner
+title:
+  it: Vieni a trovarci # resta dopo il salvataggio
+  en: Come and see us
+url: /contatti
+rooms:
+  - size: 40
+    name: { it: Sala, en: Hall }
+notes:
+  - it: Aperto la sera
+    en: Open in the evening

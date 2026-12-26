@@ -34,6 +34,17 @@ export const collections = definePanelCollections({
         .meta({ label: 'Tags' })
         .optional(),
       service: reference('services').meta({ label: 'Service' }).optional(),
+      place: reference('places').meta({ label: 'Place' }).optional(),
+    }),
+  },
+  places: {
+    title: 'Places',
+    folder: 'src/content/places',
+    format: 'yaml',
+    singleFile: true,
+    schema: z.strictObject({
+      title: z.strictObject({ it: z.string().min(1), en: z.string().min(1) }).meta({ label: 'Title' }),
+      service: reference('services').meta({ label: 'Service' }).optional(),
     }),
   },
   offers: {

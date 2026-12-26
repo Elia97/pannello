@@ -1,6 +1,9 @@
 ---
+import { languages } from 'virtual:pannello/sections'
+
 import { fieldIds } from './field-attributes.js'
 import type { Field } from './fields.js'
+import { languageName } from './form-state.js'
 import { withDefaults } from './form-values.js'
 import { openItems, titleKey, titleText } from './list-items.js'
 import { messages } from './messages.js'
@@ -9,6 +12,7 @@ import PanelControl from './panel-control.astro'
 import PanelGroup from './panel-group.astro'
 import PanelItem from './panel-item.astro'
 import PanelPhoto from './panel-photo.astro'
+import { isTranslated } from './translated-text.js'
 import type { FieldErrors } from './validation.js'
 
 interface Props {
@@ -29,8 +33,14 @@ const error = errors[name]
 const focused = name === focus
 const ids = fieldIds(name, field.hint, error)
 
+const named = (fields: Field[]) =>
+  isTranslated(fields, languages)
+    ? fields.map((child) => (child.label === child.key ? { ...child, label: languageName(child.key) } : child))
+    : fields
 const nests = field.kind === 'group' || field.kind === 'sequence'
-const children = nests ? field.fields : []
+const children = nests ? named(field.fields) : []
+const itemFields = field.kind === 'list' ? named(field.item) : []
+const translated = isTranslated(field.kind === 'list' ? field.item : children, languages)
 const image = field.kind === 'group' && children[0]?.kind === 'image' ? children[0] : undefined
 const imageName = `${name}.${image?.key}`
 const nested = (child: Field) => ({
@@ -63,7 +73,7 @@ const opened = openItems(name, items.length, errors)
 
 {nests && !image && (
   <PanelGroup label={`${field.label}${field.required ? '' : messages.optional}`} ids={ids} hint={field.hint} error={error}>
-    <div class="panel-group-fields">
+    <div class:list={['panel-group-fields', { 'panel-translated': translated }]}>
       {children.map((child) => <Astro.self {...nested(child)} />)}
     </div>
   </PanelGroup>
@@ -77,17 +87,18 @@ const opened = openItems(name, items.length, errors)
     error={error}
     data-list={name}
     data-max={field.max}
-    data-title={titleKey(field.item)}
+    data-title={titleKey(field.item, languages)}
   >
     <ol class="panel-items" data-items>
       {items.map((item, index) => (
         <PanelItem
-          title={messages.itemTitle(index + 1, titleText(field.item, item))}
+          title={messages.itemTitle(index + 1, titleText(field.item, item, languages))}
+          translated={translated}
           open={opened[index]}
           first={index === 0}
           last={index === items.length - 1}
         >
-          {field.item.map((child) => (
+          {itemFields.map((child) => (
             <Astro.self
               field={child}
               name={`${name}.${index}.${child.key}`}
@@ -100,8 +111,8 @@ const opened = openItems(name, items.length, errors)
       ))}
     </ol>
     <template data-template>
-      <PanelItem>
-        {field.item.map((child) => <Astro.self field={child} name={`${name}.__i__.${child.key}`} value={newItem[child.key]} />)}
+      <PanelItem translated={translated}>
+        {itemFields.map((child) => <Astro.self field={child} name={`${name}.__i__.${child.key}`} value={newItem[child.key]} />)}
       </PanelItem>
     </template>
     <PanelAdd count={items.length} max={field.max} focus={focused} />

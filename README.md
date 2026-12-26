@@ -39,6 +39,21 @@ Ogni sezione è un singleton, raggruppato nel menu sotto la sua pagina. Il regis
 
 Le lingue non si elencano: il pannello le prende da `i18n` di `astro.config` (per una voce `{ path, codes }`, la cartella è `path`), e dove ce n'è più di una chi scrive la sceglie sopra il modulo. Il `file` del registro è quello della lingua di default; quello di un'altra lingua sta nella cartella della lingua accanto, `src/content/homepage/en/hero.yml`, come nel template.
 
+**Un file solo per tutte le lingue.** Dove il sito tiene le traduzioni nello stesso campo, `title: { it: …, en: … }`, una sezione o una collection lo dice con `singleFile: true`:
+
+```ts
+const translated = z.strictObject({ it: z.string().min(1), en: z.string().min(1) })
+
+hero: {
+  title: 'Hero',
+  file: 'src/content/homepage/hero.yml',
+  singleFile: true,
+  schema: z.strictObject({ title: translated.meta({ label: 'Titolo' }), photo: imageSchema() }),
+},
+```
+
+Il pannello legge e scrive soltanto quel file, senza la cartella `en/`, e sopra il modulo non fa scegliere la lingua; l'opzione serve anche a un contenuto che ha una lingua sola, come le impostazioni. Accanto possono stare sezioni e collection con un file per lingua. Un oggetto che ha per chiavi solo lingue del sito, fra cui quella di default, e per valori solo testi è un testo tradotto, con o senza l'opzione: i suoi campi stanno affiancati dove c'è spazio, e senza un'etichetta loro si chiamano «Italiano» e «Inglese».
+
 Le Action si registrano con la chiave `panel`, che la pagina chiama per nome:
 
 ```ts
@@ -48,7 +63,7 @@ import { panelActions } from '@elia97/pannello/actions'
 export const server = { contact, panel: panelActions }
 ```
 
-Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indirizzo web, email e telefono dai formati di Zod 4 (`z.url()`, `z.email()`, `z.e164()`, gli altri formati come testo), numero da `z.number()` con i limiti e il passo dello schema, scelta da un `z.enum`, scelta multipla da `z.array(z.enum(…))`, data da `z.coerce.date()` o `z.iso.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), un testo o una lista di testi da `z.union([z.string(), z.array(z.string())])`, riferimenti alle voci di una collection da `reference('…')` (§ Le collection), gruppi, liste e sequenze fisse da `z.tuple([…])`, con le etichette e gli aiuti da `.meta({ label, hint })`. Un elemento di una lista si apre e si chiude, e in testa porta il suo numero con il campo `title` o `name`, altrimenti con il primo testo. Una sequenza fissa ha un campo per posizione, senza aggiungere, togliere o spostare: l'etichetta è quella dell'elemento, altrimenti il suo numero. Un elemento facoltativo o con un default, e una coda aperta (`z.tuple([…], z.string())`), non si rendono. Un testo o una lista di testi è un'area sola, una riga per voce: una riga si salva come testo, più righe come lista, le righe vuote non contano, e senza modifiche resta la forma che c'era nel file. Ogni altra unione non si rende. Un tipo che il pannello non sa rendere ferma il registro quando si carica, con il percorso del campo (`works.order`): `definePanelPages` e `definePanelCollections` descrivono ogni schema, e il test dei registri del sito lo trova prima del deploy. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
+Il modulo nasce dallo schema: testo, area di testo (`widget: 'textarea'`), indirizzo web, email e telefono dai formati di Zod 4 (`z.url()`, `z.email()`, `z.e164()`, gli altri formati come testo), numero da `z.number()` con i limiti e il passo dello schema, scelta da un `z.enum`, scelta multipla da `z.array(z.enum(…))`, data da `z.coerce.date()` o `z.iso.date()`, sì/no da `z.boolean()`, immagine (§ Le immagini), un testo o una lista di testi da `z.union([z.string(), z.array(z.string())])`, riferimenti alle voci di una collection da `reference('…')` (§ Le collection), gruppi, liste e sequenze fisse da `z.tuple([…])`, con le etichette e gli aiuti da `.meta({ label, hint })`. Un elemento di una lista si apre e si chiude, e in testa porta il suo numero con il campo `title` o `name`, altrimenti con il primo testo; di un testo tradotto, quello nella lingua di default. Una sequenza fissa ha un campo per posizione, senza aggiungere, togliere o spostare: l'etichetta è quella dell'elemento, altrimenti il suo numero. Un elemento facoltativo o con un default, e una coda aperta (`z.tuple([…], z.string())`), non si rendono. Un testo o una lista di testi è un'area sola, una riga per voce: una riga si salva come testo, più righe come lista, le righe vuote non contano, e senza modifiche resta la forma che c'era nel file. Ogni altra unione non si rende. Un tipo che il pannello non sa rendere ferma il registro quando si carica, con il percorso del campo (`works.order`): `definePanelPages` e `definePanelCollections` descrivono ogni schema, e il test dei registri del sito lo trova prima del deploy. L'Action valida con lo stesso schema. Un valore che lo schema rifiuta torna con il messaggio in italiano sul campo che lo ha, il focus sul primo campo da correggere e il modulo con quanto scritto; un messaggio scritto nello schema vince su quello del pannello, e arriva così a chi scrive.
 
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
@@ -86,6 +101,7 @@ hero: { title: 'Hero', file: 'src/content/homepage/hero.yml', schema: heroSectio
 
 - `layout` è un componente che rende il documento, con il CSS e i font del sito, e mette la sezione nel suo `<slot />`: riceve soltanto `title`. Meglio quello senza testata e piè di pagina. Senza `layout`, o per una sezione senza `component`, il pannello resta come senza canvas.
 - `component` di una sezione riceve come props i valori dello schema, come `<Hero {...data} />`. Quello di una collection, facoltativo anche lui, riceve `entry` con `id`, `collection` e `data`, e il corpo di un documento Markdown nel suo `<slot />`.
+- Con `singleFile` il componente riceve i valori con tutte le lingue, `title: { it: …, en: … }`, e sceglie con `Astro.currentLocale`: nella barra del canvas chi scrive passa da una lingua all'altra. Se i componenti del sito vogliono i testi già in una lingua, al registro si dà un componente che la sceglie e li chiama.
 
 I componenti li importa soltanto la route del canvas, `/pannello/anteprima`: il pannello e le Action leggono il registro senza, e il CSS del sito non arriva nel pannello. La route risponde a chi può salvare, riceve i valori del modulo, li valida con lo schema e non scrive niente. Il Markdown lo trasforma [marked](https://marked.js.org), che può scostarsi dal sito nelle virgolette tipografiche e nei colori del codice.
 
@@ -124,9 +140,9 @@ export const collections = definePanelCollections({
 })
 ```
 
-Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo, con «Inserisci una foto» per le foto fra i paragrafi (§ Le immagini). Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
+Nel menu le collection stanno sotto «Raccolte». Una voce è un file della cartella: `<indirizzo>.yml` per i dati, `<indirizzo>.md` per i documenti, dove i campi vengono dal frontmatter e il corpo si scrive in un'area di testo, con «Inserisci una foto» per le foto fra i paragrafi (§ Le immagini). Nell'elenco, in ordine di indirizzo, una voce si mostra con il suo `title`, nella lingua di default se è un testo tradotto, o con l'indirizzo se non lo ha; se lo schema ha il campo `draft` e la voce lo ha vero, accanto c'è «Bozza».
 
-L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente.
+L'indirizzo lo sceglie chi crea la voce, con lettere minuscole, cifre e trattini, e poi non cambia: diventa il nome del file e, nel sito, quello della pagina. Il pannello rifiuta un indirizzo già usato e il nome di una lingua del sito. In un sito con più lingue la voce della lingua di default sta nella cartella, quelle delle altre in `<lingua>/` accanto, come nel template: creare scrive la voce in tutte le lingue con lo stesso contenuto, da tradurre poi, e togliere la toglie da tutte, in un commit solo. Togliere chiede conferma, e su una voce cambiata da quando la si è aperta non toglie niente. Con `singleFile: true` (§ Uso in un sito) una voce è un file solo, che si crea e si toglie da solo; il corpo di un documento Markdown ha allora una lingua sola.
 
 **I riferimenti.** Un campo `reference('categories')` di `astro:content` è un menu a scelta fra le voci di quella collection, con il loro titolo, e dove è facoltativo ha anche «Nessuna»; `z.array(reference('accessories'))` è un gruppo di caselle, con il massimo e il minimo dello schema, che tiene l'ordine del file e mette in coda le voci aggiunte.
 
@@ -136,7 +152,7 @@ accessories: z.array(reference('accessories')).max(4).meta({ label: 'Accessori' 
 ```
 
 - La collection citata deve stare nel registro del pannello. Se manca, `definePanelCollections` si ferma con il percorso del campo e il suo nome (`unknown collection "categories" at "products.category"`); per una sezione, che sta in un altro registro, l'errore arriva quando la si apre.
-- Nel file si scrive l'id della voce: `fucili` nella lingua di default, `en/fucili` nelle altre, come gli id che dà il loader `glob` con le voci in `<lingua>/`. Il modulo propone le voci della lingua aperta, e una voce nuova cita in ogni lingua quelle della sua: se la voce scelta manca in una lingua, il pannello non crea niente e lo dice sul campo.
+- Nel file si scrive l'id della voce: `fucili` nella lingua di default, `en/fucili` nelle altre, come gli id che dà il loader `glob` con le voci in `<lingua>/`. Una collection con `singleFile` si cita sempre senza la lingua, `fucili`, e una voce con un file solo cita quelle della lingua di default. Il modulo propone le voci della lingua aperta, e una voce nuova cita in ogni lingua quelle della sua: se la voce scelta manca in una lingua, il pannello non crea niente e lo dice sul campo.
 - `reference()` accetta qualunque testo, e che la voce esista lo controlla il pannello quando si salva. Un riferimento che nel file c'era già, a una voce tolta, si vede con «(non c'è più)» e resta finché non lo si cambia. Togliere una voce non avvisa se altre la citano.
 
 ## Le immagini

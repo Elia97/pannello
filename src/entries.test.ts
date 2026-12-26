@@ -189,6 +189,6 @@ describe('listEntries', () => {
   })
 
   it('il titolo di un Markdown viene dal frontmatter', () => {
-    expect(entryTitle(POST, collections.posts, 'hello')).toBe('Hello')
+    expect(entryTitle(POST, collections.posts, languages, 'hello')).toBe('Hello')
   })
 })

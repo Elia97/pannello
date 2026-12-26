@@ -153,7 +153,11 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   «Inserisci nel testo», che scrive la riga Markdown nel punto del cursore. In Figma non c'è: è
   nata dopo, per gli articoli con molte foto (#61).
 - **Le lingue**, in un sito che ne ha più d'una, sono una fila di pulsanti sopra il titolo, e il
-  titolo dice quale è aperta.
+  titolo dice quale è aperta. Una sezione o una raccolta con un file solo per tutte le lingue non
+  ha né la fila né la lingua nel titolo: le lingue stanno nel modulo.
+- **Un testo tradotto** è un gruppo con un campo per lingua, affiancati dove ognuno ha almeno
+  224 px: nel modulo largo sì; accanto al canvas, nella colonna da 448 px, e sul telefono uno sotto
+  l'altro. In Figma non c'è: è nato dopo, per i siti con le traduzioni nello stesso file (#73).
 - **L'accesso** è una scheda al centro, con il logo e il nome del sito.
 - **La pagina d'ingresso, P6**, è la prima dopo «Entra» e la voce «Inizio» in cima al menu: il
   titolo «Che cosa vuoi aggiornare?», la riga su anteprima e Pubblica, poi due elenchi come quello
@@ -190,7 +194,8 @@ schermate stanno nella pagina Wireframe, nella sezione «Canvas · L'anteprima a
   in fondo; il resto è il canvas. In cima al canvas: «Anteprima», le larghezze Computer, Tablet e
   Telefono (schede segmentate del kit) e lo stato, «Aggiornata», «Si aggiorna…» o «Aspetta i campi
   segnati». Sotto, la sezione com'è sul sito, rimpicciolita per stare nel canvas, con la scala
-  detta in una riga.
+  detta in una riga. Dove il file è uno per tutte le lingue, accanto alle larghezze si sceglie la
+  lingua dell'anteprima, anche sul telefono (#73).
 - **Sul telefono** due schede sotto la barra in alto, «Modulo» e «Anteprima»; la barra di
   salvataggio resta in fondo a tutte e due. L'anteprima è la sezione alla larghezza vera, già
   scorsa sul campo che si stava scrivendo.

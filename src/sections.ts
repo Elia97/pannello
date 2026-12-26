@@ -9,6 +9,7 @@ export interface PanelSection {
   file: string
   schema: z.ZodObject
   component?: PanelComponent
+  singleFile?: boolean
 }
 
 export interface PanelPage {
@@ -27,6 +28,7 @@ export interface PanelTarget {
   page: string
   section: string
   lang: string | undefined
+  contentLang: string | undefined
   entry: PanelSection
   file: string
 }
@@ -48,6 +50,14 @@ function own<T>(record: Record<string, T>, key: unknown): T | undefined {
   return typeof key === 'string' && Object.hasOwn(record, key) ? record[key] : undefined
 }
 
+export function contentLanguage(
+  { singleFile }: Pick<PanelSection, 'singleFile'>,
+  lang: string | undefined,
+  languages: PanelLanguages | null,
+): string | undefined {
+  return singleFile ? languages?.default : lang
+}
+
 export function localizedFile(file: string, lang: string | undefined, languages: PanelLanguages | null): string {
   if (!languages || lang === undefined || lang === languages.default) return file
   const slash = file.lastIndexOf('/')
@@ -61,7 +71,8 @@ function target(
   lang: string | undefined,
   languages: PanelLanguages | null,
 ): PanelTarget {
-  return { page, section, lang, entry, file: localizedFile(entry.file, lang, languages) }
+  const contentLang = contentLanguage(entry, lang, languages)
+  return { page, section, lang, contentLang, entry, file: localizedFile(entry.file, contentLang, languages) }
 }
 
 export function findTarget(

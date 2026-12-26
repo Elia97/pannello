@@ -303,6 +303,11 @@ const idError = errors.entry
     gap: 1.25rem;
     padding: var(--panel-space-md) var(--panel-space-md) 1.25rem;
   }
+  .panel-translated {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+  }
   .panel-item-actions {
     position: absolute;
     inset-block-start: 0;

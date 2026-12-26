@@ -1,0 +1,19 @@
+---
+type Translated = Record<string, string>
+
+interface Props {
+  title: Translated
+  url: string
+  rooms: { size: number; name: Translated }[]
+  notes: Translated[]
+}
+
+const { title, url, rooms, notes } = Astro.props
+const lang = Astro.currentLocale ?? 'it'
+---
+
+<section class="site-banner">
+  <h2><a href={url}>{title[lang]}</a></h2>
+  <ul>{rooms.map(({ size, name }) => <li>{name[lang]} ({size})</li>)}</ul>
+  {notes.map((note) => <p>{note[lang]}</p>)}
+</section>

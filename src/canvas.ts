@@ -59,6 +59,8 @@ export class Canvas {
       this.layout()
       this.#reveal()
       if (checkedValue('panel-view') === 'form') this.#returnToForm()
+    } else if (name === 'panel-canvas-language') {
+      void this.update()
     } else if (target instanceof Node && this.#form.contains(target)) {
       clearTimeout(this.#timer)
       this.#timer = setTimeout(() => void this.update(), TYPING_PAUSE_MS)
@@ -73,8 +75,10 @@ export class Canvas {
 
   async update(): Promise<void> {
     const values = formValues(this.#form)
-    if (values.toString() === this.#sent) return
-    this.#sent = values.toString()
+    this.#page.action = checkedValue('panel-canvas-language') ?? this.#page.action
+    const sent = `${this.#page.action}?${values}`
+    if (sent === this.#sent) return
+    this.#sent = sent
     this.#request?.abort()
     const request = new AbortController()
     this.#request = request
@@ -112,6 +116,7 @@ export class Canvas {
 
   #onOpen(page: Document, root: Element): void {
     this.#view.dataset.shown = ''
+    this.#hovered = undefined
     this.#listen(page)
     new ResizeObserver(() => this.layout()).observe(root)
     this.layout()
