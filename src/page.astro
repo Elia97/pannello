@@ -10,6 +10,7 @@ import { countEntries, entryTitle, listEntries } from './entry-list.js'
 import { describeObject } from './fields.js'
 import { type Editor, languageName, submittedEntry, submittedForm } from './form-state.js'
 import { withDefaults } from './form-values.js'
+import { hasLanguageChoice } from './language-choice.js'
 import { messages } from './messages.js'
 import { notice, pageNotice } from './notices.js'
 import PanelCanvas from './panel-canvas.astro'
@@ -28,7 +29,7 @@ import PanelRemove from './panel-remove.astro'
 import PanelStatus from './panel-status.astro'
 import PanelSubmit from './panel-submit.astro'
 import { fillReferences, localizeReferences, referenceErrors } from './references.js'
-import { targetQuery } from './sections.js'
+import { contentLanguage, targetQuery } from './sections.js'
 import { resolveStore } from './store.js'
 import { goneUrl, type PanelView, panelUrl, resolveView, viewCanvas, viewLang, viewPlace, viewQuery } from './view.js'
 
@@ -92,7 +93,7 @@ if (view.kind === 'home') {
   const keeps = submitted !== undefined && !stale
   const current = keeps ? await findFile(store, target.file) : await store.read(target.file)
   const written = readEntry(current?.text ?? '', 'yaml').values
-  const fields = await fillReferences(source, describeObject(target.entry.schema), target.lang, written)
+  const fields = await fillReferences(source, describeObject(target.entry.schema), target.contentLang, written)
   title = `${pages[target.page]?.title} · ${target.entry.title}`
   trail = { parent: pages[target.page]?.title, current: target.entry.title }
   editor = {
@@ -119,8 +120,8 @@ if (view.kind === 'home') {
   const current = await findFile(store, target.file)
   if (!keeps && !current) return Astro.redirect(goneUrl(route, target), 303)
   const read = readEntry(current?.text ?? '', definition.format)
-  const fields = await fillReferences(source, describeObject(definition.schema), target.lang, read.values)
-  const label = current ? entryTitle(current.text, definition, target.entry) : target.entry
+  const fields = await fillReferences(source, describeObject(definition.schema), target.contentLang, read.values)
+  const label = current ? entryTitle(current.text, definition, languages, target.entry) : target.entry
   title = `${definition.title} · ${label}`
   note = messages.entryAddress(target.entry)
   trail = { parent: definition.title, current: label }
@@ -147,8 +148,9 @@ if (view.kind === 'home') {
 } else if (view.kind === 'new') {
   const { definition } = view
   const kept = created?.error && form ? submittedEntry(definition, languages, form) : undefined
-  const fields = await fillReferences(source, describeObject(definition.schema), view.lang)
-  const cited = kept ? await localizeReferences(source, fields, kept.values, view.lang) : undefined
+  const contentLang = contentLanguage(definition, view.lang, languages)
+  const fields = await fillReferences(source, describeObject(definition.schema), contentLang)
+  const cited = kept ? await localizeReferences(source, definition, kept.values, view.lang) : undefined
   const errors = { ...cited?.errors, ...kept?.errors }
   if (created?.error?.code === 'CONFLICT') errors.entry = created.error.message
   title = messages.newEntryTitle(definition.title)
@@ -173,7 +175,7 @@ if (view.kind === 'home') {
   const { target } = view
   const current = await findFile(store, target.file)
   if (!current) return Astro.redirect(goneUrl(route, target), 303)
-  const label = entryTitle(current.text, target.definition, target.entry)
+  const label = entryTitle(current.text, target.definition, languages, target.entry)
   title = messages.removeTitle(label)
   trail = { parent: target.definition.title, current: label }
   removal = { sha: current.sha }
@@ -185,7 +187,7 @@ if (view.kind === 'home') {
 }
 
 const canvas = hasCanvas ? viewCanvas(view, route, languages, trail) : undefined
-const switchable = languages !== null && languages.all.length > 1
+const switchable = hasLanguageChoice(view, pages, collections, languages)
 const named = view.kind === 'new' ? title : trail.current
 const heading =
   view.kind === 'home' ? messages.homeTitle : switchable && lang ? `${named} (${languageName(lang)})` : named
@@ -200,7 +202,7 @@ const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searc
         <PanelSubmit label={messages.publish} icon="upload" />
       </form>
     )}
-    {switchable && view.kind !== 'remove' && (
+    {switchable && languages && view.kind !== 'remove' && (
       <PanelLanguages all={languages.all} current={lang} href={(code: string) => urlOf(viewQuery(view, code))} />
     )}
     {view.kind !== 'remove' && (

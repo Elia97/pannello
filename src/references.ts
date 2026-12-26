@@ -1,12 +1,19 @@
-import { findReferenced, type PanelCollections, referenceTo, unlocalizedId } from './collections.ts'
+import {
+  contentLanguages,
+  findReferenced,
+  type PanelCollection,
+  type PanelCollections,
+  referenceTo,
+  unlocalizedId,
+} from './collections.ts'
 import type { ContentStore } from './content-store.ts'
 import { listEntries } from './entry-list.ts'
-import type { Field, ReferenceEntry } from './fields.ts'
+import { describeObject, type Field, type ReferenceEntry } from './fields.ts'
 import { withDefaults } from './form-values.ts'
 import { mapFields, mapReferenceFields, type ReferenceField } from './map-fields.ts'
 import { messages } from './messages.ts'
 import { referenceId } from './reference-id.ts'
-import type { PanelLanguages } from './sections.ts'
+import { contentLanguage, type PanelLanguages } from './sections.ts'
 import type { FieldErrors } from './validation.ts'
 
 type Values = Record<string, unknown>
@@ -52,8 +59,10 @@ async function listReferences(
     return field
   })
   const listed = [...paths].map(async ([collection, path]) => {
-    const entries = await listEntries(store, findReferenced(collections, collection, path), lang, languages)
-    return [collection, entries.map(({ id, title }) => ({ id: referenceTo(id, lang, languages), title }))] as const
+    const definition = findReferenced(collections, collection, path)
+    const own = contentLanguage(definition, lang, languages)
+    const entries = await listEntries(store, definition, lang, languages)
+    return [collection, entries.map(({ id, title }) => ({ id: referenceTo(id, own, languages), title }))] as const
   })
   return new Map(await Promise.all(listed))
 }
@@ -93,24 +102,29 @@ export interface LocalizedValues {
 
 export async function localizeReferences(
   source: ReferenceSource,
-  fields: Field[],
+  definition: PanelCollection,
   values: Values,
   lang: string | undefined,
 ): Promise<{ localized: LocalizedValues[]; errors: FieldErrors }> {
-  const { languages } = source
+  const { collections, languages } = source
+  const fields = describeObject(definition.schema)
+  const contentLang = contentLanguage(definition, lang, languages)
   const checked = await Promise.all(
-    (languages?.all ?? [undefined]).map(async (target) => {
-      const own = mapReferences(fields, values, (id) => referenceTo(unlocalizedId(id, languages), target, languages))
-      const missing = target === lang ? messages.missingReference : messages.untranslatedReference
+    contentLanguages(definition, languages).map(async (target) => {
+      const own = mapReferences(fields, values, (id, { collection }, name) => {
+        const cited = contentLanguage(findReferenced(collections, collection, name), target, languages)
+        return referenceTo(unlocalizedId(id, languages), cited, languages)
+      })
+      const missing = target === contentLang ? messages.missingReference : messages.untranslatedReference
       const message = (id: string) => missing(unlocalizedId(id, languages))
       const errors = referenceErrors(await fillReferences(source, fields, target), own, message)
       return { lang: target, values: own, errors }
     }),
   )
-  const others = checked.filter((entry) => entry.lang !== lang)
+  const others = checked.filter((entry) => entry.lang !== contentLang)
   const errors = Object.assign({}, ...others.map((entry) => entry.errors))
   return {
     localized: checked.map(({ lang: target, values: own }) => ({ lang: target, values: own })),
-    errors: { ...errors, ...checked.find((entry) => entry.lang === lang)?.errors },
+    errors: { ...errors, ...checked.find((entry) => entry.lang === contentLang)?.errors },
   }
 }

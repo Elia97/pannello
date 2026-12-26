@@ -93,6 +93,7 @@ describe('viewCanvas', () => {
   it('una sezione e una voce con il componente hanno il canvas, nella loro lingua', () => {
     expect(canvas('page=homepage')).toEqual({
       action: '/pannello/anteprima',
+      languages: [],
       place: 'Parent › Current',
       kind: 'section',
     })
@@ -100,6 +101,22 @@ describe('viewCanvas', () => {
       action: '/pannello/anteprima/en',
       kind: 'entry',
     })
+  })
+
+  it('con un file solo offre l’anteprima in ogni lingua, a partire da quella in cui si naviga', () => {
+    const resolved = view('page=homepage&lang=en')
+    if (resolved?.kind !== 'section') throw new Error('not a section')
+    resolved.target.entry = { ...resolved.target.entry, component, singleFile: true }
+    expect(viewCanvas(resolved, '/pannello', languages, { current: 'Current' })).toMatchObject({
+      action: '/pannello/anteprima/en',
+      languages: [
+        { lang: 'it', action: '/pannello/anteprima' },
+        { lang: 'en', action: '/pannello/anteprima/en' },
+      ],
+    })
+    expect(viewCanvas(resolved, '/pannello', null, { current: 'Current' })?.languages).toEqual([])
+    const one = { default: 'it', all: ['it'] }
+    expect(viewCanvas(resolved, '/pannello', one, { current: 'Current' })?.languages).toEqual([])
   })
 
   it('le altre viste, o una sezione senza componente, no', () => {

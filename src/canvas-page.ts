@@ -22,20 +22,22 @@ function navigate(frame: HTMLIFrameElement, action: string, values: URLSearchPar
 
 export class CanvasPage {
   root: Element | undefined
+  action: string
   readonly #frame: HTMLIFrameElement
-  readonly #action: string
   readonly #onOpen: OnOpen
   #version: Element | undefined
   #opening: Promise<void> | undefined
+  #openedWith: string | undefined
 
   constructor(frame: HTMLIFrameElement, action: string, onOpen: OnOpen) {
     this.#frame = frame
-    this.#action = action
+    this.action = action
     this.#onOpen = onOpen
   }
 
   async send(values: URLSearchParams, signal: AbortSignal): Promise<FieldErrors | undefined> {
-    const response = await fetch(this.#action, { method: 'POST', body: values, signal })
+    const { action } = this
+    const response = await fetch(action, { method: 'POST', body: values, signal })
     if (response.status === 422) return (await response.json()) as FieldErrors
     if (!response.ok) throw new Error(`canvas ${response.status}`)
     const next = canvasRoot(new DOMParser().parseFromString(await response.text(), 'text/html'))
@@ -43,22 +45,23 @@ export class CanvasPage {
     tagFields(next)
     await this.#opening?.catch(() => undefined)
     signal.throwIfAborted()
-    if (this.root && this.#version) this.#update(this.root, this.#version, next)
+    if (this.root && this.#version && this.#openedWith === action) this.#update(this.root, this.#version, next)
     else {
-      this.#opening = this.#open(values, next)
+      this.#opening = this.#open(action, values, next)
       await this.#opening
     }
     return undefined
   }
 
   // Gli script inseriti con `importNode` da DOMParser non partono: la prima versione è una navigazione dell'iframe.
-  async #open(values: URLSearchParams, next: Element): Promise<void> {
-    await navigate(this.#frame, this.#action, values)
+  async #open(action: string, values: URLSearchParams, next: Element): Promise<void> {
+    await navigate(this.#frame, action, values)
     const page = this.#frame.contentDocument
     const root = canvasRoot(page)
     if (!(page && root)) throw new Error('canvas: the frame did not load')
     tagFields(root)
     this.root = root
+    this.#openedWith = action
     this.#version = next
     this.#onOpen(page, root)
   }

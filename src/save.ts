@@ -105,8 +105,9 @@ export async function saveSection(
     lang: data.get('lang'),
   })
   if (!target) throw new PanelError('BAD_REQUEST', messages.missingSection)
-  const { page, section, lang } = target
-  const saved = await saveFile(source, { file: target.file, schema: target.entry.schema, format: 'yaml', lang }, data)
+  const { page, section, lang, contentLang, file } = target
+  const edit = { file, schema: target.entry.schema, format: 'yaml' as const, lang: contentLang }
+  const saved = await saveFile(source, edit, data)
   return { page, section, lang, ...saved }
 }
 

@@ -9,6 +9,8 @@ const FORM = `
   <input type="radio" name="panel-view" value="preview" />
   <input type="radio" name="panel-device" value="computer" checked />
   <input type="radio" name="panel-device" value="phone" />
+  <input type="radio" name="panel-canvas-language" value="/pannello/anteprima" checked />
+  <input type="radio" name="panel-canvas-language" value="/pannello/anteprima/en" />
   <form id="panel-form">
     <label for="title">Title</label><input id="title" name="content.title" value="One" />
     <ol><li data-item><details><summary></summary>

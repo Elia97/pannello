@@ -2,7 +2,7 @@ import type { z } from 'astro/zod'
 
 import { describeObject } from './fields.ts'
 import { mapReferenceFields, type ReferenceField } from './map-fields.ts'
-import type { PanelComponent, PanelLanguages } from './sections.ts'
+import { contentLanguage, type PanelComponent, type PanelLanguages } from './sections.ts'
 
 export type EntryFormat = 'yaml' | 'markdown'
 
@@ -12,6 +12,7 @@ export interface PanelCollection {
   format: EntryFormat
   schema: z.ZodObject
   component?: PanelComponent
+  singleFile?: boolean
 }
 
 export type PanelCollections = Record<string, PanelCollection>
@@ -20,6 +21,7 @@ export interface EntryTarget {
   collection: string
   entry: string
   lang: string | undefined
+  contentLang: string | undefined
   definition: PanelCollection
   file: string
 }
@@ -55,8 +57,21 @@ function isDefaultLanguage(lang: string | undefined, languages: PanelLanguages |
   return !languages || lang === undefined || lang === languages.default
 }
 
-export function entryFolder(folder: string, lang: string | undefined, languages: PanelLanguages | null): string {
-  return isDefaultLanguage(lang, languages) ? folder : `${folder}/${lang}`
+export function contentLanguages(
+  definition: PanelCollection,
+  languages: PanelLanguages | null,
+): readonly (string | undefined)[] {
+  if (!languages) return [undefined]
+  return definition.singleFile ? [languages.default] : languages.all
+}
+
+export function entryFolder(
+  definition: PanelCollection,
+  lang: string | undefined,
+  languages: PanelLanguages | null,
+): string {
+  const own = contentLanguage(definition, lang, languages)
+  return isDefaultLanguage(own, languages) ? definition.folder : `${definition.folder}/${own}`
 }
 
 export function referenceTo(id: string, lang: string | undefined, languages: PanelLanguages | null): string {
@@ -74,12 +89,11 @@ export function entryFile(
   lang: string | undefined,
   languages: PanelLanguages | null,
 ): string {
-  return `${entryFolder(definition.folder, lang, languages)}/${id}${extension(definition.format)}`
+  return `${entryFolder(definition, lang, languages)}/${id}${extension(definition.format)}`
 }
 
 export function entryFiles(definition: PanelCollection, id: string, languages: PanelLanguages | null): string[] {
-  const langs = languages ? languages.all : [undefined]
-  return langs.map((lang) => entryFile(definition, id, lang, languages))
+  return contentLanguages(definition, languages).map((lang) => entryFile(definition, id, lang, languages))
 }
 
 export function findCollection(collections: PanelCollections, id: unknown): PanelCollection | undefined {
@@ -106,8 +120,9 @@ export function findEntry(
   if (!definition || !isEntryId(request.entry, languages)) return undefined
   if (languages && (typeof request.lang !== 'string' || !languages.all.includes(request.lang))) return undefined
   const lang = pickLanguage(languages, request.lang)
+  const contentLang = contentLanguage(definition, lang, languages)
   const file = entryFile(definition, request.entry, lang, languages)
-  return { collection: String(request.collection), entry: request.entry, lang, definition, file }
+  return { collection: String(request.collection), entry: request.entry, lang, contentLang, definition, file }
 }
 
 export function entryQuery(target: { collection: string; entry?: string; lang: string | undefined }): string {

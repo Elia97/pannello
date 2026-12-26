@@ -1,4 +1,5 @@
 ---
+import { languageName } from './form-state.js'
 import { messages } from './messages.js'
 import { notice } from './notices.js'
 import PanelIcon from './panel-icon.astro'
@@ -8,7 +9,8 @@ import type { ViewCanvas } from './view.js'
 
 type Props = ViewCanvas
 
-const { action, place, kind } = Astro.props
+const { action, languages, place, kind } = Astro.props
+const spoken = languages.map((choice) => ({ value: choice.action, text: languageName(choice.lang) }))
 const devices = [
   { value: 'computer', text: messages.canvasDevices.computer, icon: 'monitor' },
   { value: 'tablet', text: messages.canvasDevices.tablet, icon: 'tablet' },
@@ -28,6 +30,9 @@ const devices = [
   <div class="panel-canvas-bar">
     <h2>{messages.canvas}</h2>
     <PanelSegments name="panel-device" label={messages.canvasWidths} options={devices} />
+    {spoken.length > 0 && (
+      <PanelSegments name="panel-canvas-language" label={messages.canvasLanguage} options={spoken} current={action} />
+    )}
     <p class="panel-canvas-state"><PanelIcon name="loader" /><span data-canvas-status>{messages.canvasStates.updating}</span></p>
   </div>
   <div class="panel-canvas-body">
@@ -263,7 +268,7 @@ const devices = [
       border-bottom: 0;
       padding-bottom: 0;
     }
-    .panel-canvas-bar > :is(h2, .panel-segments),
+    .panel-canvas-bar > :is(h2, .panel-segments:has([name='panel-device'])),
     .panel-canvas-caption {
       display: none;
     }

@@ -16,7 +16,6 @@ import {
   type StoredFile,
 } from './content-store.ts'
 import { createEntry } from './entry-document.ts'
-import { describeObject } from './fields.ts'
 import { messages } from './messages.ts'
 import { localizeReferences } from './references.ts'
 import { PanelError, requireNoErrors, requireStore, type Saved, saveFile, validContent } from './save.ts'
@@ -55,9 +54,10 @@ export async function saveEntry(
 ): Promise<EntryRef & Saved> {
   const source = { store: requireStore(store), collections, languages }
   const target = requestedEntry(collections, languages, data)
-  const { file, definition, lang } = target
+  const { file, definition, contentLang } = target
+  const edit = { file, schema: definition.schema, format: definition.format, lang: contentLang }
   try {
-    const saved = await saveFile(source, { file, schema: definition.schema, format: definition.format, lang }, data)
+    const saved = await saveFile(source, edit, data)
     return { collection: target.collection, entry: target.entry, lang: target.lang, ...saved }
   } catch (error) {
     if (error instanceof MissingFileError) throw new PanelError('NOT_FOUND', messages.saveMissing)
@@ -79,7 +79,7 @@ export async function addEntry(
   if (!isEntryId(entry, languages)) throw new PanelError('BAD_REQUEST', messages.entryIdInvalid)
   const { values, body } = validContent(definition.schema, definition.format, data)
   const lang = pickLanguage(languages, data.get('lang'))
-  const { localized, errors } = await localizeReferences(source, describeObject(definition.schema), values, lang)
+  const { localized, errors } = await localizeReferences(source, definition, values, lang)
   requireNoErrors(errors)
   const files = localized.map((own) => ({
     path: entryFile(definition, entry, own.lang, languages),
