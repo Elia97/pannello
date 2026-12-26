@@ -45,7 +45,16 @@ export const collections = definePanelCollections({
     schema: z.strictObject({
       title: z.strictObject({ it: z.string().min(1), en: z.string().min(1) }).meta({ label: 'Title' }),
       service: reference('services').meta({ label: 'Service' }).optional(),
+      partner: reference('partners').meta({ label: 'Partner' }).optional(),
     }),
+  },
+  partners: {
+    title: 'Partners',
+    folder: 'src/content/partners',
+    format: 'yaml',
+    singleFile: true,
+    titleField: 'name',
+    schema: z.strictObject({ name: z.string().min(1).meta({ label: 'Name' }) }),
   },
   offers: {
     title: 'Offers',

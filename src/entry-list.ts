@@ -21,9 +21,14 @@ function entryValues(text: string, definition: PanelCollection): Record<string, 
   }
 }
 
-function titleOf({ title }: Record<string, unknown>, languages: PanelLanguages | null, fallback: string): string {
-  const text = textIn(title, languages)
-  return text.trim() === '' ? fallback : text
+function titleOf(
+  values: Record<string, unknown>,
+  { titleField = 'title' }: PanelCollection,
+  languages: PanelLanguages | null,
+  fallback: string,
+): string {
+  const texts = [titleField, 'title'].map((key) => textIn(values[key], languages))
+  return texts.find((text) => text.trim() !== '') ?? fallback
 }
 
 export function entryTitle(
@@ -32,7 +37,7 @@ export function entryTitle(
   languages: PanelLanguages | null,
   fallback: string,
 ): string {
-  return titleOf(entryValues(text, definition), languages, fallback)
+  return titleOf(entryValues(text, definition), definition, languages, fallback)
 }
 
 export async function listEntries(
@@ -51,7 +56,7 @@ export async function listEntries(
     const values = entryValues(file.text, definition)
     entries.push({
       id,
-      title: titleOf(values, languages, id),
+      title: titleOf(values, definition, languages, id),
       draft: draft !== undefined && (values.draft ?? draftByDefault) === true,
     })
   }

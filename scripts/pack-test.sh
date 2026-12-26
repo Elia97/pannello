@@ -336,6 +336,11 @@ grep -q 'outcome=removed' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev l
 [ ! -e src/content/places/inn.yml ] && [ -e src/content/places/hall.yml ] || fail "togliere la voce con un file solo ha toccato altro"
 echo "✓ una raccolta con un file solo si elenca, si crea, si cita e si toglie senza cartelle per lingua"
 
+grep -qE '>Comune di Danta</span>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=partners&lang=it")" || fail "l'elenco non mostra il campo di titleField"
+grep -qE '<option value="town"[^>]*>Comune di Danta</option>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=places&entry=hall&lang=it")" || fail "un riferimento non mostra il campo di titleField"
+grep -qE '<h1[^>]*>[^<]*Comune di Danta' <<< "$(curl -fsS --max-time 10 "${URL}?collection=partners&entry=town&lang=it")" || fail "la testata della voce non mostra il campo di titleField"
+echo "✓ una raccolta senza title si elenca, si cita e si apre con il campo di titleField"
+
 CONFIRM="$(curl -fsS --max-time 10 "${URL}?collection=services&entry=seo&lang=it&remove")" || fail "GET della conferma"
 grep -q 'Togliere «SEO»?' <<< "${CONFIRM}" || fail "la conferma non nomina la voce"
 remove_entry() {
