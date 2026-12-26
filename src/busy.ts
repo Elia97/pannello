@@ -18,7 +18,7 @@ function buttons(): NodeListOf<HTMLButtonElement> {
 }
 
 function isUploading(form: HTMLFormElement): boolean {
-  return form.id === 'panel-form' && document.querySelector('[data-image-file]:disabled') !== null
+  return form.id === 'panel-form' && document.querySelector('[data-upload-file]:disabled') !== null
 }
 
 function onSubmit(event: SubmitEvent): void {

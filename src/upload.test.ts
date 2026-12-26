@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const signUpload = vi.fn()
 vi.mock('astro:actions', () => ({ actions: { panel: { signUpload } } }))
 
-const { onChange, onClick, uploadImage } = await import('./upload.ts')
+const { onChange, onClick, uploadFile } = await import('./upload.ts')
 
 const SIGNED = {
   url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
@@ -15,29 +15,29 @@ const UPLOADED = 'https://res.cloudinary.com/demo/image/upload/v1/cat.jpg'
 function render(src = '') {
   document.body.innerHTML = `
     <fieldset data-photo>
-      <div data-image>
-        <input type="hidden" name="content.photo.src" value="${src}" data-image-src />
-        <img data-image-preview ${src ? `src="${src}"` : 'hidden'} />
-        <span data-image-empty ${src ? 'hidden' : ''}>empty</span>
-        <input type="file" data-image-file />
-        <span data-image-label></span>
-        <button type="button" data-image-remove ${src ? '' : 'hidden'}><b>remove</b></button>
-        <p data-image-status></p>
+      <div data-upload="image">
+        <input type="hidden" name="content.photo.src" value="${src}" data-upload-src />
+        <img data-upload-preview ${src ? `src="${src}"` : 'hidden'} />
+        <span data-upload-empty ${src ? 'hidden' : ''}>empty</span>
+        <input type="file" data-upload-file />
+        <span data-upload-label></span>
+        <button type="button" data-upload-remove ${src ? '' : 'hidden'}><b>remove</b></button>
+        <p data-upload-status></p>
       </div>
       <input type="text" name="content.photo.alt" value="A cat" />
     </fieldset>`
 }
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector) as T
-const preview = () => find<HTMLImageElement>('[data-image-preview]')
-const srcInput = () => find<HTMLInputElement>('[data-image-src]')
-const status = () => find('[data-image-status]')
-const label = () => find('[data-image-label]').textContent
+const preview = () => find<HTMLImageElement>('[data-upload-preview]')
+const srcInput = () => find<HTMLInputElement>('[data-upload-src]')
+const status = () => find('[data-upload-status]')
+const label = () => find('[data-upload-label]').textContent
 const hidden = () =>
-  ['[data-image-preview]', '[data-image-empty]', '[data-image-remove]'].map((selector) => find(selector).hidden)
+  ['[data-upload-preview]', '[data-upload-empty]', '[data-upload-remove]'].map((selector) => find(selector).hidden)
 
 function fileInput(file?: File): HTMLInputElement {
-  const input = find<HTMLInputElement>('[data-image-file]')
+  const input = find<HTMLInputElement>('[data-upload-file]')
   Object.defineProperty(input, 'files', { value: file ? [file] : [], configurable: true })
   return input
 }
@@ -62,7 +62,7 @@ describe('il caricamento di una foto', () => {
     const input = fileInput(cat())
     const changed = vi.fn()
     srcInput().addEventListener('input', changed)
-    await uploadImage(input)
+    await uploadFile(input)
     expect(changed).toHaveBeenCalledOnce()
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
     const body = init.body as FormData
@@ -90,15 +90,15 @@ describe('il caricamento di una foto', () => {
       }),
     )
     const input = fileInput(cat())
-    const upload = uploadImage(input)
-    const field = find('[data-image]')
+    const upload = uploadFile(input)
+    const field = find('[data-upload]')
     expect([input.disabled, field.hasAttribute('data-uploading')]).toEqual([true, true])
-    expect(find('[data-image-remove]').hidden).toBe(true)
+    expect(find('[data-upload-remove]').hidden).toBe(true)
     expect(status().textContent).toContain('in corso')
     answer({ error: { message: 'no' } })
     await upload
     expect([input.disabled, field.hasAttribute('data-uploading')]).toEqual([false, false])
-    expect(find('[data-image-remove]').hidden).toBe(false)
+    expect(find('[data-upload-remove]').hidden).toBe(false)
   })
 })
 
@@ -109,7 +109,7 @@ describe('il caricamento nella finestra della foto nel corpo', () => {
     document.body.append(dialog)
     signUpload.mockResolvedValue({ data: SIGNED })
     respond(200, { secure_url: UPLOADED })
-    await uploadImage(fileInput(cat()))
+    await uploadFile(fileInput(cat()))
     expect(status().textContent).toBe('Foto caricata: ora inseriscila nel testo.')
   })
 })
@@ -118,7 +118,7 @@ describe('il caricamento che non riesce', () => {
   it('mostra il messaggio della firma rifiutata, e non chiama Cloudinary', async () => {
     signUpload.mockResolvedValue({ error: { message: 'Il caricamento delle foto non è configurato su questo sito.' } })
     const fetch = vi.spyOn(globalThis, 'fetch')
-    await uploadImage(fileInput(cat()))
+    await uploadFile(fileInput(cat()))
     expect(fetch).not.toHaveBeenCalled()
     expect(status().textContent).toContain('non è configurato')
     expect(status().className).toBe('panel-hint--error')
@@ -130,7 +130,7 @@ describe('il caricamento che non riesce', () => {
     signUpload.mockResolvedValue({ data: SIGNED })
     respond(400, { error: { message: 'Invalid Signature' } })
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    await uploadImage(fileInput(cat()))
+    await uploadFile(fileInput(cat()))
     expect([srcInput().value, preview().getAttribute('src')]).toEqual(['/placeholder.jpg', '/placeholder.jpg'])
     expect(status().textContent).toContain('non si è caricata')
     expect(log).toHaveBeenCalledWith(
@@ -140,12 +140,12 @@ describe('il caricamento che non riesce', () => {
   })
 
   it('senza un file non fa niente, e senza le parti facoltative carica lo stesso', async () => {
-    await uploadImage(fileInput())
+    await uploadFile(fileInput())
     expect(signUpload).not.toHaveBeenCalled()
-    for (const part of ['preview', 'empty', 'remove', 'label', 'status']) find(`[data-image-${part}]`).remove()
+    for (const part of ['preview', 'empty', 'remove', 'label', 'status']) find(`[data-upload-${part}]`).remove()
     signUpload.mockResolvedValue({ data: SIGNED })
     respond(200, { secure_url: UPLOADED })
-    await uploadImage(fileInput(cat()))
+    await uploadFile(fileInput(cat()))
     expect(srcInput().value).toBe(UPLOADED)
   })
 })
@@ -153,18 +153,18 @@ describe('il caricamento che non riesce', () => {
 describe('togliere la foto', () => {
   it('svuota l’indirizzo e il testo alternativo, e torna al campo vuoto', () => {
     render('/placeholder.jpg')
-    find('[data-image-remove] b').click()
+    find('[data-upload-remove] b').click()
     expect([srcInput().value, find<HTMLInputElement>('[name="content.photo.alt"]').value]).toEqual(['', ''])
     expect(preview().hasAttribute('src')).toBe(false)
     expect(hidden()).toEqual([true, false, true])
     expect(label()).toBe('Carica una foto')
     expect(status().textContent).toContain('Foto tolta')
-    expect(document.activeElement).toBe(find('[data-image-file]'))
+    expect(document.activeElement).toBe(find('[data-upload-file]'))
   })
 
   it('ignora gli altri clic', () => {
     render('/placeholder.jpg')
-    find('[data-image-empty]').click()
+    find('[data-upload-empty]').click()
     onClick(new Event('click'))
     expect(srcInput().value).toBe('/placeholder.jpg')
   })

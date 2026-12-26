@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -231,6 +231,25 @@ LOCATION="$(save_intro -o /dev/null -w '%{redirect_url}' --form-string 'content.
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "la sequenza fissa non si salva: ${LOCATION}"; }
 [ "$(sed -n '2,4p' src/content/contact/intro.yml)" = "$(printf 'headline:\n  - Parliamo\n  - "di te." # resta dopo il salvataggio')" ] || { cat src/content/contact/intro.yml; fail "la sequenza fissa salvata non è quella attesa"; }
 echo "✓ una sequenza fissa ha un campo per posizione, e salvarla riscrive solo la riga cambiata"
+
+grep -qE 'type="hidden" name="content.brochure".*Nessun PDF.*type="file" accept="application/pdf,.pdf".*Carica un PDF.*Solo PDF, al massimo 10 MB' <<< "${FLAT_INTRO}" \
+  || fail "il campo PDF non ha il caricamento, con il limite detto prima"
+grep -q 'allowed_formats' <<< "${SIGNED}" && grep -q 'pdf' <<< "${SIGNED}" && fail "la firma di una foto ammette un PDF"
+grep -q 'use_filename' <<< "$(curl -fsS --max-time 10 -H 'accept: application/json' "http://localhost:${PORT}/_actions/panel.signUpload" --form-string kind=pdf)" \
+  || fail "la firma di un PDF non tiene il nome del file"
+BEFORE="$(git hash-object src/content/contact/intro.yml)"
+grep -qE 'id="content-brochure-error"[^>]*>Serve un PDF' <<< "$(save_intro --form-string 'content.hours=Lun-Ven 9-13' --form-string content.brochure=/listino.docx)" \
+  || fail "un indirizzo che non è un PDF non ha l'errore sul campo"
+BROCHURE=https://res.cloudinary.com/demo/image/upload/v1/listino_a1b2c3.pdf
+LOCATION="$(save_intro -o /dev/null -w '%{redirect_url}' --form-string 'content.hours=Lun-Ven 9-13' --form-string "content.brochure=${BROCHURE}")"
+grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "il PDF non si salva: ${LOCATION}"; }
+grep -qx "brochure: ${BROCHURE}" src/content/contact/intro.yml || { cat src/content/contact/intro.yml; fail "l'indirizzo del PDF non è nel file"; }
+grep -qE "<a href=\"${BROCHURE}\"[^>]*>.*listino_a1b2c3.pdf</span>.*Togli il PDF" <<< "$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it" | tr -d '\n')" \
+  || fail "il PDF salvato non ha il nome con il link, e «Togli il PDF»"
+BEFORE="$(git hash-object src/content/contact/intro.yml)"
+save_intro -o /dev/null --form-string 'content.hours=Lun-Ven 9-13' --form-string content.brochure=
+grep -q brochure src/content/contact/intro.yml && fail "il PDF tolto resta nel file"
+echo "✓ un PDF ha il suo caricamento, si salva con l'indirizzo, si riapre con il nome e si toglie"
 
 grep -qE '<textarea[^>]* name="content.hours"[^>]*>Lun-Ven 9-13</textarea>.*id="content-hours-hint"[^>]*>Se sono più voci, scrivine una per riga\.' <<< "${FLAT_INTRO}" \
   || fail "un testo o una lista di testi non è un'area sola con il suo aiuto"

@@ -3,6 +3,7 @@ import type { InputField } from './field-attributes.js'
 import type { Field } from './fields.js'
 import PanelChoices from './panel-choices.astro'
 import PanelInput from './panel-input.astro'
+import PanelPdf from './panel-pdf.astro'
 import PanelPhoto from './panel-photo.astro'
 import PanelReference from './panel-reference.astro'
 import PanelToggle from './panel-toggle.astro'
@@ -36,4 +37,5 @@ const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(c
 {(field.kind === 'choice' || field.kind === 'choices' || field.kind === 'references') && (
   <PanelChoices field={field} name={name} value={value} error={error} focus={focus} />
 )}
+{field.kind === 'pdf' && <PanelPdf field={field} name={name} value={text} required={required} error={error} focus={focus} />}
 {field.kind === 'image' && <PanelPhoto field={field} name={name} value={text} error={error} focus={focus} />}

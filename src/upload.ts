@@ -2,6 +2,7 @@ import { actions } from 'astro:actions'
 
 import { isPanelImageSrc } from './image-src.ts'
 import { messages } from './messages.ts'
+import { isPanelPdfSrc, isPdf, PDF_MAX_MEGABYTES, pdfName } from './pdf-src.ts'
 
 interface SignedUpload {
   url: string
@@ -15,8 +16,53 @@ interface CloudinaryResponse {
 
 type Tone = 'success' | 'error'
 
+interface UploadField {
+  kind: 'image' | 'pdf'
+  address: 'src' | 'href'
+  accepts: (src: string) => boolean
+  refuse: (file: File) => Promise<string | undefined>
+  texts: Record<'choose' | 'change' | 'uploading' | 'uploaded' | 'failed' | 'removed', string>
+}
+
+const IMAGE: UploadField = {
+  kind: 'image',
+  address: 'src',
+  accepts: isPanelImageSrc,
+  refuse: async () => undefined,
+  texts: {
+    choose: messages.imageChoose,
+    change: messages.imageChange,
+    uploading: messages.uploading,
+    uploaded: messages.uploaded,
+    failed: messages.uploadFailed,
+    removed: messages.imageRemoved,
+  },
+}
+
+const PDF: UploadField = {
+  kind: 'pdf',
+  address: 'href',
+  accepts: isPanelPdfSrc,
+  refuse: async (file) => {
+    if (file.size > PDF_MAX_MEGABYTES * 1024 * 1024) return messages.pdfTooBig(PDF_MAX_MEGABYTES)
+    return (await isPdf(file)) ? undefined : messages.notPdf
+  },
+  texts: {
+    choose: messages.pdfChoose,
+    change: messages.pdfChange,
+    uploading: messages.pdfUploading,
+    uploaded: messages.pdfUploaded,
+    failed: messages.pdfFailed,
+    removed: messages.pdfRemoved,
+  },
+}
+
+function uploadFieldOf(field: Element): UploadField {
+  return field.getAttribute('data-upload') === 'pdf' ? PDF : IMAGE
+}
+
 export function showState(field: Element, message: string, tone?: Tone): void {
-  const status = field.querySelector('[data-image-status]')
+  const status = field.querySelector('[data-upload-status]')
   if (!status) return
   status.textContent = message
   status.classList.toggle('panel-hint--success', tone === 'success')
@@ -28,16 +74,25 @@ function setHidden(field: Element, selector: string, hidden: boolean): void {
   if (element) element.hidden = hidden
 }
 
-function showPhoto(field: Element, src: string): void {
-  const shown = isPanelImageSrc(src)
-  const preview = field.querySelector('[data-image-preview]')
-  if (shown) preview?.setAttribute('src', src)
-  else preview?.removeAttribute('src')
-  setHidden(field, '[data-image-preview]', !shown)
-  setHidden(field, '[data-image-empty]', shown)
-  setHidden(field, '[data-image-remove]', !shown)
-  const label = field.querySelector('[data-image-label]')
-  if (label) label.textContent = shown ? messages.imageChange : messages.imageChoose
+function showFile(field: Element, src: string): void {
+  const { address, accepts, texts } = uploadFieldOf(field)
+  const shown = accepts(src)
+  const preview = field.querySelector('[data-upload-preview]')
+  if (shown) preview?.setAttribute(address, src)
+  else preview?.removeAttribute(address)
+  setHidden(field, '[data-upload-preview]', !shown)
+  setHidden(field, '[data-upload-empty]', shown)
+  setHidden(field, '[data-upload-remove]', !shown)
+  const label = field.querySelector('[data-upload-label]')
+  if (label) label.textContent = shown ? texts.change : texts.choose
+  const name = field.querySelector('[data-upload-name]')
+  if (name) name.textContent = pdfName(src)
+}
+
+function signRequest(kind: UploadField['kind']): FormData {
+  const request = new FormData()
+  request.set('kind', kind)
+  return request
 }
 
 async function sendToCloudinary(signed: SignedUpload, file: File): Promise<string> {
@@ -56,59 +111,65 @@ function announceChange(src: Element | null): void {
   src?.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-export async function uploadImage(input: HTMLInputElement): Promise<void> {
+export async function uploadFile(input: HTMLInputElement): Promise<void> {
   const file = input.files?.[0]
-  const field = input.closest('[data-image]')
-  const src = field?.querySelector<HTMLInputElement>('[data-image-src]')
+  const field = input.closest('[data-upload]')
+  const src = field?.querySelector<HTMLInputElement>('[data-upload-src]')
   if (!(file && field && src)) return
+  const { kind, refuse, texts } = uploadFieldOf(field)
   input.disabled = true
   field.setAttribute('data-uploading', '')
-  setHidden(field, '[data-image-remove]', true)
-  showState(field, messages.uploading)
+  setHidden(field, '[data-upload-remove]', true)
+  showState(field, texts.uploading)
   try {
-    const { data, error } = await actions.panel.signUpload(new FormData())
+    const refused = await refuse(file)
+    if (refused !== undefined) {
+      showState(field, refused, 'error')
+      return
+    }
+    const { data, error } = await actions.panel.signUpload(signRequest(kind))
     if (error) {
       showState(field, error.message, 'error')
       return
     }
     src.value = await sendToCloudinary(data as SignedUpload, file)
-    showState(field, field.closest('dialog') ? messages.bodyPhotoUploaded : messages.uploaded, 'success')
+    showState(field, field.closest('dialog') ? messages.bodyPhotoUploaded : texts.uploaded, 'success')
   } catch (error) {
     console.error('[panel:upload]', error)
-    showState(field, messages.uploadFailed, 'error')
+    showState(field, texts.failed, 'error')
   } finally {
     field.removeAttribute('data-uploading')
-    showPhoto(field, src.value)
+    showFile(field, src.value)
     input.disabled = false
     input.value = ''
     announceChange(src)
   }
 }
 
-export function clearPhoto(field: Element): void {
-  const src = field.querySelector<HTMLInputElement>('[data-image-src]')
+export function clearUpload(field: Element): void {
+  const src = field.querySelector<HTMLInputElement>('[data-upload-src]')
   if (src) src.value = ''
   const texts = field.closest('[data-photo]')?.querySelectorAll<HTMLInputElement>('input[type="text"]') ?? []
   for (const text of texts) text.value = ''
-  showPhoto(field, '')
+  showFile(field, '')
 }
 
-function removePhoto(field: Element): void {
-  clearPhoto(field)
-  showState(field, messages.imageRemoved)
-  field.querySelector<HTMLElement>('[data-image-file]')?.focus()
-  announceChange(field.querySelector('[data-image-src]'))
+function removeUpload(field: Element): void {
+  clearUpload(field)
+  showState(field, uploadFieldOf(field).texts.removed)
+  field.querySelector<HTMLElement>('[data-upload-file]')?.focus()
+  announceChange(field.querySelector('[data-upload-src]'))
 }
 
 export function onChange(event: Event): void {
   const input = event.target
-  if (input instanceof HTMLInputElement && input.dataset.imageFile !== undefined) void uploadImage(input)
+  if (input instanceof HTMLInputElement && input.dataset.uploadFile !== undefined) void uploadFile(input)
 }
 
 export function onClick(event: Event): void {
-  const button = event.target instanceof Element ? event.target.closest('[data-image-remove]') : null
-  const field = button?.closest('[data-image]')
-  if (field) removePhoto(field)
+  const button = event.target instanceof Element ? event.target.closest('[data-upload-remove]') : null
+  const field = button?.closest('[data-upload]')
+  if (field) removeUpload(field)
 }
 
 document.addEventListener('change', onChange)

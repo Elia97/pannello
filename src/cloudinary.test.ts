@@ -20,7 +20,7 @@ describe('readCloudinaryConfig', () => {
 
 describe('signUpload', () => {
   it('firma formati e istante con SHA-1, come il vettore della documentazione di Cloudinary', () => {
-    const signed = signUpload({ cloudName: 'demo', apiKey: '123', apiSecret: 'abcd' }, 1315060510_000)
+    const signed = signUpload({ cloudName: 'demo', apiKey: '123', apiSecret: 'abcd' }, 'image', 1315060510_000)
     expect(signed).toEqual({
       url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
       fields: {
@@ -29,6 +29,17 @@ describe('signUpload', () => {
         api_key: '123',
         signature: '0a60954c0c772b40da5e6bf4779c3bd2e26627eb',
       },
+    })
+  })
+
+  it('per un PDF ammette solo quel formato e firma anche il nome del file', () => {
+    const { fields } = signUpload({ cloudName: 'demo', apiKey: '123', apiSecret: 'abcd' }, 'pdf', 1315060510_000)
+    expect(fields).toEqual({
+      allowed_formats: 'pdf',
+      use_filename: 'true',
+      timestamp: '1315060510',
+      api_key: '123',
+      signature: '24b98985828c27ff4ed200e7dcd6cacd02093c1d',
     })
   })
 })

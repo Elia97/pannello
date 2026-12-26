@@ -54,11 +54,11 @@ function storeFor(context: ActionAPIContext) {
   return resolveStore(context, editorOf(context))
 }
 
-async function signImageUpload(_data: FormData, context: ActionAPIContext): Promise<SignedUpload> {
+async function signFileUpload(data: FormData, context: ActionAPIContext): Promise<SignedUpload> {
   if (!canEdit(context, editorOf(context))) throw new PanelError('FORBIDDEN', messages.inactive)
   const config = readCloudinaryConfig()
   if (!config) throw new PanelError('FORBIDDEN', messages.uploadInactive)
-  return signUpload(config)
+  return signUpload(config, data.get('kind') === 'pdf' ? 'pdf' : 'image')
 }
 
 function requireAccessConfig() {
@@ -131,7 +131,7 @@ export const panelActions: {
   removeEntry: defineFormAction('panel:remove-entry', (data, context) =>
     removeEntry(collections, languages, storeFor(context), data),
   ),
-  signUpload: defineFormAction('panel:sign-upload', signImageUpload),
+  signUpload: defineFormAction('panel:sign-upload', signFileUpload),
   requestLink: defineFormAction('panel:request-link', requestLink),
   signIn: defineFormAction('panel:sign-in', signIn),
   signOut: defineFormAction('panel:sign-out', signOut),
