@@ -28,3 +28,16 @@ export function isTextOrList(schema: z.ZodType): boolean {
   const list = options.find((option) => option instanceof z.ZodArray)
   return list?.element instanceof z.ZodString && options.some((option) => option instanceof z.ZodString)
 }
+
+export interface Choices {
+  options: readonly string[]
+  names?: ReadonlyMap<string, string>
+}
+
+export function enumChoices(schema: z.ZodEnum, names: Record<string, string> | undefined, path: string): Choices {
+  const options = schema.options.map(String)
+  if (names === undefined) return { options }
+  const unknown = Object.keys(names).find((name) => !options.includes(name))
+  if (unknown !== undefined) throw new Error(`panel: unknown option "${unknown}" named at "${path}"`)
+  return { options, names: new Map(Object.entries(names)) }
+}

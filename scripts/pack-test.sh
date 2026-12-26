@@ -180,6 +180,8 @@ POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&entry=hello&lang=en")" 
 grep -q 'type="date"' <<< "${POST}" || fail "il post non ha il campo data"
 grep -q 'role="switch"' <<< "${POST}" || fail "il post non ha il sì/no"
 grep -qE 'type="checkbox" name="content.tags.[01]" value="guide"' <<< "${POST}" || fail "il post non ha la scelta multipla"
+grep -qE 'type="checkbox" name="content.tags.[01]" value="news"[^>]*>\s*News item\s*</label>' <<< "$(tr -d '\n' <<< "${POST}")" || fail "una casella non mostra il nome della sua opzione"
+grep -qE 'value="guide"[^>]*>\s*guide\s*</label>' <<< "$(tr -d '\n' <<< "${POST}")" || fail "un'opzione senza nome non mostra il valore del file"
 grep -q 'name="body"' <<< "${POST}" || fail "il post non ha il corpo"
 grep -qE '<button[^>]* data-body-photo-open' <<< "${POST}" || fail "accanto al corpo non c'è «Inserisci una foto»"
 grep -qE '</form>\s*<dialog[^>]* data-body-photo' <<< "$(tr -d '\n' <<< "${POST}")" || fail "la finestra della foto non sta fuori dal modulo"
@@ -194,7 +196,7 @@ grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev log
 EXPECTED="$(printf -- '---\ntitle: Hello\npubDate: 2026-02-01\ndraft: true # until it is ready\ntags: [ news, guide ]\n---\n\nChanged paragraph.\nSecond line.')"
 [ "$(cat src/content/posts/en/hello.md)" = "${EXPECTED}" ] || { cat src/content/posts/en/hello.md; fail "il post salvato non è quello atteso"; }
 grep -q 'First paragraph.' src/content/posts/hello.md || fail "il salvataggio in inglese ha toccato il post italiano"
-echo "✓ un post Markdown salva frontmatter e corpo, con il commento"
+echo "✓ un post Markdown salva frontmatter e corpo, con il commento, e di un'opzione il valore e non il nome"
 
 INTRO="$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" || fail "GET della sezione con i default"
 checked() {
@@ -202,6 +204,7 @@ checked() {
 }
 checked content.featured true "${INTRO}" || fail "un sì/no con il default acceso, che nel file manca, si apre spento"
 checked content.width narrow "${INTRO}" || fail "una scelta con un default, che nel file manca, si apre senza"
+grep -qE 'type="radio" name="content.width" value="wide"[^>]*>\s*Full width\s*</label>' <<< "$(tr -d '\n' <<< "${INTRO}")" || fail "una scelta non mostra il nome della sua opzione"
 checked content.links.__i__.newTab true "${INTRO}" || fail "l'elemento nuovo di una lista nasce senza i default"
 NEW_POST="$(curl -fsS --max-time 10 "${URL}?collection=posts&lang=it&new")" || fail "GET della voce nuova"
 checked content.comments true "${NEW_POST}" || fail "la voce nuova nasce senza i default"
