@@ -333,6 +333,7 @@ STORY="$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it
 for head in '1 · Opening · Launch day' '2 · Gallery' '3 · text · A folded text that' '1 · Photo · The first one' '2 · Video · A dog'; do
   grep -q "<span data-item-title[^>]*>${head}" <<< "${STORY}" || fail "in testa a un blocco non c'è «${head}»"
 done
+grep -qE 'name="content.blocks.2.stats.0.value"[^>]* value="42"' <<< "${STORY}" || fail "una lista di oggetti con il solo campo value si apre senza il suo valore"
 grep -qE '<select[^>]* data-add-type[^>]*>\s*<option value="hero"[^>]*>Opening</option>\s*<option value="text"[^>]*>text</option>\s*<option value="gallery"[^>]*>Gallery</option>' <<< "${STORY}" || fail "accanto ad Aggiungi non c'è il menu con i nomi dei tipi"
 checked content.blocks.__i__.wide true "${STORY}" || fail "un blocco nuovo nasce senza i default del suo tipo"
 [ "$(grep -oE '<template data-type="(hero|text|gallery)"' <<< "${STORY}" | sort | uniq -c | awk '{print $1}' | sort -u)" = 1 ] || fail "la lista dei blocchi non ha un modello solo per tipo"
@@ -348,7 +349,7 @@ photo() { printf '%s\n' --form-string "$1.kind=photo" --form-string "$1.src=$2" 
 video() { printf '%s\n' --form-string "$1.kind=video" --form-string "$1.src=${VIDEO}" --form-string "$1.title=$2"; }
 BODY='A folded text that goes on for a while, so that in the file it takes more than one line.'
 mapfile -t ITEMS < <(photo content.blocks.1.items.0 /one.jpg 'The first one'; video content.blocks.1.items.1 'A dog')
-UNCHANGED=("${HERO[@]}" --form-string content.blocks.1.type=gallery "${ITEMS[@]}" --form-string content.blocks.2.type=text --form-string "content.blocks.2.body=${BODY}")
+UNCHANGED=("${HERO[@]}" --form-string content.blocks.1.type=gallery "${ITEMS[@]}" --form-string content.blocks.2.type=text --form-string "content.blocks.2.body=${BODY}" --form-string content.blocks.2.stats.0.value=42)
 BEFORE="$(git hash-object "${STORY_FILE}")"
 LOCATION="$(save_story --form-string content.cover.kind= "${UNCHANGED[@]}")"
 grep -q 'outcome=unchanged' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "salvare i blocchi senza cambiare niente non lo dice: ${LOCATION}"; }
@@ -369,7 +370,8 @@ mapfile -t ITEMS < <(video content.blocks.0.items.0 'A dog'; photo content.block
 mapfile -t COVER < <(photo content.cover /cover.jpg Cover)
 LOCATION="$(save_story "${COVER[@]}" --form-string content.cover.title=ignored --form-string content.blocks.0.type=gallery "${ITEMS[@]}" \
   --form-string content.blocks.1.type=hero --form-string 'content.blocks.1.heading=Launch day' --form-string content.blocks.1.intro= --form-string content.blocks.1.wide=true \
-  --form-string content.blocks.2.type=text --form-string content.blocks.2.body=New --form-string content.blocks.2.heading=ignored)"
+  --form-string content.blocks.2.type=text --form-string content.blocks.2.body=New --form-string content.blocks.2.heading=ignored \
+  --form-string content.blocks.2.stats.0.value=43 --form-string content.blocks.2.stats.1.value=7)"
 grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "i blocchi cambiati non si salvano: ${LOCATION}"; }
 EXPECTED="$(cat << YAML
 title: Launch
@@ -391,6 +393,9 @@ blocks:
   - type: text
     body: >-
       New
+    stats:
+      - value: '43' # resta dopo il salvataggio
+      - value: "7"
 cover:
   kind: photo
   src: /cover.jpg

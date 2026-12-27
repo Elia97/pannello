@@ -26,6 +26,10 @@ const hero = z
 const text = z.strictObject({
   type: z.literal('text'),
   body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
+  stats: z
+    .array(z.strictObject({ value: z.string().min(1).meta({ label: 'Value' }) }))
+    .meta({ label: 'Stats' })
+    .optional(),
 })
 
 const gallery = z

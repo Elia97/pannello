@@ -15,3 +15,5 @@ blocks:
     body: >-
       A folded text that goes on for a while, so that in the file it takes
       more than one line.
+    stats:
+      - value: '42' # resta dopo il salvataggio

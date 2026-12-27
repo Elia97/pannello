@@ -60,10 +60,12 @@ export type Field =
   | (FieldBase & ReferenceTarget & { kind: 'references'; min?: number; max?: number })
   | (FieldBase & { kind: 'group' | 'sequence'; fields: Field[] })
   | (FieldBase & Union & { kind: 'union' })
-  | (FieldBase & { kind: 'list'; item: Field[] | Union; max?: number })
+  | (FieldBase & { kind: 'list'; item: Field[] | Union; scalar?: true; max?: number })
   | (FieldBase & { kind: 'fixed'; value: string })
   | (FieldBase & { kind: 'date' })
   | (FieldBase & { kind: 'toggle' })
+
+export type ListField = Extract<Field, { kind: 'list' }>
 
 const INPUT_TYPES: Partial<Record<string, InputType>> = { url: 'url', email: 'email', e164: 'tel' }
 
@@ -111,11 +113,15 @@ function describeUnion(schema: z.ZodDiscriminatedUnion, path: string): Union {
   return { discriminator, variants }
 }
 
-function describeItem(list: FieldBase, { schema, defaultValue, meta }: Unwrapped, path: string): Field[] | Union {
-  if (schema instanceof z.ZodObject) return describeObject(schema, path)
-  if (schema instanceof z.ZodDiscriminatedUnion) return describeUnion(schema, path)
+function describeItem(
+  list: FieldBase,
+  { schema, defaultValue, meta }: Unwrapped,
+  path: string,
+): Pick<ListField, 'item' | 'scalar'> {
+  if (schema instanceof z.ZodObject) return { item: describeObject(schema, path) }
+  if (schema instanceof z.ZodDiscriminatedUnion) return { item: describeUnion(schema, path) }
   const field = { ...describeField('value', schema, path), label: meta.label ?? list.label }
-  return [defaultValue === undefined ? field : { ...field, defaultValue }]
+  return { item: [defaultValue === undefined ? field : { ...field, defaultValue }], scalar: true }
 }
 
 function arrayField(base: FieldBase, schema: z.ZodArray, names: PanelMeta['options'], path: string): Field {
@@ -130,7 +136,7 @@ function arrayField(base: FieldBase, schema: z.ZodArray, names: PanelMeta['optio
   if (element instanceof z.ZodEnum) {
     return { ...base, kind: 'choices', ...enumChoices(element, names ?? meta.options, path), ...limit }
   }
-  return { ...base, kind: 'list', item: describeItem(base, item, path), ...limit }
+  return { ...base, kind: 'list', ...describeItem(base, item, path), ...limit }
 }
 
 function sequenceFields(schema: z.ZodTuple, path: string): Field[] {

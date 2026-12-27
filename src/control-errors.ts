@@ -1,7 +1,7 @@
-import type { Field, Union } from './fields.ts'
+import type { Field, ListField, Union } from './fields.ts'
 import type { Values } from './records.ts'
 import type { FieldErrors } from './validation.ts'
-import { chosenVariant, fieldsOf, type ListField, scalarOf } from './variants.ts'
+import { chosenVariant, fieldsOf, scalarOf } from './variants.ts'
 
 function childOf(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null ? (value as Values)[key] : undefined
