@@ -1,8 +1,8 @@
-import type { Field, Union } from './fields.ts'
+import type { Field, ListField, Union } from './fields.ts'
 import { isRecord, type Values } from './records.ts'
 import { referenceId } from './reference-id.ts'
 import { textLines, textOrList } from './text-lines.ts'
-import { fieldsOf, type ListField, scalarOf } from './variants.ts'
+import { fieldsOf, scalarOf } from './variants.ts'
 
 type Tree = { [key: string]: Tree | string }
 

@@ -3,6 +3,7 @@ import { languages } from 'virtual:pannello/sections'
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
 
 import type { FieldIds } from './field-attributes.js'
+import type { ListField } from './fields.js'
 import { withDefaults } from './form-values.js'
 import { languageFields } from './language-fields.js'
 import { openItems, titleKeys, titleText } from './list-items.js'
@@ -12,7 +13,7 @@ import PanelGroup from './panel-group.astro'
 import PanelItem from './panel-item.astro'
 import { isTranslated } from './translated-text.js'
 import type { FieldErrors } from './validation.js'
-import { itemType, itemTypes, type ListField } from './variants.js'
+import { itemType, itemTypes } from './variants.js'
 
 interface Props {
   Nested: AstroComponentFactory

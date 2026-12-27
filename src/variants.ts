@@ -1,7 +1,5 @@
-import type { Field, Union, Variant } from './fields.ts'
+import type { Field, ListField, Union, Variant } from './fields.ts'
 import { isRecord } from './records.ts'
-
-export type ListField = Extract<Field, { kind: 'list' }>
 
 export type ItemType = Partial<Variant> & Pick<Variant, 'fields'>
 
@@ -40,7 +38,6 @@ export function fieldsOf(shape: Field[] | Union, value: unknown): Field[] {
   return itemType(shape, value).fields
 }
 
-export function scalarOf({ item }: ListField): Field | undefined {
-  const [first, ...others] = Array.isArray(item) ? item : []
-  return first?.key === 'value' && others.length === 0 ? first : undefined
+export function scalarOf({ item, scalar }: ListField): Field | undefined {
+  return scalar && Array.isArray(item) ? item[0] : undefined
 }
