@@ -198,7 +198,7 @@ const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searc
   <PanelFrame trail={trail} email={email} canvas={canvas !== undefined}>
     <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={viewPlace(view)} />
     {store.publish && (
-      <form slot="actions" method="POST" action={here(actions.panel.publish)} data-panel-busy="publish">
+      <form slot="actions" method="POST" data-astro-reload action={here(actions.panel.publish)} data-panel-busy="publish">
         <PanelSubmit label={messages.publish} icon="upload" />
       </form>
     )}

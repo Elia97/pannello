@@ -45,7 +45,7 @@ const tabs = [
     {email && (
       <div class="panel-sidebar-foot">
         <p>{email}</p>
-        <form method="POST" action={actions.panel.signOut}>
+        <form method="POST" data-astro-reload action={actions.panel.signOut}>
           <button type="submit" class="panel-button">
             <PanelIcon name="signOut" />{messages.signOut}
           </button>

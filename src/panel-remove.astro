@@ -14,7 +14,7 @@ interface Props {
 const { title, action, cancel, target, sha } = Astro.props
 ---
 
-<form method="POST" action={action} class="panel-dialog" aria-labelledby="remove-title" data-panel-busy="remove">
+<form method="POST" data-astro-reload action={action} class="panel-dialog" aria-labelledby="remove-title" data-panel-busy="remove">
   <div class="panel-dialog-text">
     <h1 id="remove-title">{title}</h1>
     <p class="panel-note">{messages.removeAllLanguages}</p>

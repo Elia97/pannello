@@ -100,6 +100,8 @@ blocks: z
 - L'errore di un `.refine()` si legge dove sta nello schema: sulla lista, su un blocco intero, o sul campo che nomina in `path`.
 - Un contenuto di un tipo che lo schema non ha più, o rimasto senza il campo che lo distingue, resta nel modulo, e Salva si ferma finché non lo si toglie o sostituisce.
 
+**Il `ClientRouter`.** Il sito lo può usare: i moduli del pannello portano `data-astro-reload`, e il router li lascia al browser anche quando la build lo carica nelle pagine del pannello. Senza, partirebbero in GET.
+
 `defineFormAction(scope, handler)` è il confine degli errori di un'Action che riceve un `FormData`: un `ActionError` passa com'è, un `PanelError` diventa un `ActionError` con il suo codice, ogni altro errore si registra con lo scope e al browser arriva solo un messaggio generico.
 
 ## L'aspetto
@@ -308,7 +310,7 @@ L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrit
 pnpm install
 pnpm run ci         # Biome, tipi, codice morto, lingua, commenti, test con copertura, complessità
 pnpm run build      # dist/: il JavaScript, le dichiarazioni e i componenti .astro
-pnpm run test:pack  # il tarball installato in test/fixture-site, costruito e provato con astro dev
+pnpm run test:pack  # il tarball installato in test/fixture-site, costruito, con i moduli inviati sulla build, e provato con astro dev
 ```
 
 ## Pubblicare

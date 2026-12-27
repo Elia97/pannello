@@ -53,6 +53,9 @@ echo "→ astro build"
 ./node_modules/.bin/astro build > build.log 2>&1 || { cat build.log; fail "astro build del sito di prova"; }
 echo "✓ il sito si costruisce con il pannello"
 
+echo "→ i moduli del pannello, inviati sulla build con il ClientRouter in ogni pagina"
+node "${ROOT}/scripts/form-submits.ts" "${SITE}" "$((PORT + 1))" || fail "con il ClientRouter un modulo del pannello non arriva in POST"
+
 echo "→ astro dev sulla porta ${PORT}, con l'accesso e Cloudinary configurati e senza Brevo"
 CLOUDINARY_URL=cloudinary://123:pack-test-secret@demo PANEL_SESSION_SECRET=pack-test-secret-of-at-least-32-characters \
   PANEL_ALLOWED_EMAILS=editor@example.com PANEL_EMAIL_FROM=panel@example.com \

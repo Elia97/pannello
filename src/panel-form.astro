@@ -26,7 +26,7 @@ const focus = Object.keys(errors)[0]
 const idError = errors.entry
 ---
 
-<form id="panel-form" method="POST" action={action} class="panel-form" aria-labelledby="form-title" data-panel-busy={busy}>
+<form id="panel-form" method="POST" data-astro-reload action={action} class="panel-form" aria-labelledby="form-title" data-panel-busy={busy}>
   <h2 id="form-title" class="panel-sr-only">{heading}</h2>
   {Object.entries(hidden).map(([name, value]) => value !== undefined && <input type="hidden" name={name} value={value} />)}
   {entryId !== undefined && (
