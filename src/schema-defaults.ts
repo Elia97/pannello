@@ -1,43 +1,66 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'astro/zod'
 
-import { describeField, unwrap } from './fields.ts'
+import { describeField } from './fields.ts'
 import { readsAsMissing } from './form-values.ts'
+import { matchItems } from './match-items.ts'
+import { isRecord, type Values } from './records.ts'
 import { referenceId } from './reference-id.ts'
-import { isTextOrList, referencedCollection } from './schema-shapes.ts'
+import { isTextOrList, referencedCollection, unionOptions } from './schema-shapes.ts'
 import { sameLines } from './text-lines.ts'
-
-type Values = Record<string, unknown>
+import { unwrap } from './unwrap.ts'
 
 function asRecord(value: unknown): Values {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Values) : {}
+  return isRecord(value) ? value : {}
 }
 
-function elementAt(schema: z.ZodType, index: number): z.ZodType | undefined {
-  if (schema instanceof z.ZodTuple) return schema._zod.def.items[index] as z.ZodType | undefined
-  return schema instanceof z.ZodArray ? (schema.element as z.ZodType) : undefined
+function isSameType(schema: z.ZodType, first: unknown, second: unknown): boolean {
+  if (!(schema instanceof z.ZodDiscriminatedUnion)) return true
+  const { discriminator } = schema._zod.def
+  return asRecord(first)[discriminator] === asRecord(second)[discriminator]
+}
+
+function omitInUnion(schema: z.ZodDiscriminatedUnion, current: unknown, next: Values): Values {
+  const option = unionOptions(schema).get(String(next[schema._zod.def.discriminator]))
+  return option ? omitDefaults(option, isSameType(schema, current, next) ? asRecord(current) : {}, next) : next
 }
 
 function omitInside(schema: z.ZodType, current: unknown, next: unknown): unknown {
   if (schema instanceof z.ZodObject) return omitDefaults(schema, asRecord(current), asRecord(next))
+  if (schema instanceof z.ZodDiscriminatedUnion) return omitInUnion(schema, current, asRecord(next))
   if (isTextOrList(schema)) return sameLines(current, next) ? current : next
   if (referencedCollection(schema) !== undefined) return referenceId(current) === referenceId(next) ? current : next
   if (!Array.isArray(next)) return next
   const items: unknown[] = Array.isArray(current) ? current : []
+  if (schema instanceof z.ZodArray) return omitInList(unwrap(schema.element as z.ZodType).schema, items, next)
+  const elements = schema instanceof z.ZodTuple ? (schema._zod.def.items as z.ZodType[]) : []
   return next.map((item, index) => {
-    const element = elementAt(schema, index)
-    return element ? omitInItem(unwrap(element).schema, [items[index], ...items], item) : item
+    const element = elements[index]
+    return element ? omitInside(unwrap(element).schema, items[index], item) : item
   })
 }
 
-function omitInItem(schema: z.ZodType, candidates: unknown[], item: unknown): unknown {
-  const unchanged = candidates.find((candidate) => isDeepStrictEqual(omitInside(schema, candidate, item), candidate))
-  return unchanged ?? omitInside(schema, candidates[0], item)
+function likeness(schema: z.ZodType, written: unknown, item: unknown): number {
+  if (!isSameType(schema, written, item)) return -1
+  const [current, next] = [asRecord(written), asRecord(item)]
+  return Object.keys(next).filter((key) => isDeepStrictEqual(current[key], next[key])).length
+}
+
+function omitInList(schema: z.ZodType, current: unknown[], next: unknown[]): unknown[] {
+  const matches = matchItems(
+    current,
+    next,
+    (written, item) => isDeepStrictEqual(omitInside(schema, written, item), written),
+    (written, item) => likeness(schema, written, item),
+  )
+  return matches.map(({ item, equal }, index) => (equal ? item : omitInside(schema, item, next[index])))
 }
 
 function impliedValue(schema: z.ZodType): unknown {
   const { schema: field, required, defaultValue } = unwrap(schema)
-  return !required && field instanceof z.ZodBoolean ? (defaultValue ?? false) : defaultValue
+  if (required || defaultValue !== undefined) return defaultValue
+  if (field instanceof z.ZodBoolean) return false
+  return field instanceof z.ZodArray ? [] : undefined
 }
 
 function isImplied(schema: z.ZodType, value: unknown): boolean {

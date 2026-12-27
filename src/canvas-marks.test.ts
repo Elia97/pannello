@@ -31,6 +31,7 @@ describe('il nome di un campo', () => {
     expect(label('content.items.1.name')).toBe('Name · elemento 2')
     expect(label('content.items.1.link.text')).toBe('Text · Link')
     expect(label('content.items')).toBe('Items')
+    expect(label('content.items.1')).toBe('elemento 2 · Items')
     expect(label('content.photo.src')).toBe('Photo')
     expect([label('content.bare'), label('content.gone')]).toEqual(['', ''])
     expect(controlOf(form(), 'content.gone')).toBeNull()

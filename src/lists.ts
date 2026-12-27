@@ -27,12 +27,15 @@ function renameIn(root: ParentNode, index: number, name: string): void {
   for (const template of root.querySelectorAll('template')) renameIn(template.content, index, name)
 }
 
-function retitle(list: HTMLElement, item: Element, index: number): void {
+function retitle(list: HTMLElement, item: HTMLElement, index: number): void {
   const title = item.querySelector(':scope > details > summary > [data-item-title]')
   if (!title) return
-  const { list: name, title: key } = list.dataset
-  const source = key ? item.querySelector<HTMLInputElement>(`[name="${name}.${index}.${key}"]`) : null
-  title.textContent = messages.itemTitle(index + 1, source?.value.trim() ?? '')
+  const { title: keys = '', typeName } = item.dataset
+  const texts = keys.split(' ').map((key) => {
+    const name = `${list.dataset.list}.${index}.${key}`
+    return item.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value.trim()
+  })
+  title.textContent = messages.itemTitle(index + 1, texts.find(Boolean) ?? '', typeName)
 }
 
 function moveButton(item: Element, direction: '-1' | '1'): HTMLButtonElement | null {
@@ -46,16 +49,20 @@ function limitMoves(item: Element, first: boolean, last: boolean): void {
   if (down) down.disabled = last
 }
 
+function typeChoice(list: HTMLElement): HTMLSelectElement | null {
+  return list.querySelector(':scope > * > [data-add-type]')
+}
+
 function limitAdd(list: HTMLElement, count: number): void {
   const full = count >= Number(list.dataset.max ?? Number.POSITIVE_INFINITY)
-  const add = list.querySelector<HTMLButtonElement>(':scope > * > [data-add]')
   const reason = list.querySelector<HTMLElement>(':scope > * > [data-full]')
-  if (add) add.disabled = full
+  for (const control of [typeChoice(list), list.querySelector<HTMLButtonElement>(':scope > * > [data-add]')])
+    if (control) control.disabled = full
   if (reason) reason.hidden = !full
 }
 
 export function renumber(list: HTMLElement): void {
-  const items = [...list.querySelectorAll(ITEMS)]
+  const items = [...list.querySelectorAll<HTMLElement>(ITEMS)]
   // Mentre i nomi si scambiano, un radio scelto che entra nel gruppo di un altro ne spegne la scelta.
   const chosen = [...list.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter((radio) => radio.checked)
   items.forEach((item, index) => {
@@ -72,7 +79,9 @@ function focusItem(item: Element | null): void {
 }
 
 function addItem(list: HTMLElement, items: HTMLOListElement): void {
-  const template = list.querySelector<HTMLTemplateElement>(':scope > template')
+  const type = typeChoice(list)?.value
+  const templates = [...list.querySelectorAll<HTMLTemplateElement>(':scope > template')]
+  const template = templates.find((candidate) => candidate.dataset.type === type)
   if (!template) return
   items.append(template.content.cloneNode(true))
   renumber(list)
@@ -112,7 +121,7 @@ export function onClick(event: Event): void {
 }
 
 export function onInput(event: Event): void {
-  const item = event.target instanceof Element ? event.target.closest('[data-item]') : null
+  const item = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-item]') : null
   const list = item?.closest<HTMLElement>('[data-list]')
   if (item && list) retitle(list, item, [...list.querySelectorAll(ITEMS)].indexOf(item))
 }

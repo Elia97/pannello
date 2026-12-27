@@ -1,7 +1,9 @@
 import { canvasMessages } from './canvas-messages.ts'
+import { uploadMessages } from './upload-messages.ts'
 
 export const messages = {
   ...canvasMessages,
+  ...uploadMessages,
   inactive: 'Il pannello non è attivo qui.',
   missingSection: 'Sezione o versione mancante.',
   invalid: 'Il contenuto non è valido: correggi i campi segnati.',
@@ -20,6 +22,7 @@ export const messages = {
   invalidEmail: 'Scrivi un indirizzo email, come nome@esempio.it.',
   choose: 'Scegli una delle opzioni.',
   invalidValue: 'Valore non valido.',
+  unknownType: 'Sul sito questo tipo non c’è più: toglilo, o mettine un altro al suo posto.',
   missingReference: (id: string) => `La voce «${id}» non c’è più: scegline un’altra.`,
   untranslatedReference: (id: string) => `La voce «${id}» non c’è in tutte le lingue del sito: scegline un’altra.`,
   stale:
@@ -71,65 +74,20 @@ export const messages = {
   moveDown: 'Sposta giù',
   remove: 'Togli',
   add: 'Aggiungi',
+  addType: 'Tipo da aggiungere',
+  type: 'Tipo',
+  chooseType: 'Scegli il tipo',
   listFull: (max: number) =>
     max === 1
       ? 'C’è già un elemento, il massimo: per aggiungerne un altro, toglilo.'
       : `Sono già ${max}, il massimo: per aggiungerne uno, togline un altro.`,
-  itemTitle: (position: number, text: string) => (text ? `${position} · ${text}` : `Elemento ${position}`),
+  itemTitle: (position: number, text: string, type = '') =>
+    type || text ? [position, type, text].filter(Boolean).join(' · ') : `Elemento ${position}`,
   itemAdded: 'Elemento aggiunto in fondo alla lista.',
   itemRemoved: 'Elemento tolto.',
   itemMovedUp: 'Elemento spostato su.',
   itemMovedDown: 'Elemento spostato giù.',
   linesHint: 'Se sono più voci, scrivine una per riga.',
-  imageLabel: 'Immagine',
-  imageSrc:
-    'Serve un indirizzo di Cloudinary (https://res.cloudinary.com/…) o un percorso del sito che comincia con /.',
-  imageChoose: 'Carica una foto',
-  imageChange: 'Carica un’altra foto',
-  imageRemove: 'Togli la foto',
-  imageRemoved: 'Foto tolta: salva le modifiche per confermare.',
-  imageEmpty: 'Nessuna foto',
-  imageFormats: 'JPEG, PNG o WebP. La foto si carica subito; resta sul sito quando salvi.',
-  imageCurrent: 'La foto che c’è ora sul sito.',
-  imagePreview: 'Anteprima dell’immagine',
-  altLabel: 'Testo alternativo',
-  altHint: 'Descrive l’immagine a chi non la vede.',
-  uploading: 'Caricamento della foto in corso…',
-  uploaded: 'Foto caricata: salva le modifiche per tenerla.',
-  uploadFailed: 'La foto non si è caricata: riprova.',
-  uploadInactive: 'Il caricamento dei file non è configurato su questo sito.',
-  pdfLabel: 'PDF',
-  pdfSrc:
-    'Serve un PDF: un indirizzo di Cloudinary (https://res.cloudinary.com/…) o un percorso del sito che comincia con /, che finisce in .pdf.',
-  pdfChoose: 'Carica un PDF',
-  pdfChange: 'Carica un altro PDF',
-  pdfRemove: 'Togli il PDF',
-  pdfRemoved: 'PDF tolto: salva le modifiche per confermare.',
-  pdfEmpty: 'Nessun PDF',
-  pdfFormats: (megabytes: number) =>
-    `Solo PDF, al massimo ${megabytes} MB. Il file si carica subito; resta sul sito quando salvi.`,
-  pdfUploading: 'Caricamento del PDF in corso…',
-  pdfUploaded: 'PDF caricato: salva le modifiche per tenerlo.',
-  pdfFailed: 'Il PDF non si è caricato: riprova.',
-  notPdf: 'Questo file non è un PDF: scegline un altro.',
-  pdfTooBig: (megabytes: number) => `Il PDF supera i ${megabytes} MB: riducilo, o scegline un altro.`,
-  videoLabel: 'Video',
-  videoSrc: 'Serve un video di Cloudinary: un indirizzo come https://res.cloudinary.com/…/video/upload/….',
-  videoChoose: 'Carica un video',
-  videoChange: 'Carica un altro video',
-  videoRemove: 'Togli il video',
-  videoRemoved: 'Video tolto: salva le modifiche per confermare.',
-  videoEmpty: 'Nessun video',
-  videoPreview: 'Anteprima del video',
-  videoFormats: (megabytes: number) =>
-    `MP4, MOV o WebM, al massimo ${megabytes} MB. Il video si carica subito; resta sul sito quando salvi.`,
-  videoUploading: 'Caricamento del video in corso: può durare qualche minuto…',
-  videoProgress: 'Avanzamento del caricamento',
-  videoProcessing: 'Video inviato: manca ancora qualche secondo…',
-  videoUploaded: 'Video caricato: salva le modifiche per tenerlo.',
-  videoFailed: 'Il video non si è caricato: riprova.',
-  notVideo: 'Questo file non è un video MP4, MOV o WebM: scegline un altro.',
-  videoTooBig: (megabytes: number) => `Il video supera i ${megabytes} MB: riducilo, o scegline un altro.`,
   missingEntry: 'Voce o versione mancante.',
   entryMissing: 'La voce non c’è più. È stata tolta, oppure l’indirizzo non è quello giusto.',
   saveMissing:

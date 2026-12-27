@@ -1,0 +1,59 @@
+---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+
+import type { FieldIds } from './field-attributes.js'
+import type { Field } from './fields.js'
+import { withDefaults } from './form-values.js'
+import PanelGroup from './panel-group.astro'
+import PanelType from './panel-type.astro'
+import type { FieldErrors } from './validation.js'
+import { chosenVariant, typeFields } from './variants.js'
+
+interface Props {
+  Nested: AstroComponentFactory
+  field: Extract<Field, { kind: 'union' }>
+  name: string
+  value: unknown
+  label: string
+  ids: FieldIds
+  required: boolean
+  errors: FieldErrors
+  focus?: string | undefined
+}
+
+const { Nested, field, name, value, label, ids, required, errors, focus } = Astro.props
+const chosen = chosenVariant(field, value)
+const values = (chosen ? value : {}) as Record<string, unknown>
+const typeName = `${name}.${field.discriminator}`
+---
+
+<PanelGroup label={label} ids={ids} hint={field.hint} error={errors[name]}>
+  <div class="panel-group-fields" data-union>
+    <PanelType
+      name={typeName}
+      types={field.variants}
+      chosen={chosen}
+      optional={!field.required}
+      required={required}
+      error={errors[typeName]}
+      focus={typeName === focus || name === focus}
+    />
+    <div class="panel-type-fields" data-type-fields={chosen?.value ?? ''}>
+      {chosen?.hint && <p class="panel-hint">{chosen.hint}</p>}
+      {typeFields(field, chosen).map((child) => (
+        <Nested field={child} name={`${name}.${child.key}`} value={values[child.key]} errors={errors} focus={focus} />
+      ))}
+    </div>
+    {field.variants.map((type) => {
+      const blank = withDefaults(type.fields, {})
+      return (
+        <template data-type={type.value}>
+          {type !== chosen && type.hint && <p class="panel-hint">{type.hint}</p>}
+          {type !== chosen && typeFields(field, type).map((child) => (
+            <Nested field={child} name={`${name}.${child.key}`} value={blank[child.key]} />
+          ))}
+        </template>
+      )
+    })}
+  </div>
+</PanelGroup>

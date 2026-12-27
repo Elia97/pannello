@@ -3,9 +3,9 @@ import type { z } from 'astro/zod'
 import { entryFolder, entryIdOf, isEntryId, type PanelCollection, type PanelCollections } from './collections.ts'
 import type { ContentStore } from './content-store.ts'
 import { readEntry } from './entry-document.ts'
-import { unwrap } from './fields.ts'
 import type { PanelLanguages } from './sections.ts'
 import { textIn } from './translated-text.ts'
+import { unwrap } from './unwrap.ts'
 
 export interface ListedEntry {
   id: string

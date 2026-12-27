@@ -20,7 +20,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text-summary', 'json'],
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/virtual.d.ts', 'src/messages.ts'],
+      exclude: ['src/**/*.test.ts', 'src/virtual.d.ts', 'src/messages.ts', 'src/upload-messages.ts'],
       thresholds: { lines: 100, functions: 100, statements: 98, branches: 90 },
     },
   },

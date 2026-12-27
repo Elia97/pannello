@@ -1,18 +1,25 @@
 ---
+import type { Variant } from './fields.js'
 import { messages } from './messages.js'
 import PanelIcon from './panel-icon.astro'
 
 interface Props {
   count: number
   max?: number | undefined
+  types: Variant[]
   focus: boolean
 }
 
-const { count, max, focus } = Astro.props
+const { count, max, types, focus } = Astro.props
 const full = max !== undefined && count >= max
 ---
 
 <div class="panel-add">
+  {types.length > 0 && (
+    <select aria-label={messages.addType} disabled={full} autocomplete="off" data-add-type>
+      {types.map(({ value, label }) => <option value={value}>{label}</option>)}
+    </select>
+  )}
   <button type="button" data-add class="panel-button" disabled={full} autofocus={focus && !full}>
     <PanelIcon name="plus" />{messages.add}
   </button>

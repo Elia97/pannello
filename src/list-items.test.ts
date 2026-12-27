@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { languages } from '../test/fixtures/sections.ts'
 import { describeObject } from './fields.ts'
-import { openItems, titleKey, titleText } from './list-items.ts'
+import { openItems, titleKeys, titleText } from './list-items.ts'
 
 const card = describeObject(
   z.strictObject({ order: z.number(), service: z.string(), name: z.string(), title: z.string().optional() }),
@@ -12,20 +12,16 @@ const link = describeObject(z.strictObject({ label: z.string(), url: z.string() 
 const numbers = describeObject(z.strictObject({ order: z.number() }))
 
 describe('il titolo di un elemento', () => {
-  it('è il campo title o name, altrimenti il primo testo', () => {
-    expect(titleKey(card, null)).toBe('title')
-    expect(
-      titleKey(
-        card.filter((field) => field.key !== 'title'),
-        null,
-      ),
-    ).toBe('name')
-    expect(titleKey(link, null)).toBe('label')
-    expect(titleKey(numbers, null)).toBeUndefined()
+  it('è il campo title o name, altrimenti gli altri testi nel loro ordine', () => {
+    expect(titleKeys(card, null)).toEqual(['title', 'name', 'service'])
+    expect(titleKeys(link, null)).toEqual(['label', 'url'])
+    expect(titleKeys(numbers, null)).toEqual([])
   })
 
-  it('legge il testo dell’elemento, anche in una lista di valori', () => {
+  it('prende il primo testo scritto dell’elemento, anche in una lista di valori', () => {
     expect(titleText(link, { label: ' Contact ', url: '/contact' }, null)).toBe('Contact')
+    expect(titleText(link, { label: ' ', url: '/contact' }, null)).toBe('/contact')
+    expect(titleText(card, { order: 1, service: 'Web', name: '' }, null)).toBe('Web')
     expect(titleText(link, 'Contact', null)).toBe('Contact')
     expect(titleText(link, {}, null)).toBe('')
     expect(titleText(numbers, { order: 1 }, null)).toBe('')
@@ -38,10 +34,11 @@ describe('il titolo tradotto di un elemento', () => {
   const paragraph = describeObject(both)
 
   it('è il campo della lingua di default, dentro il titolo o nell’elemento stesso', () => {
-    expect(titleKey(place, languages)).toBe('title.it')
-    expect(titleKey(paragraph, languages)).toBe('it')
+    expect(titleKeys(place, languages)).toEqual(['title.it', 'icon'])
+    expect(titleKeys(paragraph, languages)).toEqual(['it'])
     expect(titleText(place, { icon: 'x', title: { it: ' Sala ', en: 'Hall' } }, languages)).toBe('Sala')
-    expect(titleText(place, { icon: 'x' }, languages)).toBe('')
+    expect(titleText(place, { icon: 'x' }, languages)).toBe('x')
+    expect(titleText(place, {}, languages)).toBe('')
     expect(titleText(paragraph, { it: 'Uno', en: 'One' }, languages)).toBe('Uno')
   })
 
@@ -49,8 +46,8 @@ describe('il titolo tradotto di un elemento', () => {
     const mixed = describeObject(z.strictObject({ title: z.strictObject({ it: z.string(), size: z.string() }) }))
     const partial = describeObject(z.strictObject({ title: z.strictObject({ en: z.string() }) }))
     const numbers = describeObject(z.strictObject({ title: z.strictObject({ it: z.number(), en: z.number() }) }))
-    for (const item of [mixed, partial, numbers]) expect(titleKey(item, languages)).toBeUndefined()
-    expect(titleKey(place, null)).toBe('icon')
+    for (const item of [mixed, partial, numbers]) expect(titleKeys(item, languages)).toEqual([])
+    expect(titleKeys(place, null)).toEqual(['icon'])
   })
 })
 
@@ -59,6 +56,7 @@ describe('openItems', () => {
     expect(openItems('content.cards', 3, {})).toEqual([true, false, false])
     expect(openItems('content.cards', 3, { 'content.title': 'x' })).toEqual([true, false, false])
     expect(openItems('content.cards', 3, { 'content.cards.1.title': 'x' })).toEqual([false, true, false])
+    expect(openItems('content.cards', 3, { 'content.cards.2': 'x' })).toEqual([false, false, true])
     expect(openItems('content.cards', 0, {})).toEqual([])
   })
 })

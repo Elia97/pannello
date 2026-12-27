@@ -33,12 +33,17 @@ function typeMessage(issue: Issue & { code: 'invalid_type' }): string | undefine
   return issue.expected === 'number' ? messages.notNumber : undefined
 }
 
+function unionMessage(issue: Issue & { code: 'invalid_union' }): string | undefined {
+  if (issue.discriminator !== undefined) return messages.unknownType
+  return issue.input === undefined ? messages.required : undefined
+}
+
 function issueMessage(issue: Issue): string | undefined {
   switch (issue.code) {
     case 'invalid_type':
       return typeMessage(issue)
     case 'invalid_union':
-      return issue.input === undefined ? messages.required : undefined
+      return unionMessage(issue)
     case 'invalid_format':
       return FORMATS[issue.format]
     case 'too_small':

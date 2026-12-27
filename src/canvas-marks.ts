@@ -18,9 +18,15 @@ function placeOf(control: Element): string {
   return messages.canvasItem([...(parent.parentElement?.children ?? [])].indexOf(parent) + 1)
 }
 
+function itemLabel(form: HTMLFormElement, name: string): string {
+  const [, list = '', index] = /^(.+)\.(\d+)$/.exec(name) ?? []
+  const legend = controlOf(form, list)?.querySelector(':scope > legend')
+  return legend ? `${messages.canvasItem(Number(index) + 1)} · ${text(legend)}` : ''
+}
+
 export function fieldLabel(form: HTMLFormElement, name: string): string {
   const control = controlOf(form, name)
-  if (!control) return ''
+  if (!control) return itemLabel(form, name)
   const label = control.id ? form.querySelector(`label[for="${CSS.escape(control.id)}"]`) : null
   return [text(label ?? control.closest('fieldset')?.querySelector(':scope > legend')), placeOf(control)]
     .filter(Boolean)

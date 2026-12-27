@@ -1,5 +1,6 @@
 import { type Document, isMap, isScalar, isSeq, type Pair, parseDocument, type YAMLMap, type YAMLSeq } from 'yaml'
 
+import { matchItems } from './match-items.ts'
 import {
   appendPairs,
   applySplices,
@@ -65,7 +66,6 @@ function syncMap(state: Sync, map: YAMLMap, next: Record<string, Plain>): void {
   for (const [key, value] of Object.entries(next)) {
     const current = map.get(key, true)
     if (current === undefined) {
-      if (Array.isArray(value) && value.length === 0) continue
       map.set(key, state.doc.createNode(value))
       state.changed = true
       state.structural = true
@@ -81,14 +81,14 @@ function sameValue(node: unknown, value: Plain): boolean {
   return JSON.stringify(plain) === JSON.stringify(value)
 }
 
+function likeness(node: unknown, value: Plain): number {
+  if (!(isMap(node) && isRecord(value))) return 0
+  return Object.entries(value).filter(([key, inner]) => sameValue(node.get(key, true), inner)).length
+}
+
 function syncSeq(state: Sync, seq: YAMLSeq, next: Plain[]): void {
-  const unused = [...seq.items]
-  const matched = next.map((value) => {
-    const index = unused.findIndex((node) => sameValue(node, value))
-    return index === -1 ? undefined : unused.splice(index, 1)[0]
-  })
-  const items = next.map((value, index) => {
-    const node = matched[index] ?? unused.shift()
+  const items = matchItems(seq.items, next, sameValue, likeness).map(({ item: node }, index) => {
+    const value = next[index] as Plain
     if (node === undefined) {
       state.structural = true
       return state.doc.createNode(value)
@@ -102,10 +102,6 @@ function syncSeq(state: Sync, seq: YAMLSeq, next: Plain[]): void {
   seq.items = items
 }
 
-function isEmptyList(value: Plain): boolean {
-  return Array.isArray(value) && value.length === 0
-}
-
 // `doc.toString()` toglie gli spazi prima di un commento in coda e manda a capo a 80 colonne gli
 // scalari piegati (yaml 2.9.1).
 function rewriteTopLevel(state: Sync, map: YAMLMap, next: Record<string, Plain>, source: string): string | undefined {
@@ -113,7 +109,7 @@ function rewriteTopLevel(state: Sync, map: YAMLMap, next: Record<string, Plain>,
   const removed = map.items.filter((pair) => !(keyOf(pair) in next))
   const known = new Set(map.items.map(keyOf))
   const added = Object.entries(next)
-    .filter(([key, value]) => !(known.has(key) || isEmptyList(value)))
+    .filter(([key]) => !known.has(key))
     .map(([key, value]) => state.doc.createPair(key, value))
   const reshaped: Pair[] = []
   map.items = map.items.filter((pair) => !removed.includes(pair))

@@ -1,0 +1,17 @@
+title: Launch
+blocks:
+  - type: hero
+    heading: "Launch day" # resta dopo il salvataggio
+    intro: ''
+  - type: gallery
+    items:
+      - kind: photo
+        src: /one.jpg
+        alt: The first one
+      - src: https://res.cloudinary.com/demo/video/upload/dog.mp4
+        kind: video
+        title: A dog
+  - type: text
+    body: >-
+      A folded text that goes on for a while, so that in the file it takes
+      more than one line.
