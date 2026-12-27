@@ -16,6 +16,7 @@ const { cover, blocks } = Astro.props.entry.data
     <section class={block.type}>
       {block.type === 'hero' && <h1>{block.heading}</h1>}
       {block.type === 'text' && <p>{block.body}</p>}
+      {block.type === 'picture' && <p>{block.media.kind === 'photo' ? block.media.alt : block.media.title}</p>}
       {block.type === 'gallery' && block.items.map((item) => <p>{item.kind === 'photo' ? item.alt : item.title}</p>)}
     </section>
   ))}

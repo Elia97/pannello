@@ -141,7 +141,10 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   le informazioni. L'anteprima si prepara e si apre in una riga sotto l'esito.
 - **Gli elementi di una lista** si aprono e si chiudono (`<details>`): la riga in testa porta il
   numero, il campo `title` o `name` dell'elemento o, se è vuoto, il primo testo scritto, su due
-  righe al massimo, e Sposta su, Sposta giù e Togli, con l'icona e il nome per chi non vede.
+  righe al massimo, e Sposta su, Sposta giù e Togli, con l'icona e il nome per chi non vede. Dove i
+  suoi campi sono vuoti il testo è il primo scritto dentro un gruppo o un campo a più tipi, come
+  quello alternativo di una foto (#93); una lista resta fuori, perché il testo della prima foto non
+  dice che cos'è una galleria.
   All'apertura è aperto il primo elemento, o quelli con un errore. «Aggiungi» spento dice perché
   (CL-CA2).
 - **Un elenco di blocchi**, cioè di elementi di tipo diverso, ha accanto ad «Aggiungi» un menu con i

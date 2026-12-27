@@ -1,6 +1,7 @@
 import { openAround } from './details.ts'
 import { messages } from './messages.ts'
 import { announce } from './status.ts'
+import { templateOf } from './templates.ts'
 
 const ITEMS = ':scope > ol > [data-item]'
 const NAMED = '[name], [id], [for], [aria-describedby], [data-list]'
@@ -27,15 +28,21 @@ function renameIn(root: ParentNode, index: number, name: string): void {
   for (const template of root.querySelectorAll('template')) renameIn(template.content, index, name)
 }
 
+function textsIn(item: Element, name: string, keys = ''): string[] {
+  return keys.split(' ').flatMap((key) => {
+    const control = item.querySelector<HTMLInputElement>(`[name="${name}.${key}"]`)
+    if (control?.dataset.typeChoice === undefined) return control?.value.trim() ?? ''
+    const union = control.closest('[data-union]')
+    const inside = union ? templateOf(union, control.value)?.dataset.title : undefined
+    return textsIn(item, control.name.slice(0, control.name.lastIndexOf('.')), inside)
+  })
+}
+
 function retitle(list: HTMLElement, item: HTMLElement, index: number): void {
   const title = item.querySelector(':scope > details > summary > [data-item-title]')
   if (!title) return
-  const { title: keys = '', typeName } = item.dataset
-  const texts = keys.split(' ').map((key) => {
-    const name = `${list.dataset.list}.${index}.${key}`
-    return item.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value.trim()
-  })
-  title.textContent = messages.itemTitle(index + 1, texts.find(Boolean) ?? '', typeName)
+  const texts = textsIn(item, `${list.dataset.list}.${index}`, item.dataset.title)
+  title.textContent = messages.itemTitle(index + 1, texts.find(Boolean) ?? '', item.dataset.typeName)
 }
 
 function moveButton(item: Element, direction: '-1' | '1'): HTMLButtonElement | null {
@@ -79,9 +86,7 @@ function focusItem(item: Element | null): void {
 }
 
 function addItem(list: HTMLElement, items: HTMLOListElement): void {
-  const type = typeChoice(list)?.value
-  const templates = [...list.querySelectorAll<HTMLTemplateElement>(':scope > template')]
-  const template = templates.find((candidate) => candidate.dataset.type === type)
+  const template = templateOf(list, typeChoice(list)?.value)
   if (!template) return
   items.append(template.content.cloneNode(true))
   renumber(list)
@@ -120,10 +125,14 @@ export function onClick(event: Event): void {
   else if (button.dataset.move && item) moveItem(list, items, item, button)
 }
 
-export function onInput(event: Event): void {
-  const item = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-item]') : null
+export function retitleAround(element: Element): void {
+  const item = element.closest<HTMLElement>('[data-item]')
   const list = item?.closest<HTMLElement>('[data-list]')
   if (item && list) retitle(list, item, [...list.querySelectorAll(ITEMS)].indexOf(item))
+}
+
+export function onInput(event: Event): void {
+  if (event.target instanceof Element) retitleAround(event.target)
 }
 
 // Un campo dentro un <details> chiuso non può prendere il fuoco, e il browser ferma l'invio senza dirlo.
