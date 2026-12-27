@@ -99,6 +99,9 @@ describe('la firma del caricamento', () => {
     expect(await sign(form({ kind: 'pdf' }), context('localhost:4321'))).toMatchObject({
       fields: { allowed_formats: 'pdf' },
     })
+    expect(await sign(form({ kind: 'video' }), context('localhost:4321'))).toMatchObject({
+      url: 'https://api.cloudinary.com/v1_1/demo/video/upload',
+    })
   })
 })
 

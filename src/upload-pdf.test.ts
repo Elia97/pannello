@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { fakeUpload } from '../test/fake-upload.ts'
+
 const signUpload = vi.fn()
 vi.mock('astro:actions', () => ({ actions: { panel: { signUpload } } }))
 
@@ -37,13 +39,14 @@ function choose(file: File): HTMLInputElement {
 const pdf = (content = '%PDF-1.7') => new File([content], 'menù.pdf', { type: 'application/pdf' })
 
 function respond(code: number, body: unknown) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status: code }))
+  return fakeUpload((sent) => sent.respond(code, body))
 }
 
 beforeEach(() => render())
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   signUpload.mockReset()
 })
 
@@ -65,7 +68,7 @@ describe('il caricamento di un PDF', () => {
 
   it('un file che non è un PDF, anche con il nome di un PDF, o troppo grande non parte e lascia il campo com’era', async () => {
     render('/listino.pdf')
-    const fetch = vi.spyOn(globalThis, 'fetch')
+    const requests = fakeUpload()
     const big = pdf()
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 })
     for (const [file, message] of [
@@ -78,7 +81,7 @@ describe('il caricamento di un PDF', () => {
       expect([value(), link().getAttribute('href'), input.disabled]).toEqual(['/listino.pdf', '/listino.pdf', false])
     }
     expect(signUpload).not.toHaveBeenCalled()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(requests).toEqual([])
   })
 
   it('un rifiuto di Cloudinary e «Togli» parlano di un PDF', async () => {

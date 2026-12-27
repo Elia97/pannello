@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js cloudinary.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -98,12 +98,17 @@ grep -q 'name="content.photo.alt"' <<< "${PAGE}" || fail "il campo immagine non 
 SIGNED="$(curl -fsS --max-time 10 -H 'accept: application/json' "http://localhost:${PORT}/_actions/panel.signUpload" --form-string x=1)" \
   || fail "da loopback la firma del caricamento non risponde"
 grep -q 'https://api.cloudinary.com/v1_1/demo/image/upload' <<< "${SIGNED}" || fail "la firma non porta l'indirizzo di Cloudinary: ${SIGNED}"
+grep -q 'https://api.cloudinary.com/v1_1/demo/video/upload' <<< "$(curl -fsS --max-time 10 -H 'accept: application/json' \
+  "http://localhost:${PORT}/_actions/panel.signUpload" --form-string kind=video)" || fail "la firma di un video non porta fra i video di Cloudinary"
+INTRO="$(curl -fsS --max-time 10 "${URL}?page=contact&section=intro&lang=it")" || { ./node_modules/.bin/astro dev logs; fail "GET della sezione con il video"; }
+grep -q 'data-upload="video"' <<< "${INTRO}" || fail "la sezione non ha il campo del video"
+grep -q 'al massimo 100 MB' <<< "${INTRO}" || fail "il campo del video non dice il limite"
 UNSIGNED="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'x-forwarded-for: 203.0.113.7' \
   "http://localhost:${PORT}/_actions/panel.signUpload" --form-string x=1)"
 [ "${UNSIGNED}" = 403 ] || fail "da fuori, senza sessione, la firma risponde ${UNSIGNED}"
 grep -q 'type="hidden" name="content.photo.src"' <<< "${PAGE}" || fail "l'indirizzo della foto non è un campo nascosto"
 grep -qE '<span data-item-title[^>]*>1 · Contact</span>' <<< "${PAGE}" || fail "l'elemento della lista non ha il titolo in testa"
-echo "✓ il campo immagine ha il caricamento, e la firma risponde solo a chi può modificare"
+echo "✓ foto e video hanno il caricamento, e la firma risponde solo a chi può modificare"
 
 INVALID="$(curl -sS --max-time 10 "${URL}?_action=panel.save" \
   --form-string page=homepage --form-string section=hero --form-string lang=en \

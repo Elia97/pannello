@@ -1,23 +1,15 @@
 import { actions } from 'astro:actions'
 
+import { type SignedUpload, sendToCloudinary } from './cloudinary-send.ts'
 import { isPanelImageSrc } from './image-src.ts'
 import { messages } from './messages.ts'
 import { isPanelPdfSrc, isPdf, PDF_MAX_MEGABYTES, pdfName } from './pdf-src.ts'
-
-interface SignedUpload {
-  url: string
-  fields: Record<string, string>
-}
-
-interface CloudinaryResponse {
-  secure_url?: unknown
-  error?: { message?: unknown }
-}
+import { isPanelVideoSrc, isVideo, VIDEO_MAX_MEGABYTES } from './video-src.ts'
 
 type Tone = 'success' | 'error'
 
 interface UploadField {
-  kind: 'image' | 'pdf'
+  kind: 'image' | 'pdf' | 'video'
   address: 'src' | 'href'
   accepts: (src: string) => boolean
   refuse: (file: File) => Promise<string | undefined>
@@ -57,8 +49,27 @@ const PDF: UploadField = {
   },
 }
 
+const VIDEO: UploadField = {
+  kind: 'video',
+  address: 'src',
+  accepts: isPanelVideoSrc,
+  refuse: async (file) => {
+    if (file.size > VIDEO_MAX_MEGABYTES * 1024 * 1024) return messages.videoTooBig(VIDEO_MAX_MEGABYTES)
+    return (await isVideo(file)) ? undefined : messages.notVideo
+  },
+  texts: {
+    choose: messages.videoChoose,
+    change: messages.videoChange,
+    uploading: messages.videoUploading,
+    uploaded: messages.videoUploaded,
+    failed: messages.videoFailed,
+    removed: messages.videoRemoved,
+  },
+}
+
 function uploadFieldOf(field: Element): UploadField {
-  return field.getAttribute('data-upload') === 'pdf' ? PDF : IMAGE
+  const kind = field.getAttribute('data-upload')
+  return [PDF, VIDEO].find((candidate) => candidate.kind === kind) ?? IMAGE
 }
 
 export function showState(field: Element, message: string, tone?: Tone): void {
@@ -74,12 +85,26 @@ function setHidden(field: Element, selector: string, hidden: boolean): void {
   if (element) element.hidden = hidden
 }
 
+function showProgress(field: Element, sent: number): void {
+  const bar = field.querySelector('[data-upload-progress]')
+  const percent = field.querySelector('[data-upload-percent]')
+  if (!(bar && percent)) return
+  percent.textContent = sent < 1 ? `${Math.floor(sent * 100)}%` : ''
+  if (sent < 1) bar.setAttribute('value', String(sent))
+  else {
+    bar.removeAttribute('value')
+    showState(field, messages.videoProcessing)
+  }
+}
+
 function showFile(field: Element, src: string): void {
   const { address, accepts, texts } = uploadFieldOf(field)
   const shown = accepts(src)
   const preview = field.querySelector('[data-upload-preview]')
   if (shown) preview?.setAttribute(address, src)
   else preview?.removeAttribute(address)
+  // Un video senza più `src` continua a suonare finché non si chiama load() (HTML, attributo `src` di un media).
+  if (!shown && preview instanceof HTMLVideoElement) preview.load()
   setHidden(field, '[data-upload-preview]', !shown)
   setHidden(field, '[data-upload-empty]', shown)
   setHidden(field, '[data-upload-remove]', !shown)
@@ -93,17 +118,6 @@ function signRequest(kind: UploadField['kind']): FormData {
   const request = new FormData()
   request.set('kind', kind)
   return request
-}
-
-async function sendToCloudinary(signed: SignedUpload, file: File): Promise<string> {
-  const body = new FormData()
-  for (const [key, value] of Object.entries(signed.fields)) body.set(key, value)
-  body.set('file', file)
-  const response = await fetch(signed.url, { method: 'POST', body })
-  const result = (await response.json()) as CloudinaryResponse
-  if (!response.ok || typeof result.secure_url !== 'string')
-    throw new Error(`cloudinary ${response.status}: ${String(result.error?.message)}`)
-  return result.secure_url
 }
 
 // Un valore scritto da uno script non lancia `input`, che l'anteprima aspetta (canvas.ts).
@@ -121,6 +135,8 @@ export async function uploadFile(input: HTMLInputElement): Promise<void> {
   field.setAttribute('data-uploading', '')
   setHidden(field, '[data-upload-remove]', true)
   showState(field, texts.uploading)
+  showProgress(field, 0)
+  field.querySelector('video')?.pause()
   try {
     const refused = await refuse(file)
     if (refused !== undefined) {
@@ -132,7 +148,7 @@ export async function uploadFile(input: HTMLInputElement): Promise<void> {
       showState(field, error.message, 'error')
       return
     }
-    src.value = await sendToCloudinary(data as SignedUpload, file)
+    src.value = await sendToCloudinary(data as SignedUpload, file, (sent) => showProgress(field, sent))
     showState(field, field.closest('dialog') ? messages.bodyPhotoUploaded : texts.uploaded, 'success')
   } catch (error) {
     console.error('[panel:upload]', error)

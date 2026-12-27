@@ -7,6 +7,7 @@ import PanelPdf from './panel-pdf.astro'
 import PanelPhoto from './panel-photo.astro'
 import PanelReference from './panel-reference.astro'
 import PanelToggle from './panel-toggle.astro'
+import PanelVideo from './panel-video.astro'
 import { textLines } from './text-lines.js'
 
 interface Props {
@@ -38,4 +39,5 @@ const isInput = (candidate: Field): candidate is InputField => INPUTS.includes(c
   <PanelChoices field={field} name={name} value={value} error={error} focus={focus} />
 )}
 {field.kind === 'pdf' && <PanelPdf field={field} name={name} value={text} required={required} error={error} focus={focus} />}
+{field.kind === 'video' && <PanelVideo field={field} name={name} value={text} required={required} error={error} focus={focus} />}
 {field.kind === 'image' && <PanelPhoto field={field} name={name} value={text} error={error} focus={focus} />}

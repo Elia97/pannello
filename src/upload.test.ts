@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { fakeUpload } from '../test/fake-upload.ts'
+
 const signUpload = vi.fn()
 vi.mock('astro:actions', () => ({ actions: { panel: { signUpload } } }))
 
@@ -45,27 +47,28 @@ function fileInput(file?: File): HTMLInputElement {
 const cat = () => new File(['x'], 'cat.jpg', { type: 'image/jpeg' })
 
 function respond(status: number, body: unknown) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }))
+  return fakeUpload((sent) => sent.respond(status, body))
 }
 
 beforeEach(() => render())
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   signUpload.mockReset()
 })
 
 describe('il caricamento di una foto', () => {
   it('firma, manda la foto a Cloudinary con i campi firmati e scrive l’indirizzo con l’anteprima', async () => {
     signUpload.mockResolvedValue({ data: SIGNED })
-    const fetch = respond(200, { secure_url: UPLOADED })
+    const requests = respond(200, { secure_url: UPLOADED })
     const input = fileInput(cat())
     const changed = vi.fn()
     srcInput().addEventListener('input', changed)
     await uploadFile(input)
     expect(changed).toHaveBeenCalledOnce()
-    const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
-    const body = init.body as FormData
+    expect(requests).toHaveLength(1)
+    const [{ url, body }] = requests as [(typeof requests)[number]]
     expect([url, body.get('api_key'), body.get('signature'), (body.get('file') as File).name]).toEqual([
       SIGNED.url,
       '123',
@@ -117,9 +120,9 @@ describe('il caricamento nella finestra della foto nel corpo', () => {
 describe('il caricamento che non riesce', () => {
   it('mostra il messaggio della firma rifiutata, e non chiama Cloudinary', async () => {
     signUpload.mockResolvedValue({ error: { message: 'Il caricamento delle foto non è configurato su questo sito.' } })
-    const fetch = vi.spyOn(globalThis, 'fetch')
+    const requests = fakeUpload()
     await uploadFile(fileInput(cat()))
-    expect(fetch).not.toHaveBeenCalled()
+    expect(requests).toEqual([])
     expect(status().textContent).toContain('non è configurato')
     expect(status().className).toBe('panel-hint--error')
     expect(label()).toBe('Carica una foto')

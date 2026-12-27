@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { readCloudinaryConfig, signUpload } from './cloudinary.ts'
+import { readCloudinaryConfig, signUpload, uploadKind } from './cloudinary.ts'
 
 describe('readCloudinaryConfig', () => {
   it('legge chiave, segreto e cloud da CLOUDINARY_URL', () => {
@@ -41,5 +41,24 @@ describe('signUpload', () => {
       api_key: '123',
       signature: '24b98985828c27ff4ed200e7dcd6cacd02093c1d',
     })
+  })
+
+  it('per un video ammette MP4, MOV e WebM, e lo manda fra i video', () => {
+    const signed = signUpload({ cloudName: 'demo', apiKey: '123', apiSecret: 'abcd' }, 'video', 1315060510_000)
+    expect(signed).toEqual({
+      url: 'https://api.cloudinary.com/v1_1/demo/video/upload',
+      fields: {
+        allowed_formats: 'mp4,mov,webm',
+        timestamp: '1315060510',
+        api_key: '123',
+        signature: '6422dadb1ee4c10f66da7026ee27217b0d4374f4',
+      },
+    })
+  })
+})
+
+describe('uploadKind', () => {
+  it('conosce PDF e video, e tutto il resto è una foto', () => {
+    expect(['pdf', 'video', 'image', 'raw', null].map(uploadKind)).toEqual(['pdf', 'video', 'image', 'image', 'image'])
   })
 })
