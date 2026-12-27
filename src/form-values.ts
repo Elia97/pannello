@@ -6,6 +6,10 @@ import { fieldsOf, type ListField, scalarOf } from './variants.ts'
 
 type Tree = { [key: string]: Tree | string }
 
+function emptyTree(): Tree {
+  return Object.create(null)
+}
+
 function insert(tree: Tree, path: string[], value: string): void {
   const [head, ...rest] = path
   if (head === undefined) return
@@ -14,7 +18,7 @@ function insert(tree: Tree, path: string[], value: string): void {
     return
   }
   const next = tree[head]
-  const child: Tree = typeof next === 'object' ? next : {}
+  const child = typeof next === 'object' ? next : emptyTree()
   tree[head] = child
   insert(child, rest, value)
 }
@@ -103,10 +107,11 @@ function toObject(fields: Field[], tree: Tree): Record<string, unknown> {
 }
 
 export function formDataToValues(fields: Field[], data: FormData, prefix = 'content'): Record<string, unknown> {
-  const tree: Tree = {}
+  const tree = emptyTree()
   for (const [name, value] of data.entries()) {
     if (typeof value !== 'string' || !name.startsWith(`${prefix}.`)) continue
-    insert(tree, name.slice(prefix.length + 1).split('.'), value.replaceAll('\r\n', '\n'))
+    const path = name.slice(prefix.length + 1).split('.')
+    if (!path.includes('__proto__')) insert(tree, path, value.replaceAll('\r\n', '\n'))
   }
   return toObject(fields, tree)
 }
@@ -114,7 +119,7 @@ export function formDataToValues(fields: Field[], data: FormData, prefix = 'cont
 function toRaw(value: unknown): Tree | string | undefined {
   if (value === undefined || value === null || value === false) return undefined
   if (typeof value !== 'object') return String(value)
-  const raw: Tree = {}
+  const raw = emptyTree()
   for (const [key, inner] of Object.entries(value)) {
     const child = toRaw(inner)
     if (child !== undefined) raw[key] = child
