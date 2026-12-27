@@ -1,0 +1,58 @@
+---
+import { fieldIds } from './field-attributes.js'
+import type { Field } from './fields.js'
+import { messages } from './messages.js'
+import PanelHelp from './panel-help.astro'
+import PanelIcon from './panel-icon.astro'
+import { isPanelVideoSrc, VIDEO_MAX_MEGABYTES } from './video-src.js'
+
+interface Props {
+  field: Field
+  name: string
+  value: string
+  required: boolean
+  error?: string | undefined
+  focus: boolean
+}
+
+const { field, name, value, required, error, focus } = Astro.props
+const ids = fieldIds(name, field.hint, error)
+const status = `${ids.id}-status`
+const shown = isPanelVideoSrc(value)
+---
+
+<fieldset class:list={['panel-field', { 'panel-field--invalid': error }]}>
+  <legend>{field.label}{field.required ? '' : messages.optional}</legend>
+  <div class="panel-upload panel-photo panel-video" data-upload="video">
+    <input type="hidden" name={name} value={value} data-upload-src />
+    <div class="panel-photo-preview">
+      <video src={shown ? value : undefined} aria-label={messages.videoPreview} controls playsinline preload="metadata" hidden={!shown} data-upload-preview></video>
+      <span hidden={shown} data-upload-empty>{messages.videoEmpty}</span>
+      <PanelIcon name="loader" />
+    </div>
+    <div class="panel-photo-actions">
+      <div class="panel-upload-buttons">
+        <input
+          id={ids.id}
+          class="panel-sr-only"
+          type="file"
+          accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={[status, ids.describedBy].filter(Boolean).join(' ')}
+          autofocus={focus}
+          data-upload-file
+        />
+        <label for={ids.id} class="panel-button">
+          <PanelIcon name="upload" /><span data-upload-label>{shown ? messages.videoChange : messages.videoChoose}</span>
+        </label>
+        {!required && <button type="button" class="panel-button panel-button--ghost" hidden={!shown} data-upload-remove>{messages.videoRemove}</button>}
+      </div>
+      <div class="panel-upload-progress">
+        <progress aria-label={messages.videoProgress} data-upload-progress></progress>
+        <span aria-hidden="true" data-upload-percent></span>
+      </div>
+      <p id={status} role="status" class="panel-hint" data-upload-status>{messages.videoFormats(VIDEO_MAX_MEGABYTES)}</p>
+    </div>
+  </div>
+  <PanelHelp ids={ids} hint={field.hint} error={error} />
+</fieldset>

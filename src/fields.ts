@@ -6,7 +6,7 @@ import { arrayLimits, type Choices, enumChoices, isTextOrList, referencedCollect
 interface PanelMeta {
   label?: string
   hint?: string
-  widget?: 'textarea' | 'image' | 'pdf'
+  widget?: 'textarea' | 'image' | 'pdf' | 'video'
   options?: Record<string, string>
 }
 
@@ -39,7 +39,7 @@ interface ReferenceTarget {
 
 export type Field =
   | (FieldBase & TextLimits & { kind: 'text' | 'textarea' | 'lines' })
-  | (FieldBase & TextLimits & { kind: 'image' | 'pdf' })
+  | (FieldBase & TextLimits & { kind: 'image' | 'pdf' | 'video' })
   | (FieldBase & { kind: 'number'; min?: number; max?: number; integer: boolean })
   | (FieldBase & Choices & { kind: 'choice' })
   | (FieldBase & Choices & { kind: 'choices'; max?: number })

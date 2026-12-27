@@ -16,3 +16,4 @@ export {
   type PanelPages,
   type PanelSection,
 } from './sections.ts'
+export { videoSchema } from './video.ts'

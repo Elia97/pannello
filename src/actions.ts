@@ -13,7 +13,7 @@ import {
   startSession,
   verifyLinkToken,
 } from './access.ts'
-import { readCloudinaryConfig, type SignedUpload, signUpload } from './cloudinary.ts'
+import { readCloudinaryConfig, type SignedUpload, signUpload, uploadKind } from './cloudinary.ts'
 import type { Preview, PublishResult } from './content-store.ts'
 import { addEntry, type EntryRef, removeEntry, saveEntry } from './entries.ts'
 import { takeLink } from './link-limit.ts'
@@ -58,7 +58,7 @@ async function signFileUpload(data: FormData, context: ActionAPIContext): Promis
   if (!canEdit(context, editorOf(context))) throw new PanelError('FORBIDDEN', messages.inactive)
   const config = readCloudinaryConfig()
   if (!config) throw new PanelError('FORBIDDEN', messages.uploadInactive)
-  return signUpload(config, data.get('kind') === 'pdf' ? 'pdf' : 'image')
+  return signUpload(config, uploadKind(data.get('kind')))
 }
 
 function requireAccessConfig() {

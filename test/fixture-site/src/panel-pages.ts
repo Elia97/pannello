@@ -1,4 +1,4 @@
-import { definePanelPages, imageSchema, pdfSchema } from '@elia97/pannello'
+import { definePanelPages, imageSchema, pdfSchema, videoSchema } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
 import Banner from './components/banner.astro'
@@ -39,6 +39,7 @@ export const pages = definePanelPages({
             .meta({ label: 'Headline' }),
           body: z.string().min(1).meta({ label: 'Body', widget: 'textarea' }),
           brochure: pdfSchema().meta({ label: 'Brochure' }).optional(),
+          tour: videoSchema().meta({ label: 'Tour' }).optional(),
           hours: z.union([z.string(), z.array(z.string())]).meta({ label: 'Opening hours' }),
           featured: z.boolean().default(true).meta({ label: 'Featured' }),
           width: z
