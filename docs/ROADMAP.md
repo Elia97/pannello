@@ -13,6 +13,7 @@
 |---|---|---|---|
 | 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
 | 2 | L'interfaccia del pannello | 3 | 🟢 done |
+| 3 | Il connettore per Claude | — | 🟡 seeded |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -223,3 +224,152 @@ Sovrapposizioni: la 2.1 scrive i token e il layout che la 2.2, la 2.3 e la 2.4 u
 2.3 toccano lo stesso stato di errore sul campo, che sta nella 2.2; la 2.2 e la 2.4 lo stesso
 elemento di lista che si apre e mette a fuoco un campo; la 2.1 e la 2.4 la colonna del modulo, che
 il canvas stringe a 448 px.
+
+## Milestone 3 — Il connettore per Claude
+
+**Fonte:** Elia, 27/12/2026: chi aggiorna i siti chiede a Claude di leggere e cambiare i contenuti, attraverso il pannello
+**GitHub Milestone:** #3 (https://github.com/Elia97/pannello/milestone/3)
+
+Claude si collega a un server MCP remoto. Il pacchetto lo aggiunge al sito come fa con le sue pagine,
+e chi lo usa scrive in Claude l'indirizzo `https://<sito>/pannello/mcp`. Claude legge, modifica e
+crea; pubblicare e togliere una voce restano a una persona, nel pannello. È un lavoro interno, senza
+giornate da dire.
+
+Le scelte del 27/12:
+
+- **Un connettore per sito, nel pacchetto.** Un connettore unico si può aggiungere dopo, come
+  servizio leggero davanti a quelli dei siti.
+- **L'accesso è OAuth con token firmati, senza un archivio.** Si entra con gli indirizzi del
+  pannello. I token hanno un segreto loro, `PANEL_CONNECTOR_SECRET`: cambiarlo scollega ogni Claude
+  senza chiudere il pannello. Un collegamento scade comunque dopo 90 giorni.
+- **Più modifiche, un commit solo**, segnato come di Claude, perché ogni commit costruisce
+  un'anteprima di Vercel. Se una non passa la validazione non si salva niente.
+- **Nessuna foto da caricare**: Claude riusa quelle già nei contenuti.
+
+Che cosa chiede Claude, letto nella sua documentazione il 27/12/2026
+([connettori](https://claude.com/docs/connectors/building),
+[accesso](https://claude.com/docs/connectors/building/authentication),
+[diagnosi](https://claude.com/docs/connectors/building/troubleshooting)):
+
+- **Il trasporto** è Streamable HTTP, sulla porta 443 e senza redirect verso un altro host: nel
+  redirect Claude perde il token. Una chiamata dura al massimo 240 secondi e un risultato circa
+  150.000 caratteri; prima, però, vale il `maxDuration` del sito, 20 secondi nel portfolio.
+- **Il protocollo** è la revisione 2026-07-28, ma alcuni collegamenti usano ancora `initialize`: lo
+  stesso indirizzo risponde a tutti e due. Lo fa `createMcpHandler` di `@modelcontextprotocol/server`
+  2.x, senza sessioni e con `Request` e `Response` standard; la 1.x di `@modelcontextprotocol/sdk` si
+  ferma al 2025-11-25.
+- **La scoperta** parte da un 401 con `WWW-Authenticate: Bearer resource_metadata="…"`, poi dai
+  documenti sotto `/.well-known/`. Il campo `resource` è identico all'indirizzo scritto in Claude.
+- **Il client** non si registra: Claude manda come `client_id` l'indirizzo di un documento suo
+  (Client ID Metadata Document), se i metadati dichiarano `client_id_metadata_document_supported: true`
+  e `none` fra i metodi di `/token`. Così non serve un archivio dei client.
+- **Il codice** usa PKCE con S256; il ritorno è `https://claude.ai/api/mcp/auth_callback`, e per
+  Claude Code un indirizzo di loopback su una porta qualsiasi.
+- **I token** si chiedono con un POST `application/x-www-form-urlencoded`, con risposta entro 10
+  secondi. Claude li rinnova da solo; un rinnovo rifiutato risponde `invalid_grant`.
+
+**Che cosa costa non avere un archivio.** Il codice e il token di rinnovo non si possono segnare come
+usati: il codice vale un minuto ed è legato a PKCE, e un token di rinnovo già sostituito resta valido
+fino alla fine dei 90 giorni del collegamento. La documentazione di Claude chiede di sostituirli a
+ogni rinnovo, e la specifica di invalidare quello vecchio: la prima cosa si fa, la seconda no. Il
+rimedio è il segreto del connettore, che li chiude tutti.
+
+**Le prove vere**, sul portfolio in produzione, con l'account di Elia:
+
+1. dopo la 3.1 e la sua release: Claude si collega e dice che cosa c'è nel sito;
+2. dopo la 3.4 e la sua release: Claude legge e salva una modifica, dà l'anteprima, e una persona la
+   pubblica dal pannello.
+
+Il portfolio dichiara il pannello `^0.4.2`: il passaggio alla versione nuova e il segreto su Vercel
+sono lavoro del suo repository. Il passaggio alla 0.12.1 non aspetta questa milestone.
+
+| Sotto-task | Issue |
+|---|---|
+| 3.1 Claude si collega e vede che cosa c'è nel sito | #101 |
+| 3.2 Claude legge i contenuti | #102 |
+| 3.3 più contenuti, da valori, in un commit solo | #103 |
+| 3.4 Claude salva le modifiche e crea le voci | #104 |
+
+### 3.1 feat(connector): Claude si collega e vede che cosa c'è nel sito
+
+È la voce che mette alla prova il piano: l'accesso senza un archivio, con il client vero di Claude.
+Per questo porta insieme l'accesso, l'indirizzo MCP e un solo strumento, quanto basta per la prima
+prova in produzione.
+
+Le rotte nuove stanno accanto a quelle del pannello, iniettate da `src/integration.ts`: `mcp`,
+`autorizza` e `token` sotto la rotta del pannello, e i due documenti sotto `/.well-known/`. La firma
+dei token è quella di `src/access.ts`, con uno scopo diverso per ciascuno, e a ogni richiesta
+l'indirizzo si ricontrolla fra gli ammessi, come nella sessione.
+
+Due ostacoli già visti nel codice:
+
+- il controllo dell'origine di Astro rifiutava con 403 un POST di modulo senza `Origin`, come quello
+  di Claude a `/token`: nella 7.0.0 succede, nella 7.3.7 e nelle successive no. Il pacchetto ammette
+  da `astro` 7.0.0;
+- la CSP dei siti ha `form-action 'self'`, e un browser può applicarla anche al redirect che segue
+  l'invio: dopo «Autorizza» la pagina torna a Claude con una navigazione sua, non con un redirect
+  del POST, e il sito non deve aggiungere niente.
+
+Checklist:
+- [ ] `PANEL_CONNECTOR_SECRET`, di almeno 32 caratteri: senza, o senza l'accesso del pannello, le rotte del connettore rispondono 404 e il pannello resta com'è
+- [ ] I metadati della risorsa e del server di autorizzazione sotto `/.well-known/`, anche con il percorso di `/pannello/mcp` in coda, e il 401 che li indica; l'indirizzo viene dal `site` di `astro.config`
+- [ ] La pagina di autorizzazione: chi non ha una sessione passa dal link via email e torna lì; mostra l'indirizzo con cui si entra, l'host di chi chiede e quello del ritorno, e che cosa Claude potrà fare
+- [ ] Il documento del client letto soltanto da `https://claude.ai/oauth/`, senza seguire redirect, con un limite di tempo e di dimensione; il ritorno confrontato con quelli del documento, e il loopback senza guardare la porta
+- [ ] `/token` con il codice e con il rinnovo: PKCE S256, `client_id`, ritorno e `resource` ricontrollati; il codice vale un minuto, il token d'accesso un'ora, e il rinnovo non sposta mai la fine dei 90 giorni; gli errori sono quelli di OAuth, `invalid_grant` compreso
+- [ ] `/pannello/mcp` con `@modelcontextprotocol/server`, dipendenza nuova del pacchetto, nelle due generazioni del protocollo: un token valido, o in sviluppo una richiesta da loopback come per il pannello; 403 a un `Origin` che non è del sito né di Claude
+- [ ] Lo strumento `list_content`, di sola lettura: le pagine con le sezioni, le raccolte con le voci e le bozze, e le lingue
+- [ ] `test:pack` fa il giro intero sulla build — 401, metadati, autorizzazione, token, rinnovo, chiamata — con un client finto
+- [ ] La versione minima di `astro` alzata a una che lascia passare il POST di Claude
+- [ ] Nel README come si accende, come si aggiunge in Claude, come si scollega e che cosa non si può revocare da solo
+
+### 3.2 feat(connector): Claude legge i contenuti
+
+dipende da: 3.1
+
+Per cambiare un contenuto Claude deve vederlo com'è e sapere che cosa ogni campo accetta. La
+descrizione dei campi esiste già: è quella di `describeObject`, da cui nasce il modulo, con etichette,
+aiuti, limiti e scelte, e `fillReferences` ci mette le voci che un riferimento può indicare.
+
+Checklist:
+- [ ] Lo strumento `read_content`, di sola lettura: una o più sezioni o voci, nella lingua chiesta, con i valori del file, il testo del Markdown e lo `sha` della versione letta
+- [ ] Con ogni contenuto la descrizione dei suoi campi, compresi i tipi di un blocco, i default e le voci dei riferimenti, senza ripeterla per contenuti con lo stesso schema
+- [ ] Un indirizzo che non c'è, una lingua sbagliata o un risultato oltre il limite di Claude tornano come errore dello strumento, con che cosa chiedere al suo posto
+- [ ] I contenuti si leggono dal ramo dei contenuti quando ha modifiche non pubblicate, come nel pannello, e la risposta lo dice
+
+### 3.3 feat(save): più contenuti, da valori, in un commit solo
+
+Oggi il salvataggio parte dal modulo del browser: `validContent` di `src/save.ts` legge un
+`FormData`, e `saveFile` scrive un file per volta. L'archivio GitHub sa già scrivere più file in un
+commit, con `commitTree` di `src/github-entries.ts`, ma soltanto per creare e togliere. Il pannello
+continua a salvare come prima, dalla stessa strada.
+
+I valori che non vengono dal modulo portano un caso nuovo: una chiave che lo schema non conosce.
+`z.object` la ignora nella validazione, e finirebbe scritta nel file.
+
+Checklist:
+- [ ] La validazione e la riscrittura separate dalla lettura del `FormData`: il modulo e i valori arrivano allo stesso punto, con i default omessi e il YAML che resta com'è
+- [ ] Una chiave sconosciuta, a qualunque profondità, è un errore sul suo campo, `__proto__` compreso
+- [ ] L'archivio, locale e GitHub, scrive in un commit solo file cambiati e file nuovi: controlla lo `sha` di ciascuno, e se uno è superato non scrive niente
+- [ ] Gli errori di tutti i contenuti insieme, ciascuno con il suo campo, e niente di scritto se ce n'è uno
+- [ ] Il messaggio del commit lo decide chi chiama
+
+### 3.4 feat(connector): Claude salva le modifiche e crea le voci
+
+dipende da: 3.2, 3.3
+
+Claude manda soltanto le chiavi che cambiano, non il contenuto intero: un campo facoltativo
+dimenticato non si perde. Pubblicare e togliere una voce non sono fra gli strumenti: Claude dà
+l'indirizzo del pannello, dove il pulsante Pubblica c'è in ogni pagina.
+
+Checklist:
+- [ ] Lo strumento `save_content`: modifiche a sezioni e voci, con lo `sha` letto, e voci nuove, fino a 20 contenuti per volta in un commit solo; una chiave assente resta com'è, `null` toglie un campo facoltativo
+- [ ] Una voce nuova nasce in tutte le lingue del sito, come dal pannello, e con le stesse regole per l'indirizzo
+- [ ] Il commit segnato come di Claude, con l'elenco dei file quando sono più d'uno, nella forma Conventional dei siti
+- [ ] Un errore di validazione dice a Claude ogni campo da correggere; una versione superata gli dice di rileggere
+- [ ] Lo strumento `preview_status`, di sola lettura: l'anteprima di Vercel pronta con il suo indirizzo, in costruzione o fallita; `save_content` risponde subito, senza aspettarla
+- [ ] Le annotazioni dei quattro strumenti, `readOnlyHint` e `destructiveHint`, e nelle descrizioni che le foto si riusano da quelle già nei contenuti e che pubblica una persona
+- [ ] Nel README che cosa Claude può e non può fare
+
+Sovrapposizioni: la 3.1, la 3.2 e la 3.4 toccano lo stesso elenco di strumenti e la stessa sezione
+del README; la 3.3 e la 3.4 lo stesso salvataggio. La 3.3 non dipende dalla 3.1 e può andare
+in parallelo.
