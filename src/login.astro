@@ -45,12 +45,12 @@ const notice = failure
       </div>
       <PanelStatus notice={notice} />
       {email ? (
-        <form method="POST" action={actions.panel.signIn}>
+        <form method="POST" data-astro-reload action={actions.panel.signIn}>
           <input type="hidden" name="link" value={link} />
           <PanelSubmit label={messages.enter} variant="primary" icon="enter" />
         </form>
       ) : (
-        <form method="POST" action={`${loginPath(route)}${actions.panel.requestLink}`} data-panel-busy="link">
+        <form method="POST" data-astro-reload action={`${loginPath(route)}${actions.panel.requestLink}`} data-panel-busy="link">
           <div class:list={['panel-field', { 'panel-field--invalid': emailError }]}>
             <label for="panel-email">{messages.email}</label>
             <input
