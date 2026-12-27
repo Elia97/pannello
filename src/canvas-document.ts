@@ -48,6 +48,40 @@ export function tagFields(root: Element): void {
   }
 }
 
+function attributesOf(element: Element): string[] {
+  return element.getAttributeNames().filter((name) => !['class', 'style', FIELD].includes(name))
+}
+
+function sharesClass(first: Element, second: Element): boolean {
+  return [...second.classList].some((token) => first.classList.contains(token))
+}
+
+function resembles(live: Element, previous: Element): boolean {
+  return sharesClass(live, previous) || attributesOf(previous).some((name) => live.hasAttribute(name))
+}
+
+// Il pin di GSAP mette un elemento dentro un `div` suo, che ne prende il posto fra i fratelli.
+function isWrapper(live: Element, previous: Element): boolean {
+  return !resembles(live, previous) && [...live.children].some((child) => resembles(child, previous))
+}
+
+function isSameKind(previous: Element, next: Element): boolean {
+  if (attributesOf(previous).sort().join() !== attributesOf(next).sort().join()) return false
+  return sharesClass(previous, next) || previous.classList.length + next.classList.length === 0
+}
+
+// Un <video> non rilegge i <source> che cambiano, e un indirizzo in `data-*` lo porta in `src` uno script del sito.
+function videoAddresses(element: Element): string {
+  const elements = element.nodeName === 'VIDEO' ? [element, ...element.querySelectorAll('source')] : []
+  const attributes = elements.flatMap((source) => [...source.attributes])
+  return attributes.flatMap(({ name, value }) => (name.endsWith('src') ? [value] : [])).join(' ')
+}
+
+function mustRemake(live: Element, previous: Element, next: Element): boolean {
+  if (isWrapper(live, previous) || !isSameKind(previous, next)) return true
+  return videoAddresses(previous) !== videoAddresses(next)
+}
+
 function sameChildren(first: Node, second: Node): boolean {
   if (first.childNodes.length !== second.childNodes.length) return false
   return [...first.childNodes].every((node, index) => node.nodeName === second.childNodes[index]?.nodeName)
@@ -72,6 +106,10 @@ export function patchTree(live: Node, previous: Node, next: Node): boolean {
   if (!(isElement(live) && isElement(previous) && isElement(next))) {
     live.nodeValue = next.nodeValue
     return false
+  }
+  if (mustRemake(live, previous, next)) {
+    live.replaceWith(live.ownerDocument.importNode(next, true))
+    return true
   }
   patchAttributes(live, previous, next)
   if (!(sameChildren(live, previous) && sameChildren(previous, next))) {

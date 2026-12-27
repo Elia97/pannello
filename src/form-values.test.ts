@@ -2,8 +2,9 @@ import { z } from 'astro/zod'
 import { describe, expect, it } from 'vitest'
 
 import { heroSchema } from '../test/fixtures/sections.ts'
+import { errorsByControl } from './control-errors.ts'
 import { describeField, describeObject } from './fields.ts'
-import { errorsByControl, formDataToValues, withDefaults } from './form-values.ts'
+import { formDataToValues, withDefaults } from './form-values.ts'
 
 describe('formDataToValues', () => {
   it('ricostruisce l’oggetto in ordine di indice, tralasciando i facoltativi vuoti', () => {
@@ -118,7 +119,7 @@ describe('le sequenze fisse', () => {
 
   it('l’errore di un elemento resta sul suo campo, anche in una lista', () => {
     const errors = { 'content.lines.1': 'a', 'content.links.0.label': 'b', 'content.rows.2.1': 'c' }
-    expect(Object.keys(errorsByControl(fields, errors))).toEqual([
+    expect(Object.keys(errorsByControl(fields, {}, errors))).toEqual([
       'content.lines.1',
       'content.links.0.label',
       'content.rows.2.value.1',
@@ -139,7 +140,7 @@ describe('un testo o una lista di testi', () => {
   })
 
   it('l’errore di una voce della lista sta sul campo, che è uno solo', () => {
-    expect(errorsByControl(fields, { 'content.value.1': 'a', 'content.rows.2.0': 'b' })).toEqual({
+    expect(errorsByControl(fields, {}, { 'content.value.1': 'a', 'content.rows.2.0': 'b' })).toEqual({
       'content.value': 'a',
       'content.rows.2.value': 'b',
     })
@@ -167,7 +168,7 @@ describe('errorsByControl', () => {
       'content',
     ]
     const errors = Object.fromEntries(names.map((name) => [name, name]))
-    expect(Object.keys(errorsByControl(fields, errors))).toEqual([
+    expect(Object.keys(errorsByControl(fields, {}, errors))).toEqual([
       'content.title',
       'content.phones',
       'content.phones.1.value',

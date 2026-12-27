@@ -332,6 +332,12 @@ const idError = errors.entry
   .panel-item > details > summary::-webkit-details-marker {
     display: none;
   }
+  .panel-item > details > summary > [data-item-title] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
   .panel-item > details > summary > svg {
     transition: rotate 0.15s;
   }
@@ -369,8 +375,11 @@ const idError = errors.entry
   .panel-add {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--panel-space-2xs) var(--panel-space-sm);
+    gap: var(--panel-space-xs) var(--panel-space-sm);
     align-items: center;
+  }
+  .panel-type-fields {
+    display: contents;
   }
 
   @media (scripting: none) {

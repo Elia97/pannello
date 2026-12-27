@@ -4,19 +4,39 @@ import PanelItemActions from './panel-item-actions.astro'
 
 interface Props {
   title?: string
+  titleKeys: string[]
+  type?: string | undefined
+  hint?: string | undefined
+  error?: string | undefined
+  focus?: boolean
   open?: boolean | undefined
   first?: boolean
   last?: boolean
   translated?: boolean
 }
 
-const { title = '', open = true, first = false, last = false, translated = false } = Astro.props
+const {
+  title = '',
+  titleKeys,
+  type,
+  hint,
+  error,
+  focus = false,
+  open = true,
+  first = false,
+  last = false,
+  translated = false,
+} = Astro.props
 ---
 
-<li class="panel-item" data-item>
+<li class="panel-item" data-item data-title={titleKeys.join(' ')} data-type-name={type}>
   <details open={open}>
-    <summary><PanelIcon name="chevron" /><span data-item-title>{title}</span></summary>
-    <div class:list={['panel-item-fields', { 'panel-translated': translated }]}><slot /></div>
+    <summary autofocus={focus}><PanelIcon name="chevron" /><span data-item-title>{title}</span></summary>
+    <div class:list={['panel-item-fields', { 'panel-translated': translated }]}>
+      {hint && <p class="panel-hint">{hint}</p>}
+      {error && <p class="panel-error">{error}</p>}
+      <slot />
+    </div>
   </details>
   <PanelItemActions first={first} last={last} />
 </li>

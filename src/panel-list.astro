@@ -1,0 +1,96 @@
+---
+import { languages } from 'virtual:pannello/sections'
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+
+import type { FieldIds } from './field-attributes.js'
+import { withDefaults } from './form-values.js'
+import { languageFields } from './language-fields.js'
+import { openItems, titleKeys, titleText } from './list-items.js'
+import { messages } from './messages.js'
+import PanelAdd from './panel-add.astro'
+import PanelGroup from './panel-group.astro'
+import PanelItem from './panel-item.astro'
+import { isTranslated } from './translated-text.js'
+import type { FieldErrors } from './validation.js'
+import { itemType, itemTypes, type ListField } from './variants.js'
+
+interface Props {
+  Nested: AstroComponentFactory
+  field: ListField
+  name: string
+  value: unknown
+  ids: FieldIds
+  errors: FieldErrors
+  focus?: string | undefined
+}
+
+const { Nested, field, name, value, ids, errors, focus } = Astro.props
+const items = Array.isArray(value) ? value : []
+const opened = openItems(name, items.length, errors)
+const focused = name === focus
+const itemValue = (item: unknown, key: string) =>
+  typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>)[key] : item
+---
+
+<PanelGroup
+  label={`${field.label}${field.max ? messages.atMost(field.max) : ''}`}
+  ids={ids}
+  hint={field.hint}
+  error={errors[name]}
+  data-list={name}
+  data-max={field.max}
+>
+  <ol class="panel-items" data-items>
+    {items.map((item, index) => {
+      const type = itemType(field.item, item)
+      const itemName = `${name}.${index}`
+      return (
+        <PanelItem
+          title={messages.itemTitle(index + 1, titleText(type.fields, item, languages), type.label)}
+          titleKeys={titleKeys(type.fields, languages)}
+          type={type.label}
+          hint={type.hint}
+          error={errors[itemName]}
+          focus={itemName === focus || (focused && index === 0)}
+          translated={isTranslated(type.fields, languages)}
+          open={opened[index]}
+          first={index === 0}
+          last={index === items.length - 1}
+        >
+          {languageFields(type.fields, languages).map((child) => (
+            <Nested
+              field={child}
+              name={`${itemName}.${child.key}`}
+              value={itemValue(item, child.key)}
+              errors={errors}
+              focus={focus}
+            />
+          ))}
+        </PanelItem>
+      )
+    })}
+  </ol>
+  {itemTypes(field.item).map((type) => {
+    const blank = withDefaults(type.fields, {})
+    return (
+      <template data-type={type.value}>
+        <PanelItem
+          titleKeys={titleKeys(type.fields, languages)}
+          type={type.label}
+          hint={type.hint}
+          translated={isTranslated(type.fields, languages)}
+        >
+          {languageFields(type.fields, languages).map((child) => (
+            <Nested field={child} name={`${name}.__i__.${child.key}`} value={blank[child.key]} />
+          ))}
+        </PanelItem>
+      </template>
+    )
+  })}
+  <PanelAdd
+    count={items.length}
+    max={field.max}
+    types={Array.isArray(field.item) ? [] : field.item.variants}
+    focus={focused && items.length === 0}
+  />
+</PanelGroup>

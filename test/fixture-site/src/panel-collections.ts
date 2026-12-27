@@ -3,6 +3,8 @@ import { definePanelCollections } from '@elia97/pannello'
 import { z } from 'astro/zod'
 
 import Post from './components/post.astro'
+import Story from './components/story.astro'
+import { storySchema } from './story-schema'
 
 export const collections = definePanelCollections({
   services: {
@@ -36,6 +38,14 @@ export const collections = definePanelCollections({
       service: reference('services').meta({ label: 'Service' }).optional(),
       place: reference('places').meta({ label: 'Place' }).optional(),
     }),
+  },
+  stories: {
+    title: 'Stories',
+    folder: 'src/content/stories',
+    component: Story,
+    format: 'yaml',
+    singleFile: true,
+    schema: storySchema,
   },
   places: {
     title: 'Places',

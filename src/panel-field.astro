@@ -3,15 +3,13 @@ import { languages } from 'virtual:pannello/sections'
 
 import { fieldIds } from './field-attributes.js'
 import type { Field } from './fields.js'
-import { languageName } from './form-state.js'
-import { withDefaults } from './form-values.js'
-import { openItems, titleKey, titleText } from './list-items.js'
+import { languageFields } from './language-fields.js'
 import { messages } from './messages.js'
-import PanelAdd from './panel-add.astro'
 import PanelControl from './panel-control.astro'
 import PanelGroup from './panel-group.astro'
-import PanelItem from './panel-item.astro'
+import PanelList from './panel-list.astro'
 import PanelPhoto from './panel-photo.astro'
+import PanelUnion from './panel-union.astro'
 import { isTranslated } from './translated-text.js'
 import type { FieldErrors } from './validation.js'
 
@@ -25,22 +23,14 @@ interface Props {
 }
 
 const { field, name, value, errors = {}, focus, insideOptional = false } = Astro.props
-const items = Array.isArray(value) ? value : []
 const record = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
-const itemValue = (item: unknown, key: string) =>
-  typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>)[key] : item
 const error = errors[name]
-const focused = name === focus
 const ids = fieldIds(name, field.hint, error)
+const required = field.required && !insideOptional
+const label = `${field.label}${field.required ? '' : messages.optional}`
 
-const named = (fields: Field[]) =>
-  isTranslated(fields, languages)
-    ? fields.map((child) => (child.label === child.key ? { ...child, label: languageName(child.key) } : child))
-    : fields
 const nests = field.kind === 'group' || field.kind === 'sequence'
-const children = nests ? named(field.fields) : []
-const itemFields = field.kind === 'list' ? named(field.item) : []
-const translated = isTranslated(field.kind === 'list' ? field.item : children, languages)
+const children = nests ? languageFields(field.fields, languages) : []
 const image = field.kind === 'group' && children[0]?.kind === 'image' ? children[0] : undefined
 const imageName = `${name}.${image?.key}`
 const nested = (child: Field) => ({
@@ -51,12 +41,10 @@ const nested = (child: Field) => ({
   focus,
   insideOptional: insideOptional || !field.required,
 })
-const newItem = field.kind === 'list' ? withDefaults(field.item, {}) : {}
-const opened = openItems(name, items.length, errors)
 ---
 
-{field.kind !== 'group' && field.kind !== 'sequence' && field.kind !== 'list' && (
-  <PanelControl field={field} name={name} value={value} required={field.required && !insideOptional} error={error} focus={focused} />
+{!nests && field.kind !== 'list' && field.kind !== 'union' && (
+  <PanelControl field={field} name={name} value={value} required={required} error={error} focus={name === focus} />
 )}
 
 {image && (
@@ -72,49 +60,27 @@ const opened = openItems(name, items.length, errors)
 )}
 
 {nests && !image && (
-  <PanelGroup label={`${field.label}${field.required ? '' : messages.optional}`} ids={ids} hint={field.hint} error={error}>
-    <div class:list={['panel-group-fields', { 'panel-translated': translated }]}>
+  <PanelGroup label={label} ids={ids} hint={field.hint} error={error}>
+    <div class:list={['panel-group-fields', { 'panel-translated': isTranslated(children, languages) }]}>
       {children.map((child) => <Astro.self {...nested(child)} />)}
     </div>
   </PanelGroup>
 )}
 
-{field.kind === 'list' && (
-  <PanelGroup
-    label={`${field.label}${field.max ? messages.atMost(field.max) : ''}`}
+{field.kind === 'union' && (
+  <PanelUnion
+    Nested={Astro.self}
+    field={field}
+    name={name}
+    value={value}
+    label={label}
     ids={ids}
-    hint={field.hint}
-    error={error}
-    data-list={name}
-    data-max={field.max}
-    data-title={titleKey(field.item, languages)}
-  >
-    <ol class="panel-items" data-items>
-      {items.map((item, index) => (
-        <PanelItem
-          title={messages.itemTitle(index + 1, titleText(field.item, item, languages))}
-          translated={translated}
-          open={opened[index]}
-          first={index === 0}
-          last={index === items.length - 1}
-        >
-          {itemFields.map((child) => (
-            <Astro.self
-              field={child}
-              name={`${name}.${index}.${child.key}`}
-              value={itemValue(item, child.key)}
-              errors={errors}
-              focus={focus}
-            />
-          ))}
-        </PanelItem>
-      ))}
-    </ol>
-    <template data-template>
-      <PanelItem translated={translated}>
-        {itemFields.map((child) => <Astro.self field={child} name={`${name}.__i__.${child.key}`} value={newItem[child.key]} />)}
-      </PanelItem>
-    </template>
-    <PanelAdd count={items.length} max={field.max} focus={focused} />
-  </PanelGroup>
+    required={required}
+    errors={errors}
+    focus={focus}
+  />
+)}
+
+{field.kind === 'list' && (
+  <PanelList Nested={Astro.self} field={field} name={name} value={value} ids={ids} errors={errors} focus={focus} />
 )}

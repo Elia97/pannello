@@ -1,8 +1,8 @@
-import { type Field, isScalarList } from './fields.ts'
+import type { Field, Union } from './fields.ts'
+import { isRecord, type Values } from './records.ts'
 import { referenceId } from './reference-id.ts'
 import { textLines, textOrList } from './text-lines.ts'
-
-type Values = Record<string, unknown>
+import { fieldsOf, type ListField, scalarOf } from './variants.ts'
 
 type Tree = { [key: string]: Tree | string }
 
@@ -52,10 +52,14 @@ function byIndex(raw: Tree | string | undefined): (Tree | string | undefined)[] 
     .map((index) => raw[index])
 }
 
-function toItem(field: Extract<Field, { kind: 'list' }>, entry: Tree | string | undefined): unknown {
+function toItem(field: ListField, entry: Tree | string | undefined): unknown {
   if (typeof entry !== 'object') return undefined
-  const [scalar] = field.item
-  return scalar && isScalarList(field) ? toValue(scalar, entry.value) : toObject(field.item, entry)
+  const scalar = scalarOf(field)
+  return scalar ? toValue(scalar, entry.value) : toObject(fieldsOf(field.item, entry), entry)
+}
+
+function toUnion(field: Extract<Field, { kind: 'union' }>, raw: Tree | string | undefined): unknown {
+  return typeof raw === 'object' && raw[field.discriminator] ? toObject(fieldsOf(field, raw), raw) : undefined
 }
 
 function toFields(field: Extract<Field, { fields: Field[] }>, raw: Tree | string | undefined): unknown {
@@ -77,6 +81,7 @@ function toReferences(
 function toValue(field: Field, raw: Tree | string | undefined): unknown {
   if (field.kind === 'fixed') return field.value
   if (field.kind === 'group' || field.kind === 'sequence') return toFields(field, raw)
+  if (field.kind === 'union') return toUnion(field, raw)
   if (field.kind === 'choices') return byIndex(raw)
   if (field.kind === 'reference') return referenceId(raw)
   if (field.kind === 'references') return toReferences(field, raw)
@@ -122,10 +127,6 @@ export function readsAsMissing(field: Field, value: unknown): boolean {
   return toValue(field, raw) === undefined
 }
 
-function isRecord(value: unknown): value is Values {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function sequenceDefaults(field: Extract<Field, { fields: Field[] }>, value: unknown): unknown {
   if (value === undefined && !field.required) return undefined
   const items = value === undefined ? [] : value
@@ -137,12 +138,20 @@ function withDefault(field: Field, value: unknown): unknown {
   if (value === undefined && field.defaultValue !== undefined) return field.defaultValue
   if (field.kind === 'group') {
     if (value === undefined) return field.required ? withDefaults(field.fields, {}) : undefined
-    return isRecord(value) ? withDefaults(field.fields, value) : value
+    return recordWithDefaults(field.fields, value)
   }
   if (field.kind === 'sequence') return sequenceDefaults(field, value)
-  if (field.kind === 'list' && Array.isArray(value))
-    return value.map((item) => (isRecord(item) ? withDefaults(field.item, item) : item))
-  return value
+  if (field.kind === 'union') return recordWithDefaults(field, value)
+  return field.kind === 'list' && Array.isArray(value) ? value.map((item) => itemWithDefaults(field, item)) : value
+}
+
+function recordWithDefaults(shape: Field[] | Union, value: unknown): unknown {
+  return isRecord(value) ? withDefaults(fieldsOf(shape, value), value) : value
+}
+
+function itemWithDefaults(field: ListField, item: unknown): unknown {
+  const scalar = scalarOf(field)
+  return scalar ? withDefault(scalar, item) : recordWithDefaults(field.item, item)
 }
 
 export function withDefaults(fields: Field[], values: Values): Values {
@@ -152,23 +161,4 @@ export function withDefaults(fields: Field[], values: Values): Values {
     if (value !== undefined) filled[field.key] = value
   }
   return filled
-}
-
-function controlPath(fields: Field[], [key, ...rest]: string[]): string[] {
-  if (key === undefined) return []
-  const field = fields.find((candidate) => candidate.key === key)
-  if (field?.kind === 'group' || field?.kind === 'sequence') return [key, ...controlPath(field.fields, rest)]
-  if (field?.kind === 'lines') return [key]
-  const [index, ...inner] = rest
-  if (field?.kind !== 'list' || index === undefined) return [key, ...rest]
-  return [key, index, ...controlPath(field.item, isScalarList(field) ? ['value', ...inner] : inner)]
-}
-
-export function errorsByControl(fields: Field[], errors: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(errors).map(([name, message]) => {
-      const [prefix = '', ...path] = name.split('.')
-      return [[prefix, ...controlPath(fields, path)].join('.'), message]
-    }),
-  )
 }

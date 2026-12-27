@@ -20,7 +20,7 @@ const shown = isPanelImageSrc(value)
 <div class="panel-upload panel-photo" data-upload="image">
   <input type="hidden" name={name} value={value} data-upload-src />
   <div class="panel-photo-preview">
-    <img src={shown ? value : undefined} alt={messages.imagePreview} hidden={!shown} data-upload-preview />
+    <img src={shown ? value : undefined} alt={messages.imagePreview} loading="lazy" hidden={!shown} data-upload-preview />
     <span hidden={shown} data-upload-empty>{messages.imageEmpty}</span>
     <PanelIcon name="loader" />
   </div>

@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-item.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js unwrap.js records.js variants.js match-items.js control-errors.js language-fields.js upload-messages.js type-switch.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-list.astro panel-item.astro panel-union.astro panel-type.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -326,6 +326,97 @@ for lang in it en; do
   grep -qE ">$([ "${lang}" = it ] && echo 'Vieni a trovarci' || echo 'Visit us')" <<< "${SHOWN}" || fail "l'anteprima di un file solo non rende in ${lang}"
 done
 echo "✓ una sezione con un file solo ha i testi in ogni lingua nello stesso modulo, e l'anteprima nella lingua scelta"
+
+STORY_FILE=src/content/stories/launch.yml
+VIDEO=https://res.cloudinary.com/demo/video/upload/dog.mp4
+STORY="$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it" | tr -d '\n')" || { ./node_modules/.bin/astro dev logs; fail "GET della voce con i blocchi"; }
+for head in '1 · Opening · Launch day' '2 · Gallery' '3 · text · A folded text that' '1 · Photo · The first one' '2 · Video · A dog'; do
+  grep -q "<span data-item-title[^>]*>${head}" <<< "${STORY}" || fail "in testa a un blocco non c'è «${head}»"
+done
+grep -qE '<select[^>]* data-add-type[^>]*>\s*<option value="hero"[^>]*>Opening</option>\s*<option value="text"[^>]*>text</option>\s*<option value="gallery"[^>]*>Gallery</option>' <<< "${STORY}" || fail "accanto ad Aggiungi non c'è il menu con i nomi dei tipi"
+checked content.blocks.__i__.wide true "${STORY}" || fail "un blocco nuovo nasce senza i default del suo tipo"
+[ "$(grep -oE '<template data-type="(hero|text|gallery)"' <<< "${STORY}" | sort | uniq -c | awk '{print $1}' | sort -u)" = 1 ] || fail "la lista dei blocchi non ha un modello solo per tipo"
+grep -qE '<select[^>]* name="content.cover.kind"[^>]*>\s*<option value="" selected[^>]*>Nessuno</option>.*<div[^>]* data-type-fields[^>]*>\s*</div>\s*<template data-type="photo"' <<< "${STORY}" || fail "un campo facoltativo a più tipi, vuoto, non offre «Nessuno» e i modelli dei tipi"
+story() {
+  curl -sS --max-time 10 "$@" --form-string collection=stories --form-string entry=launch --form-string lang=it --form-string content.title=Launch
+}
+save_story() {
+  story -o "${WORK}/story.html" -w '%{redirect_url}' "${URL}?_action=panel.saveEntry&collection=stories&entry=launch&lang=it" --form-string "sha=$(git hash-object "${STORY_FILE}")" "$@"
+}
+HERO=(--form-string content.blocks.0.type=hero --form-string 'content.blocks.0.heading=Launch day' --form-string content.blocks.0.intro= --form-string content.blocks.0.wide=true)
+photo() { printf '%s\n' --form-string "$1.kind=photo" --form-string "$1.src=$2" --form-string "$1.alt=$3"; }
+video() { printf '%s\n' --form-string "$1.kind=video" --form-string "$1.src=${VIDEO}" --form-string "$1.title=$2"; }
+BODY='A folded text that goes on for a while, so that in the file it takes more than one line.'
+mapfile -t ITEMS < <(photo content.blocks.1.items.0 /one.jpg 'The first one'; video content.blocks.1.items.1 'A dog')
+UNCHANGED=("${HERO[@]}" --form-string content.blocks.1.type=gallery "${ITEMS[@]}" --form-string content.blocks.2.type=text --form-string "content.blocks.2.body=${BODY}")
+BEFORE="$(git hash-object "${STORY_FILE}")"
+LOCATION="$(save_story --form-string content.cover.kind= "${UNCHANGED[@]}")"
+grep -q 'outcome=unchanged' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "salvare i blocchi senza cambiare niente non lo dice: ${LOCATION}"; }
+[ "$(git hash-object "${STORY_FILE}")" = "${BEFORE}" ] || fail "salvare i blocchi senza cambiare niente ha scritto il file"
+echo "✓ una voce con blocchi di tipo diverso si apre con i loro nomi, e salvata com'era resta identica"
+
+save_story "${UNCHANGED[@]}" --form-string content.blocks.3.type=hero --form-string content.blocks.3.heading=Two > /dev/null
+grep -qE 'id="content-blocks-error"[^>]*>Exactly one opening\.' "${WORK}/story.html" || fail "l'errore dell'intera lista non si legge sulla lista"
+save_story "${UNCHANGED[@]}" --form-string content.blocks.1.items.0.alt= --form-string content.blocks.3.type=quote > /dev/null
+grep -qE 'id="content-blocks-1-items-0-alt-error"[^>]*>Campo obbligatorio\.' "${WORK}/story.html" || fail "l'errore non cade sul campo del blocco che lo ha"
+tr -d '\n' < "${WORK}/story.html" | grep -qE '>4 · quote</span>.*Sul sito questo tipo non c’è più.*type="hidden" name="content.blocks.3.type" value="quote"' || fail "un blocco di un tipo che non c'è più sparisce invece di dirlo"
+save_story "${UNCHANGED[@]}" --form-string content.cover.kind=video --form-string "content.cover.src=${VIDEO}" > /dev/null
+grep -qE 'id="content-cover-title-error"[^>]*>Campo obbligatorio\.' "${WORK}/story.html" || fail "l'errore di un campo a più tipi non cade sul campo del tipo scelto"
+[ "$(git hash-object "${STORY_FILE}")" = "${BEFORE}" ] || fail "un modulo di blocchi rifiutato ha scritto il file"
+echo "✓ l'errore di un blocco sta sul suo campo, quello della lista sulla lista, e un tipo che non c'è più si vede"
+
+mapfile -t ITEMS < <(video content.blocks.0.items.0 'A dog'; photo content.blocks.0.items.1 /two.jpg Second; photo content.blocks.0.items.2 /one.jpg 'The first one')
+mapfile -t COVER < <(photo content.cover /cover.jpg Cover)
+LOCATION="$(save_story "${COVER[@]}" --form-string content.cover.title=ignored --form-string content.blocks.0.type=gallery "${ITEMS[@]}" \
+  --form-string content.blocks.1.type=hero --form-string 'content.blocks.1.heading=Launch day' --form-string content.blocks.1.intro= --form-string content.blocks.1.wide=true \
+  --form-string content.blocks.2.type=text --form-string content.blocks.2.body=New --form-string content.blocks.2.heading=ignored)"
+grep -q 'outcome=saved' <<< "${LOCATION}" || { ./node_modules/.bin/astro dev logs; fail "i blocchi cambiati non si salvano: ${LOCATION}"; }
+EXPECTED="$(cat << YAML
+title: Launch
+blocks:
+  - type: gallery
+    items:
+      - src: ${VIDEO}
+        kind: video
+        title: A dog
+      - kind: photo
+        src: /two.jpg
+        alt: Second
+      - kind: photo
+        src: /one.jpg
+        alt: The first one
+  - type: hero
+    heading: "Launch day" # resta dopo il salvataggio
+    intro: ''
+  - type: text
+    body: >-
+      New
+cover:
+  kind: photo
+  src: /cover.jpg
+  alt: Cover
+YAML
+)"
+[ "$(cat "${STORY_FILE}")" = "${EXPECTED}" ] || { diff <(echo "${EXPECTED}") "${STORY_FILE}"; fail "i blocchi spostati, aggiunti e tolti non sono quelli attesi"; }
+grep -qE '<option value="photo" selected[^>]*>Photo</option>.*<div[^>]* data-type-fields="photo"[^>]*>.*name="content.cover.src" value="/cover.jpg".*<template data-type="photo"[^>]*>\s*</template>\s*<template data-type="video"[^>]*>\s*<p[^>]*>Upright videos only</p>' \
+  <<< "$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it" | tr -d '\n')" || fail "il campo a più tipi non si riapre con i campi del tipo scelto, e l'altro nel suo modello"
+mapfile -t COVER < <(video content.cover 'The launch')
+save_story "${COVER[@]}" "${HERO[@]}" > /dev/null
+[ "$(sed -n '/^cover/,$p' "${STORY_FILE}")" = "$(printf 'cover:\n  kind: video\n  src: %s\n  title: The launch' "${VIDEO}")" ] || { cat "${STORY_FILE}"; fail "cambiato il tipo, nel file restano campi dell'altro"; }
+save_story --form-string content.cover.kind= "${HERO[@]}" > /dev/null
+grep -q cover "${STORY_FILE}" && fail "un campo a più tipi riportato a «Nessuno» resta nel file"
+echo "✓ blocchi e media aggiunti, spostati e tolti si salvano con i soli campi del loro tipo"
+
+printf 'title: Launch\ncover:\n  src: /cover.jpg\nblocks:\n  - heading: No type\n' > "${STORY_FILE}"
+UNTYPED="$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it" | tr -d '\n')"
+grep -qE 'name="content.cover.kind"[^>]*>.*<option value="\?" selected' <<< "${UNTYPED}" || fail "un campo rimasto senza il suo tipo si apre come vuoto, e salvando sparisce"
+grep -q 'type="hidden" name="content.blocks.0.type" value="?"' <<< "${UNTYPED}" || fail "un blocco rimasto senza il suo tipo sparisce salvando"
+echo "✓ un contenuto rimasto senza il suo tipo resta nel modulo"
+
+SHOWN="$(story "${URL}/anteprima" "${UNCHANGED[@]}" --form-string content.blocks.3.type=gallery --form-string content.blocks.3.items.0.kind=photo --form-string content.blocks.3.items.0.src=/two.jpg --form-string content.blocks.3.items.0.alt=Second | tr -d '\n')"
+grep -qE '<section class="hero"[^>]*>.*<h1[^>]*>Launch day.*<section class="gallery".*A dog.*<section class="text".*<section class="gallery".*Second' <<< "${SHOWN}" || { ./node_modules/.bin/astro dev logs; fail "l'anteprima non rende i blocchi nel loro ordine"; }
+grep -q '"content.blocks.1.items.0.alt":"Campo obbligatorio."' <<< "$(story "${URL}/anteprima" "${UNCHANGED[@]}" --form-string content.blocks.1.items.0.alt=)" || fail "l'anteprima non dice quale campo di un blocco aspetta"
+echo "✓ l'anteprima rende i blocchi nel loro ordine, e dice quale campo aspetta"
 
 for lang in it en; do
   grep -qE '>Sala grande</span>' <<< "$(curl -fsS --max-time 10 "${URL}?collection=places&lang=${lang}")" || fail "la raccolta con un file solo non mostra il titolo nella lingua di default (${lang})"

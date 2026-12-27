@@ -9,7 +9,7 @@ const ACTIONS = `
   </div>`
 
 const ITEM = (index: number | string, label: string) => `
-  <li data-item>
+  <li data-item data-title="label">
     <details>
       <summary><span data-item-title></span></summary>
       <label for="content-buttons-${index}-label">Label</label>
@@ -29,7 +29,7 @@ const ITEM = (index: number | string, label: string) => `
 function render(count: number, max = 3): HTMLElement {
   document.body.innerHTML = `
     <p data-panel-live></p>
-    <fieldset id="list" data-list="content.buttons" data-max="${max}" data-title="label">
+    <fieldset id="list" data-list="content.buttons" data-max="${max}">
       <ol>${Array.from({ length: count }, (_, index) => ITEM(index, `B${index}`)).join('')}</ol>
       <template>${ITEM('__i__', '')}</template>
       <div><button type="button" data-add id="add">add</button><p data-full hidden>full</p></div>
@@ -155,6 +155,62 @@ describe('mentre si scrive e si salva', () => {
   })
 })
 
+describe('una lista di blocchi', () => {
+  const BLOCK = (type: string, name: string, index: number | string, field: string) => `
+    <li data-item data-title="title ${field}" data-type-name="${name}">
+      <details><summary><span data-item-title></span></summary>
+        <input type="hidden" name="content.blocks.${index}.type" value="${type}" />
+        <input name="content.blocks.${index}.title" /><input name="content.blocks.${index}.${field}" />
+      </details>
+      ${ACTIONS}
+    </li>`
+
+  function renderBlocks(): void {
+    document.body.innerHTML = `
+      <fieldset data-list="content.blocks" data-max="2">
+        <ol>${BLOCK('hero', 'Hero', 0, 'heading')}</ol>
+        <template data-type="hero">${BLOCK('hero', 'Hero', '__i__', 'heading')}</template>
+        <template data-type="gallery">${BLOCK('gallery', 'Gallery', '__i__', 'caption')}</template>
+        <div>
+          <select data-add-type><option value="hero">Hero</option><option value="gallery">Gallery</option></select>
+          <button type="button" data-add>add</button>
+        </div>
+      </fieldset>`
+    renumber(document.querySelector('fieldset') as HTMLElement)
+  }
+
+  const choice = () => document.querySelector('[data-add-type]') as HTMLSelectElement
+  const types = () => all<HTMLInputElement>('ol input[type="hidden"]').map(({ name, value }) => [name, value])
+
+  it('aggiunge un elemento del tipo scelto, e al massimo spegne anche il menu', () => {
+    renderBlocks()
+    expect([titles(), choice().disabled]).toEqual([['1 · Hero'], false])
+    choice().value = 'gallery'
+    click('[data-add]')
+    expect(types()).toEqual([
+      ['content.blocks.0.type', 'hero'],
+      ['content.blocks.1.type', 'gallery'],
+    ])
+    expect([titles(), choice().disabled]).toEqual([['1 · Hero', '2 · Gallery'], true])
+  })
+
+  it('in testa porta il tipo e il primo testo scritto, anche dopo uno spostamento', () => {
+    renderBlocks()
+    choice().value = 'gallery'
+    click('[data-add]')
+    const write = (name: string, value: string) => {
+      const input = document.querySelector(`[name="content.blocks.${name}"]`) as HTMLInputElement
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    write('1.caption', 'At the fair')
+    expect(titles()).toEqual(['1 · Hero', '2 · Gallery · At the fair'])
+    write('1.title', 'Photos')
+    click('[data-move="-1"]', 1)
+    expect(titles()).toEqual(['1 · Gallery · Photos', '2 · Hero'])
+  })
+})
+
 describe('i casi senza niente da fare', () => {
   it('ignora i clic fuori da una lista e funziona senza modello, pulsanti né nome', () => {
     const list = render(1, Number.NaN)
@@ -165,7 +221,7 @@ describe('i casi senza niente da fare', () => {
     expect(values()).toEqual(['B0'])
     delete list.dataset.list
     delete list.dataset.max
-    delete list.dataset.title
+    list.querySelector('[data-item]')?.removeAttribute('data-title')
     list.querySelector(':scope > div')?.remove()
     list.querySelector('[data-item-actions]')?.remove()
     renumber(list)

@@ -103,7 +103,8 @@ export class Canvas {
     const [name = '', message = ''] = Object.entries(errors)[0] ?? []
     this.#wrong = name
     const label = fieldLabel(this.#form, name)
-    this.#part('detail').textContent = messages.canvasWaiting(label, lowerFirst(message), this.#page.root !== undefined)
+    const error = label ? `«${label}»: ${lowerFirst(message)}` : message
+    this.#part('detail').textContent = messages.canvasWaiting(error, this.#page.root !== undefined)
     this.#setState('waiting')
     this.layout()
   }

@@ -1,6 +1,7 @@
 import { isEntryId, type PanelCollection } from './collections.ts'
+import { errorsByControl } from './control-errors.ts'
 import { describeObject, type Field } from './fields.ts'
-import { errorsByControl, formDataToValues } from './form-values.ts'
+import { formDataToValues } from './form-values.ts'
 import { messages } from './messages.ts'
 import { submittedBody } from './save.ts'
 import { findTarget, type PanelLanguages, type PanelPages, type PanelTarget } from './sections.ts'
@@ -41,7 +42,7 @@ export function submittedForm(
   const fields = describeObject(target.entry.schema)
   const values = formDataToValues(fields, data)
   const validation = validateContent(target.entry.schema, values)
-  return { target, values, sha, errors: validation.success ? {} : errorsByControl(fields, validation.errors) }
+  return { target, values, sha, errors: validation.success ? {} : errorsByControl(fields, values, validation.errors) }
 }
 
 export interface SubmittedEntry {
@@ -60,7 +61,7 @@ export function submittedEntry(
   const fields = describeObject(definition.schema)
   const values = formDataToValues(fields, data)
   const validation = validateContent(definition.schema, values)
-  const errors = validation.success ? {} : errorsByControl(fields, validation.errors)
+  const errors = validation.success ? {} : errorsByControl(fields, values, validation.errors)
   const entry = data.get('entry')
   const sha = data.get('sha')
   if (!isEntryId(entry, languages)) errors.entry = messages.entryIdInvalid

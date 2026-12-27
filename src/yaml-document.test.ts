@@ -92,6 +92,28 @@ describe('rewriteYaml su una lista', () => {
     ])
   })
 
+  it('gli elementi cambiati e spostati insieme tengono ciascuno il suo commento', () => {
+    const cards = 'cards:\n  - title: One # first\n    text: a\n  - title: Two # second\n    text: b\n'
+    const next = [
+      { title: 'Two', text: 'c' },
+      { title: 'One', text: 'd' },
+    ]
+    expect(rewriteYaml(cards, { cards: next })).toBe(
+      'cards:\n  - title: Two # second\n    text: c\n  - title: One # first\n    text: d\n',
+    )
+  })
+
+  it('due elementi che si scambiano i valori restano al loro posto, con i commenti', () => {
+    const hours = (first: string, second: string) =>
+      `hours:\n  - day: Monday # closed at noon\n    ${first}\n  - day: Tuesday\n    ${second}\n`
+    const next = [
+      { day: 'Monday', from: 10, to: 19 },
+      { day: 'Tuesday', from: 9, to: 18 },
+    ]
+    const [early, late] = ['from: 9\n    to: 18', 'from: 10\n    to: 19']
+    expect(rewriteYaml(hours(early, late), { hours: next })).toBe(hours(late, early))
+  })
+
   it('togliendo il primo elemento il secondo tiene il suo stile, senza ereditare le virgolette', () => {
     const next = parse(commented)
     next.buttons = [next.buttons[1]]
@@ -145,11 +167,11 @@ describe('rewriteYaml su una chiave aggiunta o tolta', () => {
     expect(out).toBe(`${without(lineOf('year')).replace('order: 1', 'order: 2026')}draft: true\n`)
   })
 
-  it('dentro un gruppo riscrive soltanto quel gruppo, e non aggiunge una lista vuota', () => {
+  it('dentro un gruppo riscrive soltanto quel gruppo', () => {
     const source = 'kind: [software]   # in line\nmain:\n  label: Go\n  url: /go\norder: 1\n'
     const main = { label: 'Go', note: 'New', tags: [], extra: { text: 'Nested' } }
     expect(rewriteYaml(source, { kind: ['software'], main, order: 1 })).toBe(
-      'kind: [software]   # in line\nmain:\n  label: Go\n  note: New\n  extra:\n    text: Nested\norder: 1\n',
+      'kind: [software]   # in line\nmain:\n  label: Go\n  note: New\n  tags: []\n  extra:\n    text: Nested\norder: 1\n',
     )
     const reshaped = { kind: ['software'], main: { label: { text: 'Go' }, url: '/go' }, order: 1 }
     expect(parse(rewriteYaml(source, reshaped))).toEqual(reshaped)
@@ -165,13 +187,11 @@ describe('rewriteYaml su una chiave aggiunta o tolta', () => {
 })
 
 describe('rewriteYaml su chiavi e forme', () => {
-  it('toglie una chiave facoltativa svuotata e non aggiunge una lista vuota', () => {
+  it('toglie una chiave facoltativa svuotata, e aggiunge anche una lista vuota', () => {
     const next = parse(commented)
     delete next.eyebrow
-    const without = parse(hero)
-    delete without.buttons
     expect(parse(rewriteYaml(commented, next))).not.toHaveProperty('eyebrow')
-    expect(rewriteYaml(hero.replace(/buttons:[\s\S]*$/, ''), { ...without, buttons: [] })).not.toContain('buttons')
+    expect(rewriteYaml('title: T\n', { title: 'T', buttons: [] })).toBe('title: T\nbuttons: []\n')
   })
 
   it('aggiunge una chiave nuova e sostituisce un valore che cambia forma', () => {

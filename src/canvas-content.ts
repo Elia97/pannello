@@ -2,9 +2,10 @@ import type { z } from 'astro/zod'
 import { marked } from 'marked'
 
 import { findEntry, type PanelCollections } from './collections.ts'
+import { errorsByControl } from './control-errors.ts'
 import { BODY_END, BODY_START, markFields } from './field-marks.ts'
 import { describeObject } from './fields.ts'
-import { errorsByControl, formDataToValues } from './form-values.ts'
+import { formDataToValues } from './form-values.ts'
 import { submittedBody } from './save.ts'
 import { findTarget, type PanelComponent, type PanelLanguages, type PanelPages } from './sections.ts'
 import { type FieldErrors, validateContent } from './validation.ts'
@@ -17,10 +18,11 @@ export interface CanvasContent {
 
 function markedContent(schema: z.ZodObject, data: FormData) {
   const fields = describeObject(schema)
-  const validation = validateContent(schema, formDataToValues(fields, data))
+  const values = formDataToValues(fields, data)
+  const validation = validateContent(schema, values)
   return validation.success
     ? { values: markFields(fields, validation.data) }
-    : { errors: errorsByControl(fields, validation.errors) }
+    : { errors: errorsByControl(fields, values, validation.errors) }
 }
 
 function bodyHtml(body: string): string {

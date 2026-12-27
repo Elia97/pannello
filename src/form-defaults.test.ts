@@ -2,12 +2,14 @@ import { z } from 'astro/zod'
 import { describe, expect, it } from 'vitest'
 
 import { memoryFiles } from '../test/memory-store.ts'
+import { submit } from '../test/submit.ts'
 import { gitBlobSha } from './content-store.ts'
 import { readEntry } from './entry-document.ts'
 import { listEntries } from './entry-list.ts'
 import { describeField, describeObject } from './fields.ts'
 import { formDataToValues, withDefaults } from './form-values.ts'
 import { saveFile } from './save.ts'
+import { fieldsOf } from './variants.ts'
 
 const link = z.strictObject({
   label: z.string().min(1),
@@ -39,15 +41,6 @@ const DEFAULTS = {
   tags: ['guide', 'news'],
   links: [],
   contact: { day: 'Monday', phone: '1' },
-}
-
-function submit(values: Record<string, unknown>, data = new FormData(), prefix = 'content'): FormData {
-  for (const [key, value] of Object.entries(values)) {
-    const name = `${prefix}.${key}`
-    if (typeof value === 'object' && value !== null) submit(value as Record<string, unknown>, data, name)
-    else if (value !== false) data.set(name, String(value))
-  }
-  return data
 }
 
 function open(source: string) {
@@ -86,7 +79,14 @@ describe('withDefaults', () => {
   it('un gruppo obbligatorio e l’elemento nuovo di una lista nascono con i default', () => {
     expect(withDefaults([describeField('main', link)], {})).toEqual({ main: { newTab: true, size: 'small' } })
     const list = describeField('phones', z.array(z.string().default('+39')))
-    expect(list.kind === 'list' && withDefaults(list.item, {})).toEqual({ value: '+39' })
+    expect(list.kind === 'list' && withDefaults(fieldsOf(list.item, {}), {})).toEqual({ value: '+39' })
+  })
+
+  it('arriva anche agli elementi di una lista di liste', () => {
+    const rows = describeObject(z.strictObject({ rows: z.array(z.tuple([z.string(), link])) }))
+    expect(withDefaults(rows, { rows: [['A', { label: 'L', newTab: false }]] })).toEqual({
+      rows: [['A', { label: 'L', newTab: false, size: 'small' }]],
+    })
   })
 
   it('un valore di un altro tipo resta com’è', () => {

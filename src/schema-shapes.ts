@@ -41,3 +41,20 @@ export function enumChoices(schema: z.ZodEnum, names: Record<string, string> | u
   if (unknown !== undefined) throw new Error(`panel: unknown option "${unknown}" named at "${path}"`)
   return { options, names: new Map(Object.entries(names)) }
 }
+
+function literalText(schema: unknown): string | undefined {
+  const [value, ...others] = schema instanceof z.ZodLiteral ? schema.values : []
+  return typeof value === 'string' && others.length === 0 ? value : undefined
+}
+
+export function unionOptions(schema: z.ZodDiscriminatedUnion, path = ''): Map<string, z.ZodObject> {
+  const { discriminator } = schema._zod.def
+  return new Map(
+    schema.options.map((option, index) => {
+      const type = option instanceof z.ZodObject ? literalText(option.shape[discriminator]) : undefined
+      if (type === undefined)
+        throw new Error(`panel: option ${index + 1} at "${path}" is not an object with one text as "${discriminator}"`)
+      return [type, option as z.ZodObject]
+    }),
+  )
+}

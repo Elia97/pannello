@@ -1,0 +1,22 @@
+---
+import type { z } from 'astro/zod'
+
+import type { storySchema } from '../story-schema'
+
+interface Props {
+  entry: { data: z.output<typeof storySchema> }
+}
+
+const { cover, blocks } = Astro.props.entry.data
+---
+
+<article>
+  {cover && <img src={cover.src} alt={cover.kind === 'photo' ? cover.alt : cover.title} />}
+  {blocks.map((block) => (
+    <section class={block.type}>
+      {block.type === 'hero' && <h1>{block.heading}</h1>}
+      {block.type === 'text' && <p>{block.body}</p>}
+      {block.type === 'gallery' && block.items.map((item) => <p>{item.kind === 'photo' ? item.alt : item.title}</p>)}
+    </section>
+  ))}
+</article>

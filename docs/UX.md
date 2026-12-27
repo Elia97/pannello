@@ -59,6 +59,8 @@ aggiorna mentre si scrive (§ Il canvas di anteprima).
 | CL-AC2 | L'email non è fra quelle ammesse | Non dire se l'indirizzo esiste | «Se questo indirizzo può entrare nel pannello, il link è in arrivo: controlla la posta.» |
 | CL-CA1 | Un campo è vuoto, troppo lungo o nel formato sbagliato | L'errore sul campo, e il primo campo sbagliato a fuoco | «Il contenuto non è valido: correggi i campi segnati.» e il messaggio del campo |
 | CL-CA2 | Una lista è al massimo | «Aggiungi» spento, e il massimo detto nell'etichetta | «I servizi (al massimo 3)» |
+| CL-CA3 | Una regola vale per l'intera lista, come «una Hero sola», e non torna | L'errore sopra la lista, e il fuoco sul suo primo elemento, che gli sta sotto | il messaggio scritto nello schema del sito |
+| CL-CA4 | Un blocco è di un tipo che il sito non ha più | Tenerlo, dirlo in cima al blocco e fermare Salva finché non lo si toglie | «Sul sito questo tipo non c’è più: toglilo, o mettine un altro al suo posto.» |
 | CL-FO1 | Si salva mentre una foto, un PDF o un video si carica | Fermare il salvataggio e dire perché | «Aspetta che il file finisca di caricarsi, poi salva.» |
 | CL-FO2 | La foto, il PDF o il video non si carica | Il campo torna com'era, e si può riprovare | «La foto non si è caricata: riprova.» |
 | CL-FO3 | Il file scelto non è un PDF, o supera i 10 MB | Rifiutarlo prima di mandarlo, e il campo resta com'era | «Questo file non è un PDF: scegline un altro.», «Il PDF supera i 10 MB: riducilo, o scegline un altro.» |
@@ -138,9 +140,19 @@ Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
   esiti, rosso con la ✕ per gli errori, ambra con l'orologio per le attese, neutro con la «i» per
   le informazioni. L'anteprima si prepara e si apre in una riga sotto l'esito.
 - **Gli elementi di una lista** si aprono e si chiudono (`<details>`): la riga in testa porta il
-  numero, il campo `title` o `name` dell'elemento, altrimenti il primo testo, e Sposta su, Sposta
-  giù e Togli, con l'icona e il nome per chi non vede. All'apertura è aperto il primo elemento, o
-  quelli con un errore. «Aggiungi» spento dice perché (CL-CA2).
+  numero, il campo `title` o `name` dell'elemento o, se è vuoto, il primo testo scritto, su due
+  righe al massimo, e Sposta su, Sposta giù e Togli, con l'icona e il nome per chi non vede.
+  All'apertura è aperto il primo elemento, o quelli con un errore. «Aggiungi» spento dice perché
+  (CL-CA2).
+- **Un elenco di blocchi**, cioè di elementi di tipo diverso, ha accanto ad «Aggiungi» un menu con i
+  nomi dei tipi: l'elemento nasce in fondo, già del tipo scelto, e il menu resta su quello, per
+  aggiungere più foto di fila. In testa il tipo sta fra il numero e il testo, «6 · Griglia video ·
+  Social Media». Il tipo di un elemento che c'è non cambia: si toglie e se ne aggiunge un altro. In
+  Figma non c'è: è nato dopo, per i casi studio (#85).
+- **Un campo di un tipo fra più**, come una copertina che è una foto o un video, è un gruppo con il
+  menu «Tipo» in cima, e «Nessuno» dove è facoltativo. Cambiare tipo mostra gli altri campi, e
+  tornare a quello di prima ritrova quanto scritto; si salvano soltanto i campi del tipo scelto. In
+  Figma non c'è (#85).
 - **Una lista di opzioni fisse**, come i Filtri di un lavoro, è un gruppo di caselle.
 - **Un riferimento a una voce** di una raccolta è un menu a scelta con i titoli delle voci, perché
   possono essere tante; più riferimenti sono un gruppo di caselle.
@@ -246,7 +258,9 @@ Che cosa chiede ai siti, e va nella voce della milestone:
   `'self'`, nel template `vetrina` e in ogni sito, come quella che c'è già per la protezione dai
   bot;
 - **il canvas si aggiorna senza ricaricare l'iframe**, così non perde lo scorrimento né il segno
-  del campo.
+  del campo. Si rifà intero, invece, un elemento che ne sostituisce uno con altri attributi o senza
+  una classe in comune, un video con un altro indirizzo, e uno che uno script del sito ha avvolto in
+  un altro: ritoccarli lascerebbe in giro ciò che lo script aveva aggiunto (#85).
 
 **Il canvas mostra la sola sezione**, e così resta: la pagina intera, con le altre sezioni
 intorno, chiederebbe che ogni pagina del sito diventi una vista che riceve le sezioni, e il sito

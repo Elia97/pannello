@@ -38,6 +38,12 @@ describe('omitDefaults', () => {
     expect(omitDefaults(optional, { pinned: true }, { pinned: false })).toEqual({ pinned: false })
   })
 
+  it('una lista vuota che nel file manca resta fuori se è facoltativa, e si scrive se è obbligatoria', () => {
+    const lists = z.strictObject({ links: z.array(link), notes: z.array(z.string()).optional() })
+    expect(omitDefaults(lists, {}, { links: [], notes: [] })).toEqual({ links: [] })
+    expect(omitDefaults(lists, { links: [], notes: ['a'] }, { links: [], notes: [] })).toEqual({ links: [], notes: [] })
+  })
+
   it('vale anche in un gruppo e negli elementi di una lista', () => {
     const current = { ...base, links: [{ label: 'A' }, { label: 'B', blank: true }] }
     const next = {
@@ -117,6 +123,7 @@ describe('omitDefaults, un campo facoltativo vuoto nel file', () => {
     expect(save({ label: 'A' }, second, third)).toEqual([first, second, third])
     expect(save(second, third)).toEqual([second, third])
     expect(save(third, second, { label: 'A' })).toEqual([third, second, first])
+    expect(save({ label: 'New' }, { label: 'A' }, second, third)).toEqual([{ label: 'New' }, first, second, third])
     expect(save({ label: 'Changed' }, second, { label: 'C' })).toEqual([
       { label: 'Changed', eyebrow: '' },
       second,

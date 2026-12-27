@@ -28,8 +28,8 @@ export const canvasMessages = {
   canvasTap: (label: string) => `${label} — tocca per modificare`,
   canvasItem: (position: number) => `elemento ${position}`,
   canvasWaitingTitle: 'L’anteprima aspetta i campi segnati',
-  canvasWaiting: (label: string, error: string, shown: boolean) =>
-    `${label ? `«${label}»: ${error}` : 'Un campo non è valido.'} ${
+  canvasWaiting: (error: string, shown: boolean) =>
+    `${error} ${
       shown
         ? 'Qui sotto c’è l’ultima versione buona: si aggiorna appena lo sistemi.'
         : 'L’anteprima compare appena lo sistemi.'
