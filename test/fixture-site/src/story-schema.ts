@@ -36,11 +36,18 @@ const gallery = z
   .strictObject({ type: z.literal('gallery'), items: z.array(media).min(1).max(3).meta({ label: 'Items' }) })
   .meta({ label: 'Gallery' })
 
+const picture = z
+  .strictObject({
+    type: z.literal('picture'),
+    media: media.meta({ label: 'Media' }),
+  })
+  .meta({ label: 'Picture' })
+
 export const storySchema = z.strictObject({
   title: z.string().min(1).meta({ label: 'Title' }),
   cover: media.meta({ label: 'Cover' }).optional(),
   blocks: z
-    .array(z.discriminatedUnion('type', [hero, text, gallery]))
+    .array(z.discriminatedUnion('type', [hero, text, gallery, picture]))
     .refine((blocks) => blocks.filter(({ type }) => type === 'hero').length === 1, 'Exactly one opening.')
     .meta({ label: 'Blocks' }),
 })

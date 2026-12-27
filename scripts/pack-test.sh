@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js unwrap.js records.js variants.js match-items.js control-errors.js language-fields.js upload-messages.js type-switch.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-list.astro panel-item.astro panel-union.astro panel-type.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js unwrap.js records.js variants.js match-items.js control-errors.js language-fields.js upload-messages.js type-switch.js templates.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-list.astro panel-item.astro panel-union.astro panel-type.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -411,6 +411,15 @@ save_story "${COVER[@]}" "${HERO[@]}" > /dev/null
 save_story --form-string content.cover.kind= "${HERO[@]}" > /dev/null
 grep -q cover "${STORY_FILE}" && fail "un campo a più tipi riportato a «Nessuno» resta nel file"
 echo "✓ blocchi e media aggiunti, spostati e tolti si salvano con i soli campi del loro tipo"
+
+printf 'title: Launch\nblocks:\n  - type: picture\n    media: { kind: photo, src: /stand.jpg, alt: The stand }\n  - type: picture\n    media: { kind: video, src: %s, title: A dog }\n' "${VIDEO}" > "${STORY_FILE}"
+PICTURES="$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it" | tr -d '\n')"
+for head in '1 · Picture · The stand' '2 · Picture · A dog'; do
+  grep -q "<span data-item-title[^>]*>${head}</span>" <<< "${PICTURES}" || fail "in testa a un blocco non c'è il testo che sta dentro, «${head}»"
+done
+grep -q 'data-title="media.kind" data-type-name="Picture"' <<< "${PICTURES}" || fail "un blocco non dice allo script dove sta il testo della sua testa"
+grep -qE '<template data-type="photo" data-title="alt"[^>]*>.*<template data-type="video" data-title="title"' <<< "${PICTURES}" || fail "il modello di un tipo non dice quale testo va in testa"
+echo "✓ un blocco con la sola foto porta in testa il suo testo alternativo"
 
 printf 'title: Launch\ncover:\n  src: /cover.jpg\nblocks:\n  - heading: No type\n' > "${STORY_FILE}"
 UNTYPED="$(curl -fsS --max-time 10 "${URL}?collection=stories&entry=launch&lang=it" | tr -d '\n')"

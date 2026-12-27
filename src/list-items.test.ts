@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { languages } from '../test/fixtures/sections.ts'
 import { describeObject } from './fields.ts'
+import { imageSchema } from './image.ts'
 import { openItems, titleKeys, titleText } from './list-items.ts'
 
 const card = describeObject(
@@ -46,8 +47,46 @@ describe('il titolo tradotto di un elemento', () => {
     const mixed = describeObject(z.strictObject({ title: z.strictObject({ it: z.string(), size: z.string() }) }))
     const partial = describeObject(z.strictObject({ title: z.strictObject({ en: z.string() }) }))
     const numbers = describeObject(z.strictObject({ title: z.strictObject({ it: z.number(), en: z.number() }) }))
-    for (const item of [mixed, partial, numbers]) expect(titleKeys(item, languages)).toEqual([])
-    expect(titleKeys(place, null)).toEqual(['icon'])
+    expect([mixed, partial, numbers].map((item) => titleKeys(item, languages))).toEqual([
+      ['title.it', 'title.size'],
+      ['title.en'],
+      [],
+    ])
+    expect(titleKeys(place, null)).toEqual(['icon', 'title.en', 'title.it'])
+  })
+})
+
+describe('il testo che sta dentro un elemento', () => {
+  const photo = z.strictObject({ kind: z.literal('photo'), src: imageSchema(), alt: z.string() })
+  const video = z.strictObject({ kind: z.literal('video'), alt: z.string().optional(), title: z.string() })
+  const media = z.discriminatedUnion('kind', [photo, video])
+  const both = z.strictObject({ en: z.string(), it: z.string() })
+  const block = describeObject(
+    z.strictObject({
+      wide: z.boolean(),
+      shot: z.strictObject({ media, credit: both }),
+      gallery: z.array(z.strictObject({ caption: z.string() })),
+      pair: z.tuple([z.string(), z.string()]),
+      note: z.string().optional(),
+    }),
+  )
+
+  it('viene dopo i campi diretti, e liste e sequenze restano fuori', () => {
+    expect(titleKeys(block, languages)).toEqual(['note', 'shot.credit.it', 'shot.media.kind'])
+    const lists = { gallery: [{ caption: 'First' }], pair: ['One', 'Two'] }
+    const shot = { media: { kind: 'photo', src: '/a.jpg', alt: ' A dog ' }, credit: { it: '', en: 'Me' } }
+    expect(titleText(block, { ...lists, shot, note: 'Note' }, languages)).toBe('Note')
+    expect(titleText(block, { ...lists, shot, note: ' ' }, languages)).toBe('A dog')
+    expect(titleText(block, { ...lists, shot: { ...shot, credit: { it: 'Io', en: '' } } }, languages)).toBe('Io')
+    expect(titleText(block, lists, languages)).toBe('')
+  })
+
+  it('di un campo a più tipi è quello del tipo scelto', () => {
+    const cover = describeObject(z.strictObject({ media: media.optional() }))
+    const title = (value: unknown) => titleText(cover, { media: value }, null)
+    expect(title({ kind: 'video', alt: 'Alt', title: 'Title' })).toBe('Title')
+    expect(title({ kind: 'photo', src: '/a.jpg', alt: 'Alt', title: 'not a field of a photo' })).toBe('Alt')
+    expect([title(undefined), title('/a.jpg'), title({ kind: 'gone', alt: 'Alt' })]).toEqual(['', '', ''])
   })
 })
 

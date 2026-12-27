@@ -1,9 +1,11 @@
 ---
+import { languages } from 'virtual:pannello/sections'
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
 
 import type { FieldIds } from './field-attributes.js'
 import type { Field } from './fields.js'
 import { withDefaults } from './form-values.js'
+import { titleKeys } from './list-items.js'
 import PanelGroup from './panel-group.astro'
 import PanelType from './panel-type.astro'
 import type { FieldErrors } from './validation.js'
@@ -47,7 +49,7 @@ const typeName = `${name}.${field.discriminator}`
     {field.variants.map((type) => {
       const blank = withDefaults(type.fields, {})
       return (
-        <template data-type={type.value}>
+        <template data-type={type.value} data-title={titleKeys(type.fields, languages).join(' ')}>
           {type !== chosen && type.hint && <p class="panel-hint">{type.hint}</p>}
           {type !== chosen && typeFields(field, type).map((child) => (
             <Nested field={child} name={`${name}.${child.key}`} value={blank[child.key]} />
