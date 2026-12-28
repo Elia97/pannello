@@ -12,6 +12,8 @@ import {
   renderPair,
 } from './yaml-splices.ts'
 
+export class UnreadableContentError extends Error {}
+
 type Plain = string | number | boolean | null | Plain[] | { [key: string]: Plain }
 
 function isRecord(value: unknown): value is Record<string, Plain> {
@@ -147,7 +149,7 @@ function holds(text: string, doc: Document): boolean {
 
 export function rewriteYaml(source: string, next: Record<string, Plain>): string {
   const doc = parseDocument(source)
-  if (!isMap(doc.contents)) throw new Error('panel: a content file must hold a YAML mapping')
+  if (!isMap(doc.contents)) throw new UnreadableContentError('panel: a content file must hold a YAML mapping')
   const state: Sync = { doc, changed: false, structural: false, edits: [] }
   const text = rewriteTopLevel(state, doc.contents, next, source)
   return text === source || (text !== undefined && holds(text, doc)) ? text : doc.toString()

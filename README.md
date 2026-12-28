@@ -296,6 +296,8 @@ Il sito può avere un connettore per Claude, un server [MCP](https://modelcontex
 
 Un `hint` dello schema, quindi, non aiuta soltanto chi scrive nel modulo: lo legge anche Claude.
 
+**Un file che non si legge.** Se lo YAML di un contenuto non è valido, `read_content` e `save_content` dicono a Claude quale file è: lo corregge una persona, nel repository.
+
 **Come si accende.** Con l'accesso del pannello già attivo (§ Chi entra), servono due cose:
 
 - `site` in `astro.config`: gli indirizzi del connettore vengono da lì, quindi il connettore è quello del sito in produzione, non delle preview;

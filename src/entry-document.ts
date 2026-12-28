@@ -1,7 +1,7 @@
 import { parse, stringify } from 'yaml'
 
 import type { EntryFormat } from './collections.ts'
-import { rewriteYaml } from './yaml-document.ts'
+import { rewriteYaml, UnreadableContentError } from './yaml-document.ts'
 
 type Values = Parameters<typeof rewriteYaml>[1]
 
@@ -27,14 +27,23 @@ function bodyText(body: string): string {
   return body.replace(/^\r?\n/, '')
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
+function parseYaml(yaml: string): unknown {
+  try {
+    return parse(yaml)
+  } catch (cause) {
+    throw new UnreadableContentError('panel: a content file must hold valid YAML', { cause })
+  }
+}
+
+function readRecord(yaml: string): Record<string, unknown> {
+  const value = parseYaml(yaml)
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
 export function readEntry(source: string, format: EntryFormat): EntryContent {
-  if (format === 'yaml') return { values: asRecord(parse(source)), body: '' }
+  if (format === 'yaml') return { values: readRecord(source), body: '' }
   const { frontmatter, body } = splitMarkdown(source)
-  return { values: asRecord(parse(frontmatter)), body: bodyText(body) }
+  return { values: readRecord(frontmatter), body: bodyText(body) }
 }
 
 function withNewline(text: string): string {

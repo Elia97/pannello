@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 1 | Il pannello per i siti | nelle 8 della Milestone 1 di `vetrina` | 🟢 done |
 | 2 | L'interfaccia del pannello | 3 | 🟢 done |
-| 3 | Il connettore per Claude | — | 🟡 seeded |
+| 3 | Il connettore per Claude | — | 🟢 done |
 
 ## Milestone 1 — Il pannello per i siti
 
@@ -315,16 +315,16 @@ Due ostacoli già visti nel codice:
   del POST, e il sito non deve aggiungere niente.
 
 Checklist:
-- [ ] `PANEL_CONNECTOR_SECRET`, di almeno 32 caratteri: senza, o senza l'accesso del pannello, le rotte del connettore rispondono 404 e il pannello resta com'è
-- [ ] I metadati della risorsa e del server di autorizzazione sotto `/.well-known/`, anche con il percorso di `/pannello/mcp` in coda, e il 401 che li indica; l'indirizzo viene dal `site` di `astro.config`
-- [ ] La pagina di autorizzazione: chi non ha una sessione passa dal link via email e torna lì; mostra l'indirizzo con cui si entra, l'host di chi chiede e quello del ritorno, e che cosa Claude potrà fare
-- [ ] Il documento del client letto soltanto da `https://claude.ai/oauth/`, senza seguire redirect, con un limite di tempo e di dimensione; il ritorno confrontato con quelli del documento, e il loopback senza guardare la porta
-- [ ] `/token` con il codice e con il rinnovo: PKCE S256, `client_id`, ritorno e `resource` ricontrollati; il codice vale un minuto, il token d'accesso un'ora, e il rinnovo non sposta mai la fine dei 90 giorni; gli errori sono quelli di OAuth, `invalid_grant` compreso
-- [ ] `/pannello/mcp` con `@modelcontextprotocol/server`, dipendenza nuova del pacchetto, nelle due generazioni del protocollo: un token valido, o in sviluppo una richiesta da loopback come per il pannello; 403 a un `Origin` che non è del sito né di Claude
-- [ ] Lo strumento `list_content`, di sola lettura: le pagine con le sezioni, le raccolte con le voci e le bozze, e le lingue
-- [ ] `test:pack` fa il giro intero sulla build — 401, metadati, autorizzazione, token, rinnovo, chiamata — con un client finto
-- [ ] La versione minima di `astro` alzata a una che lascia passare il POST di Claude
-- [ ] Nel README come si accende, come si aggiunge in Claude, come si scollega e che cosa non si può revocare da solo
+- [x] `PANEL_CONNECTOR_SECRET`, di almeno 32 caratteri: senza, o senza l'accesso del pannello, le rotte del connettore rispondono 404 e il pannello resta com'è
+- [x] I metadati della risorsa e del server di autorizzazione sotto `/.well-known/`, anche con il percorso di `/pannello/mcp` in coda, e il 401 che li indica; l'indirizzo viene dal `site` di `astro.config`
+- [x] La pagina di autorizzazione: chi non ha una sessione passa dal link via email e torna lì; mostra l'indirizzo con cui si entra, l'host di chi chiede e quello del ritorno, e che cosa Claude potrà fare
+- [x] Il documento del client letto soltanto da `https://claude.ai/oauth/`, senza seguire redirect, con un limite di tempo e di dimensione; il ritorno confrontato con quelli del documento, e il loopback senza guardare la porta
+- [x] `/token` con il codice e con il rinnovo: PKCE S256, `client_id`, ritorno e `resource` ricontrollati; il codice vale un minuto, il token d'accesso un'ora, e il rinnovo non sposta mai la fine dei 90 giorni; gli errori sono quelli di OAuth, `invalid_grant` compreso
+- [x] `/pannello/mcp` con `@modelcontextprotocol/server`, dipendenza nuova del pacchetto, nelle due generazioni del protocollo: un token valido, o in sviluppo una richiesta da loopback come per il pannello; 403 a un `Origin` che non è del sito né di Claude
+- [x] Lo strumento `list_content`, di sola lettura: le pagine con le sezioni, le raccolte con le voci e le bozze, e le lingue
+- [x] `test:pack` fa il giro intero sulla build — 401, metadati, autorizzazione, token, rinnovo, chiamata — con un client finto
+- [x] La versione minima di `astro` alzata a una che lascia passare il POST di Claude
+- [x] Nel README come si accende, come si aggiunge in Claude, come si scollega e che cosa non si può revocare da solo
 
 ### 3.2 feat(connector): Claude legge i contenuti
 
@@ -335,10 +335,10 @@ descrizione dei campi esiste già: è quella di `describeObject`, da cui nasce i
 aiuti, limiti e scelte, e `fillReferences` ci mette le voci che un riferimento può indicare.
 
 Checklist:
-- [ ] Lo strumento `read_content`, di sola lettura: una o più sezioni o voci, nella lingua chiesta, con i valori del file, il testo del Markdown e lo `sha` della versione letta
-- [ ] Con ogni contenuto la descrizione dei suoi campi, compresi i tipi di un blocco, i default e le voci dei riferimenti, senza ripeterla per contenuti con lo stesso schema
-- [ ] Un indirizzo che non c'è, una lingua sbagliata o un risultato oltre il limite di Claude tornano come errore dello strumento, con che cosa chiedere al suo posto
-- [ ] I contenuti si leggono dal ramo dei contenuti quando ha modifiche non pubblicate, come nel pannello, e la risposta lo dice
+- [x] Lo strumento `read_content`, di sola lettura: una o più sezioni o voci, nella lingua chiesta, con i valori del file, il testo del Markdown e lo `sha` della versione letta
+- [x] Con ogni contenuto la descrizione dei suoi campi, compresi i tipi di un blocco, i default e le voci dei riferimenti, senza ripeterla per contenuti con lo stesso schema
+- [x] Un indirizzo che non c'è, una lingua sbagliata o un risultato oltre il limite di Claude tornano come errore dello strumento, con che cosa chiedere al suo posto
+- [x] I contenuti si leggono dal ramo dei contenuti quando ha modifiche non pubblicate, come nel pannello, e la risposta lo dice
 
 ### 3.3 feat(save): più contenuti, da valori, in un commit solo
 
@@ -351,11 +351,11 @@ I valori che non vengono dal modulo portano un caso nuovo: una chiave che lo sch
 `z.object` la ignora nella validazione, e finirebbe scritta nel file.
 
 Checklist:
-- [ ] La validazione e la riscrittura separate dalla lettura del `FormData`: il modulo e i valori arrivano allo stesso punto, con i default omessi e il YAML che resta com'è
-- [ ] Una chiave sconosciuta, a qualunque profondità, è un errore sul suo campo, `__proto__` compreso
-- [ ] L'archivio, locale e GitHub, scrive in un commit solo file cambiati e file nuovi: controlla lo `sha` di ciascuno, e se uno è superato non scrive niente
-- [ ] Gli errori di tutti i contenuti insieme, ciascuno con il suo campo, e niente di scritto se ce n'è uno
-- [ ] Il messaggio del commit lo decide chi chiama
+- [x] La validazione e la riscrittura separate dalla lettura del `FormData`: il modulo e i valori arrivano allo stesso punto, con i default omessi e il YAML che resta com'è
+- [x] Una chiave sconosciuta, a qualunque profondità, è un errore sul suo campo, `__proto__` compreso
+- [x] L'archivio, locale e GitHub, scrive in un commit solo file cambiati e file nuovi: controlla lo `sha` di ciascuno, e se uno è superato non scrive niente
+- [x] Gli errori di tutti i contenuti insieme, ciascuno con il suo campo, e niente di scritto se ce n'è uno
+- [x] Il messaggio del commit lo decide chi chiama
 
 ### 3.4 feat(connector): Claude salva le modifiche e crea le voci
 
@@ -366,13 +366,13 @@ dimenticato non si perde. Pubblicare e togliere una voce non sono fra gli strume
 l'indirizzo del pannello, dove il pulsante Pubblica c'è in ogni pagina.
 
 Checklist:
-- [ ] Lo strumento `save_content`: modifiche a sezioni e voci, con lo `sha` letto, e voci nuove, fino a 20 contenuti per volta in un commit solo; una chiave assente resta com'è, `null` toglie un campo facoltativo
-- [ ] Una voce nuova nasce in tutte le lingue del sito, come dal pannello, e con le stesse regole per l'indirizzo
-- [ ] Il commit segnato come di Claude, con l'elenco dei file quando sono più d'uno, nella forma Conventional dei siti
-- [ ] Un errore di validazione dice a Claude ogni campo da correggere; una versione superata gli dice di rileggere
-- [ ] Lo strumento `preview_status`, di sola lettura: l'anteprima di Vercel pronta con il suo indirizzo, in costruzione o fallita; `save_content` risponde subito, senza aspettarla
-- [ ] Le annotazioni dei quattro strumenti, `readOnlyHint` e `destructiveHint`, e nelle descrizioni che le foto si riusano da quelle già nei contenuti e che pubblica una persona
-- [ ] Nel README che cosa Claude può e non può fare
+- [x] Lo strumento `save_content`: modifiche a sezioni e voci, con lo `sha` letto, e voci nuove, fino a 20 contenuti per volta in un commit solo; una chiave assente resta com'è, `null` toglie un campo facoltativo
+- [x] Una voce nuova nasce in tutte le lingue del sito, come dal pannello, e con le stesse regole per l'indirizzo
+- [x] Il commit segnato come di Claude, con l'elenco dei file quando sono più d'uno, nella forma Conventional dei siti
+- [x] Un errore di validazione dice a Claude ogni campo da correggere; una versione superata gli dice di rileggere
+- [x] Lo strumento `preview_status`, di sola lettura: l'anteprima di Vercel pronta con il suo indirizzo, in costruzione o fallita; `save_content` risponde subito, senza aspettarla
+- [x] Le annotazioni dei quattro strumenti, `readOnlyHint` e `destructiveHint`, e nelle descrizioni che le foto si riusano da quelle già nei contenuti e che pubblica una persona
+- [x] Nel README che cosa Claude può e non può fare
 
 Sovrapposizioni: la 3.1, la 3.2 e la 3.4 toccano lo stesso elenco di strumenti e la stessa sezione
 del README; la 3.3 e la 3.4 lo stesso salvataggio. La 3.3 non dipende dalla 3.1 e può andare

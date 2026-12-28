@@ -3,12 +3,13 @@ import {
   type ContentAddress,
   type Described,
   describeCollection,
+  type Located,
   locate,
   requestedLanguage,
 } from './content-address.ts'
 import type { ContentSource } from './content-list.ts'
 import { findFile } from './entries.ts'
-import { readEntry } from './entry-document.ts'
+import { type EntryContent, readEntry } from './entry-document.ts'
 import { outlineFields } from './field-outline.ts'
 import { describeObject } from './fields.ts'
 import { messages } from './messages.ts'
@@ -29,6 +30,14 @@ interface ReadContent {
   content: Record<string, unknown>
 }
 
+function readLocated(text: string, { file, format }: Located): EntryContent {
+  try {
+    return readEntry(text, format)
+  } catch {
+    throw new PanelError('BAD_REQUEST', messages.unreadableFile(file))
+  }
+}
+
 async function readOne(source: ContentSource, address: ContentAddress, lang: string | undefined): Promise<ReadContent> {
   const { page, section, collection, entry } = address
   if (collection !== undefined && page === undefined && section === undefined && entry === undefined) {
@@ -42,7 +51,7 @@ async function readOne(source: ContentSource, address: ContentAddress, lang: str
   const located = locate(source, address, lang)
   const file = await findFile(source.store, located.file)
   if (!file) throw new PanelError('NOT_FOUND', located.missing)
-  const { values, body } = readEntry(file.text, located.format)
+  const { values, body } = readLocated(file.text, located)
   const content = {
     ...located.address,
     ...(located.singleFile && { singleFile: true }),
