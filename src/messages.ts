@@ -24,6 +24,7 @@ export const messages = {
   invalidEmail: 'Scrivi un indirizzo email, come nome@esempio.it.',
   choose: 'Scegli una delle opzioni.',
   invalidValue: 'Valore non valido.',
+  unknownField: 'Lo schema non ha questo campo.',
   unknownType: 'Sul sito questo tipo non c’è più: toglilo, o mettine un altro al suo posto.',
   missingReference: (id: string) => `La voce «${id}» non c’è più: scegline un’altra.`,
   untranslatedReference: (id: string) => `La voce «${id}» non c’è in tutte le lingue del sito: scegline un’altra.`,

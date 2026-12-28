@@ -19,7 +19,7 @@ import type { FieldErrors } from './validation.ts'
 type Values = Record<string, unknown>
 
 export interface ReferenceSource {
-  store: ContentStore
+  store: Pick<ContentStore, 'list'>
   collections: PanelCollections
   languages: PanelLanguages | null
 }

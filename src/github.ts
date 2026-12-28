@@ -1,8 +1,8 @@
 import {
   ContentConflictError,
   type ContentStore,
+  type FileChange,
   MissingFileError,
-  type NewFile,
   NothingToPublishError,
   type Preview,
   type Removal,
@@ -11,7 +11,7 @@ import {
 } from './content-store.ts'
 import { ContentBranch } from './github-branch.ts'
 import { type GitHubConfig, GitHubError } from './github-client.ts'
-import { createFiles, listFiles, removeFiles } from './github-entries.ts'
+import { commitFiles, listFiles, removeFiles } from './github-entries.ts'
 import { type BranchRule, type DeploymentStatus, previewFrom, requiresCi } from './github-state.ts'
 import { messages } from './messages.ts'
 
@@ -80,8 +80,8 @@ class GitHubContentStore implements ContentStore {
     return listFiles(this.branch, folder)
   }
 
-  create(files: NewFile[], message: string) {
-    return createFiles(this.branch, files, message)
+  commit(files: FileChange[], message: string) {
+    return commitFiles(this.branch, files, message)
   }
 
   remove(removal: Removal, message: string) {

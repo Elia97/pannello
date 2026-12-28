@@ -33,7 +33,7 @@ async function rejection(run: Promise<unknown>): Promise<PanelError> {
 
 const failing = (error: Error): ContentStore => ({
   ...site().store,
-  create: async () => {
+  commit: async () => {
     throw error
   },
   remove: async () => {

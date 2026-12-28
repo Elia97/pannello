@@ -40,16 +40,16 @@ describe('localStore', () => {
   })
 })
 
-describe('localStore e le voci', () => {
-  const folder = () => {
-    const root = mkdtempSync(join(tmpdir(), 'pannello-'))
-    mkdirSync(join(root, 'en'))
-    writeFileSync(join(root, 'web.yml'), 'title: Web\n')
-    writeFileSync(join(root, 'app.yml'), 'title: App\n')
-    writeFileSync(join(root, 'en', 'web.yml'), 'title: Web EN\n')
-    return root
-  }
+const folder = () => {
+  const root = mkdtempSync(join(tmpdir(), 'pannello-'))
+  mkdirSync(join(root, 'en'))
+  writeFileSync(join(root, 'web.yml'), 'title: Web\n')
+  writeFileSync(join(root, 'app.yml'), 'title: App\n')
+  writeFileSync(join(root, 'en', 'web.yml'), 'title: Web EN\n')
+  return root
+}
 
+describe('localStore e le voci', () => {
   it('elenca i file della cartella in ordine, senza le sottocartelle, e una cartella che manca è vuota', async () => {
     const root = folder()
     expect(await localStore.list(root)).toEqual([
@@ -66,16 +66,40 @@ describe('localStore e le voci', () => {
       { path: join(root, 'seo.yml'), text: 'title: SEO\n' },
       { path: join(root, 'de', 'seo.yml'), text: 'title: SEO\n' },
     ]
-    await localStore.create(created, 'unused')
+    await localStore.commit(created, 'unused')
     expect(readFileSync(join(root, 'de', 'seo.yml'), 'utf8')).toBe('title: SEO\n')
     const clash = [
       { path: join(root, 'fr', 'web.yml'), text: 'x' },
       { path: join(root, 'web.yml'), text: 'x' },
     ]
-    await expect(localStore.create(clash, 'unused')).rejects.toBeInstanceOf(EntryExistsError)
+    await expect(localStore.commit(clash, 'unused')).rejects.toBeInstanceOf(EntryExistsError)
     expect(existsSync(join(root, 'fr', 'web.yml'))).toBe(false)
   })
+})
 
+describe('localStore, più file insieme', () => {
+  it('scrive insieme file cambiati e nuovi, o nessuno se una versione è superata o un file non c’è più', async () => {
+    const root = folder()
+    const [web, app, seo] = ['web.yml', 'app.yml', 'seo.yml'].map((name) => join(root, name)) as [
+      string,
+      string,
+      string,
+    ]
+    const changed = { path: web, text: 'title: Siti\n', baseSha: gitBlobSha('title: Web\n') }
+    const added = { path: seo, text: 'title: SEO\n' }
+    for (const path of [app, join(root, 'gone.yml')]) {
+      const refused = localStore.commit([changed, added, { path, text: 'x', baseSha: 'old' }], 'unused')
+      await expect(refused).rejects.toBeInstanceOf(StaleShaError)
+      expect(readFileSync(web, 'utf8')).toBe('title: Web\n')
+      expect(existsSync(seo)).toBe(false)
+    }
+    await localStore.commit([changed, added], 'unused')
+    expect(readFileSync(web, 'utf8')).toBe('title: Siti\n')
+    expect(readFileSync(seo, 'utf8')).toBe('title: SEO\n')
+  })
+})
+
+describe('localStore, una voce da togliere', () => {
   it('toglie la voce in tutte le lingue solo se la versione è quella letta', async () => {
     const root = folder()
     const removal = { path: join(root, 'web.yml'), baseSha: 'stale', others: [join(root, 'en', 'web.yml')] }
