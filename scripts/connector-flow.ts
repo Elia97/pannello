@@ -147,12 +147,29 @@ const initialize = { protocolVersion: LEGACY, capabilities: {}, clientInfo: { na
 check((await resultOf(await call('initialize', initialize, LEGACY, bearer))).protocolVersion === LEGACY, 'initialize')
 for (const protocol of [LEGACY, MODERN]) {
   const { tools } = await resultOf(await call('tools/list', {}, protocol, bearer))
-  check(tools.length === 1 && tools[0].annotations.readOnlyHint, `gli strumenti (${protocol})`, tools)
+  const names = tools.map((tool: { name: string }) => tool.name).join()
+  const readOnly = tools.every((tool: { annotations: { readOnlyHint?: boolean } }) => tool.annotations.readOnlyHint)
+  check(names === 'list_content,read_content' && readOnly, `gli strumenti (${protocol})`, tools)
   const listed = await resultOf(await call('tools/call', { name: 'list_content', arguments: {} }, protocol, bearer))
   const content = JSON.parse(listed.content[0].text)
   check(content.pages[0].sections[0].id === 'hero', `le pagine (${protocol})`, content)
   const services = content.collections.find((collection: { id: string }) => collection.id === 'services')
   check(services.entries[0].id === 'web', `le voci (${protocol})`, services)
+  const contents = [
+    { page: 'contact', section: 'intro' },
+    { collection: 'posts', entry: 'hello' },
+    { collection: 'offers', entry: 'launch' },
+  ]
+  const asked = { name: 'read_content', arguments: { contents, lang: 'en' } }
+  const [text] = (await resultOf(await call('tools/call', asked, protocol, bearer))).content
+  const { contents: found, schemas, unpublished } = JSON.parse(text.text)
+  check(unpublished === false && found[0].values.hours === 'Mon-Fri 9-13', `i valori (${protocol})`, text)
+  check(found[1].body === 'First paragraph.\n' && found[1].sha === 'blob', `il testo di una voce (${protocol})`, found)
+  const { references } = schemas[found[2].schema]
+  check(references.services[0].id === 'en/web', `le voci dei riferimenti (${protocol})`, references)
+  const unknown = { name: 'read_content', arguments: { contents: [{ page: 'about', section: 'hero' }] } }
+  const failure = await resultOf(await call('tools/call', unknown, protocol, bearer))
+  check(failure.isError && failure.content[0].text.includes('homepage, contact'), `l’errore (${protocol})`, failure)
 }
-console.log('✓ con il token list_content risponde nelle due generazioni del protocollo')
+console.log('✓ con il token list_content e read_content rispondono nelle due generazioni del protocollo')
 process.exit(0)

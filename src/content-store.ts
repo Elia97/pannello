@@ -37,6 +37,7 @@ export interface ContentStore {
   read(path: string): Promise<StoredFile>
   write(path: string, text: string, baseSha: string, message: string): Promise<StoredFile>
   list(folder: string): Promise<ListedFile[]>
+  unpublished?(): Promise<boolean>
   create(files: NewFile[], message: string): Promise<void>
   remove(removal: Removal, message: string): Promise<void>
   publish?(): Promise<PublishResult>

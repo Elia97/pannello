@@ -1,11 +1,10 @@
-import { InMemoryTransport } from '@modelcontextprotocol/server'
 import { z } from 'astro/zod'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { callTool } from '../test/call-tool.ts'
 import { collections, languages, pages } from '../test/fixtures/sections.ts'
 import { memoryFiles } from '../test/memory-store.ts'
 import { definePanelCollections } from './collections.ts'
-import { type ConnectorSource, connectorServer } from './connector-tools.ts'
 import { summarizeContent } from './content-list.ts'
 import { definePanelPages } from './sections.ts'
 
@@ -79,25 +78,10 @@ describe('summarizeContent', () => {
   })
 })
 
-async function callTool(source: ConnectorSource) {
-  const [client, server] = InMemoryTransport.createLinkedPair()
-  const answers: Record<string, unknown>[] = []
-  client.onmessage = (message) => void answers.push(message as Record<string, unknown>)
-  await connectorServer(source).connect(server)
-  await client.start()
-  const clientInfo = { name: 'test', version: '1.0.0' }
-  const initialize = { protocolVersion: '2025-11-25', capabilities: {}, clientInfo }
-  await client.send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: initialize })
-  await client.send({ jsonrpc: '2.0', method: 'notifications/initialized' })
-  await client.send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_content', arguments: {} } })
-  await vi.waitFor(() => expect(answers).toHaveLength(2))
-  return answers[1]?.result as { isError?: boolean; content: { text: string }[] }
-}
-
 describe('list_content', () => {
   it('risponde con l’elenco in JSON', async () => {
     const { store } = memoryFiles({ 'content/services/web.yml': 'title: Web\n' })
-    const result = await callTool({ store, pages, collections, languages })
+    const result = await callTool({ store, pages, collections, languages }, 'list_content')
     expect(result.isError).toBeUndefined()
     expect(JSON.parse(result.content[0]?.text ?? '')).toMatchObject({ languages: { default: 'it' } })
   })
@@ -106,14 +90,14 @@ describe('list_content', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { store } = memoryFiles()
     const broken = { ...store, list: () => Promise.reject(new Error('token leaked in message')) }
-    const result = await callTool({ store: broken, pages, collections, languages })
+    const result = await callTool({ store: broken, pages, collections, languages }, 'list_content')
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result)).not.toContain('token')
     expect(log).toHaveBeenCalled()
   })
 
   it('senza un archivio dice che il pannello non è attivo', async () => {
-    const result = await callTool({ store: undefined, pages, collections, languages })
+    const result = await callTool({ store: undefined, pages, collections, languages }, 'list_content')
     expect(result).toMatchObject({ isError: true, content: [{ text: 'Il pannello non è attivo qui.' }] })
   })
 })
