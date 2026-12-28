@@ -81,6 +81,8 @@ export const connectorMessages = {
   onlyEntriesAreNew: 'Con create si crea una voce, e si indica con collection ed entry: le sezioni ci sono già tutte.',
   noBody: 'non ha un testo in Markdown, ripeti la richiesta senza body.',
   wrongFields: 'questi campi sono da correggere.',
+  unreadableFile: (file: string) =>
+    `Il file «${file}» non si legge, perché il suo YAML non è valido. Ripetere la richiesta non serve: lo corregge una persona, nel repository del sito.`,
   staleContent: 'è cambiato dopo la lettura. Rileggilo con read_content, e rifai la modifica con lo sha nuovo.',
   staleCreation: 'nel frattempo il sito è cambiato. Ripeti la richiesta.',
   entryTaken: 'questa voce c’è già. Scegli un altro indirizzo, oppure leggila e modificala con il suo sha.',

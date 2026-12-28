@@ -2,8 +2,16 @@ import { type ContentStore, EntryExistsError, type FileChange, gitBlobSha, Stale
 import { findFile, type NewEntry, newEntryFiles } from './entries.ts'
 import { type EntryContent, readEntry } from './entry-document.ts'
 import type { ReferenceSource } from './references.ts'
-import { type EditTarget, hasErrors, type RevisedContent, rewriteContent, type SaveSource } from './save.ts'
+import {
+  type EditTarget,
+  hasErrors,
+  type RevisedContent,
+  type Rewritten,
+  rewriteContent,
+  type SaveSource,
+} from './save.ts'
 import type { FieldErrors } from './validation.ts'
+import { UnreadableContentError } from './yaml-document.ts'
 
 interface ContentDraft extends RevisedContent {
   errors: FieldErrors
@@ -22,7 +30,7 @@ interface ContentCreation {
 
 export type ContentChange = ContentEdit | ContentCreation
 
-export type ProblemReason = 'invalid' | 'stale' | 'missing' | 'exists' | 'repeated'
+export type ProblemReason = 'invalid' | 'unreadable' | 'stale' | 'missing' | 'exists' | 'repeated'
 
 export interface ContentProblem {
   index: number
@@ -61,17 +69,29 @@ function sharedLists({ store, ...rest }: SaveSource): ReferenceSource {
   return { ...rest, store: { list } }
 }
 
-async function prepareEdit(
-  store: ContentStore,
+async function reviseContent(
   source: ReferenceSource,
-  { target, baseSha, revise }: ContentEdit,
-): Promise<Prepared> {
+  { target, revise }: ContentEdit,
+  current: string,
+): Promise<Rewritten | undefined> {
+  try {
+    const { errors: revised, ...content } = revise(readEntry(current, target.format))
+    const { errors: invalid, text } = await rewriteContent(source, target, current, content)
+    return { errors: { ...invalid, ...revised }, text }
+  } catch (error) {
+    if (error instanceof UnreadableContentError) return undefined
+    throw error
+  }
+}
+
+async function prepareEdit(store: ContentStore, source: ReferenceSource, edit: ContentEdit): Promise<Prepared> {
+  const { target, baseSha } = edit
   const current = await findFile(store, target.file)
   const unchanged = { path: target.file, text: current?.text ?? '', baseSha }
   if (!current) return { reason: 'missing', errors: {}, changed: false, files: [unchanged] }
-  const { errors: revised, ...content } = revise(readEntry(current.text, target.format))
-  const { errors: invalid, text } = await rewriteContent(source, target, current.text, content)
-  const errors = { ...invalid, ...revised }
+  const revised = await reviseContent(source, edit, current.text)
+  if (!revised) return { reason: 'unreadable', errors: {}, changed: false, files: [unchanged] }
+  const { errors, text } = revised
   const files = [{ ...unchanged, text }]
   if (current.sha !== baseSha) return { reason: 'stale', errors, changed: false, files }
   return { ...(hasErrors(errors) && { reason: 'invalid' }), errors, changed: text !== current.text, files }

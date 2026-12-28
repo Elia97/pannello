@@ -57,7 +57,7 @@ function planEdit(source: ContentSource, change: SaveChange, baseSha: string, la
         body: change.body ?? written.body,
       }),
     },
-    problems: { missing, stale: messages.staleContent },
+    problems: { missing, unreadable: messages.unreadableFile(file), stale: messages.staleContent },
     answer: ({ changed, files }) => ({
       ...address,
       ...(contentLang !== undefined && { lang: contentLang }),
