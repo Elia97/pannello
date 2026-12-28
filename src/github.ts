@@ -72,6 +72,10 @@ class GitHubContentStore implements ContentStore {
     }
   }
 
+  async unpublished() {
+    return (await this.branch.readRef()) === this.config.branch
+  }
+
   list(folder: string) {
     return listFiles(this.branch, folder)
   }

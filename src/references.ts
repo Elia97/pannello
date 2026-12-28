@@ -48,7 +48,7 @@ function citedEntries(fields: Field[], written: Values): Map<string, Set<string>
   return cited
 }
 
-async function listReferences(
+export async function listReferences(
   { store, collections, languages }: ReferenceSource,
   fields: Field[],
   lang: string | undefined,

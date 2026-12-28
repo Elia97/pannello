@@ -283,7 +283,12 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 
 ## Claude nel pannello
 
-Il sito può avere un connettore per Claude, un server [MCP](https://modelcontextprotocol.io) remoto accanto al pannello: chi lo aggiunge chiede a Claude che cosa c'è nel sito. Per ora Claude ha un solo strumento, `list_content`, di sola lettura: le pagine con le loro sezioni, le raccolte con le voci e le bozze, e le lingue. Non legge i testi, non li cambia e non pubblica.
+Il sito può avere un connettore per Claude, un server [MCP](https://modelcontextprotocol.io) remoto accanto al pannello: chi lo aggiunge chiede a Claude che cosa c'è nel sito e che cosa dice. Per ora Claude ha due strumenti, di sola lettura, e non cambia né pubblica niente:
+
+- `list_content`: le pagine con le loro sezioni, le raccolte con le voci e le bozze, e le lingue;
+- `read_content`: fino a 20 sezioni o voci per volta, in una lingua. Di ciascuna dà i valori come sono nel file, il testo in Markdown e lo `sha` della versione letta, con la descrizione dei campi che il modulo ha: etichette, aiuti, limiti, scelte, default e le voci che un riferimento può indicare. Come il pannello, legge dal ramo dei contenuti quando ha modifiche non pubblicate, e la risposta lo dice.
+
+Un `hint` dello schema, quindi, non aiuta soltanto chi scrive nel modulo: lo legge anche Claude.
 
 **Come si accende.** Con l'accesso del pannello già attivo (§ Chi entra), servono due cose:
 

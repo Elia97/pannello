@@ -13,6 +13,7 @@ interface ContentHead {
 export class ContentBranch {
   readonly config: GitHubConfig
   private readonly client: GitHubClient
+  private ref: Promise<string> | undefined
 
   constructor(config: GitHubConfig) {
     this.config = config
@@ -50,6 +51,7 @@ export class ContentBranch {
   }
 
   async ensureBranch(): Promise<void> {
+    this.ref = undefined
     const { repo, base, branch } = this.config
     const head = await this.contentHead()
     if (head && !head.merged) return
@@ -59,7 +61,12 @@ export class ContentBranch {
     else await this.call('POST', `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha })
   }
 
-  async readRef(): Promise<string> {
+  readRef(): Promise<string> {
+    this.ref ??= this.chooseRef()
+    return this.ref
+  }
+
+  private async chooseRef(): Promise<string> {
     const head = await this.contentHead()
     return head && !head.merged ? this.config.branch : this.config.base
   }
