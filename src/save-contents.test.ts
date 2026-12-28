@@ -24,12 +24,13 @@ function edit(file: keyof typeof FILES, values: Record<string, unknown>, more: {
     'content/posts/hello.md': posts,
   }[file]
   const target = { file, schema, format, lang: 'it' }
-  return { target, baseSha: more.sha ?? gitBlobSha(FILES[file]), content: { values, body: more.body ?? '' } }
+  const revise = () => ({ values, body: more.body ?? '', errors: {} })
+  return { target, baseSha: more.sha ?? gitBlobSha(FILES[file]), revise }
 }
 
 const creation = (entry: string, values: Record<string, unknown>): ContentChange => ({
   entry: { definition: services, entry, lang: 'it' },
-  content: { values, body: '' },
+  content: { values, body: '', errors: {} },
 })
 
 function start(store?: Partial<ContentStore>) {
@@ -109,7 +110,7 @@ describe('saveContents e gli errori', () => {
     const { save } = start()
     const change = {
       entry: { definition, entry: 'a', lang: 'it' },
-      content: { values: { title: 'A', x: 1 }, body: '' },
+      content: { values: { title: 'A', x: 1 }, body: '', errors: {} },
     }
     expect(await problems(save([change]))).toEqual([
       { index: 0, reason: 'invalid', errors: { 'content.x': messages.unknownField } },
@@ -169,7 +170,7 @@ describe('saveContents e i riferimenti', () => {
     const list = vi.spyOn(source.store, 'list')
     const product = (entry: string, category: string): ContentChange => ({
       entry: { definition: shop.products, entry, lang: 'it' },
-      content: { values: { title: entry, category }, body: '' },
+      content: { values: { title: entry, category }, body: '', errors: {} },
     })
     const contents = [product('one', 'rifles'), product('two', 'gone'), product('three', 'italian-only')]
     expect(await problems(saveContents(source, contents, message))).toEqual([

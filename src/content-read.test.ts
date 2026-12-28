@@ -100,6 +100,17 @@ describe('readContents, le lingue e il ramo', () => {
     ])
   })
 
+  it('di una raccolta sola dà i campi, anche se è vuota', async () => {
+    const result = await readContents(contentSource({}), {
+      contents: [{ collection: 'services' }, { collection: 'posts' }],
+    })
+    expect(result.contents).toEqual([
+      { collection: 'services', schema: '1' },
+      { collection: 'posts', body: '', schema: '2' },
+    ])
+    expect(result.schemas['1'].fields).toContainEqual(expect.objectContaining({ key: 'title', required: true }))
+  })
+
   it('dice se ci sono modifiche non pubblicate, e in locale non ne parla', async () => {
     const from = contentSource()
     expect(await readContents(from, { contents: [hero] })).not.toHaveProperty('unpublished')

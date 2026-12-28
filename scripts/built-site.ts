@@ -1,10 +1,10 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { accessLink, createLinkToken, readAccessConfig, SESSION_COOKIE } from '../src/access.ts'
+import { fakeGitHub } from './fake-github.ts'
 
 const [siteArg, port = '4399'] = process.argv.slice(2)
 if (!siteArg) throw new Error('uso: <script> <cartella del sito costruito> [porta]')
@@ -26,27 +26,6 @@ Object.assign(process.env, {
   PANEL_GITHUB_REPO: 'owner/site',
 })
 
-function listing(expression: string) {
-  const folder = join(site, expression.slice(expression.indexOf(':') + 1))
-  const files = existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter((item) => item.isFile()) : []
-  return files.map(({ name }) => ({
-    name,
-    type: 'blob',
-    object: { oid: 'blob', text: readFileSync(join(folder, name), 'utf8') },
-  }))
-}
-
-function github(path: string, body: string): unknown {
-  if (path.endsWith('/access_tokens')) return { token: 'token', expires_at: '2999-01-01T00:00:00Z' }
-  if (path === '/graphql')
-    return { data: { repository: { object: { entries: listing(JSON.parse(body).variables.expression) } } } }
-  if (path === '/repos/owner/site/git/ref/heads/main') return { object: { sha: 'head' } }
-  const file = join(site, path.replace('/repos/owner/site/contents/', ''))
-  return path.includes('/contents/') && existsSync(file)
-    ? { content: readFileSync(file).toString('base64'), sha: 'blob' }
-    : undefined
-}
-
 export const client = {
   client_id: 'https://claude.ai/oauth/pack-test',
   redirect_uris: ['https://claude.ai/api/mcp/auth_callback', 'http://localhost/callback'],
@@ -56,9 +35,7 @@ export const network = globalThis.fetch
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.href === client.client_id) return Response.json(client)
-  if (url.origin !== 'https://api.github.com') return network(input, init)
-  const answer = github(url.pathname, String(init?.body))
-  return Response.json(answer ?? { message: 'Not Found' }, { status: answer ? 200 : 404 })
+  return url.origin === 'https://api.github.com' ? fakeGitHub(site, url.pathname, init) : network(input, init)
 }
 
 await import(pathToFileURL(join(site, 'dist/server/entry.mjs')).href)

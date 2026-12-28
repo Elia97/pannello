@@ -83,6 +83,10 @@ export function valueErrors(schema: z.ZodObject, values: EntryContent['values'])
   return { ...unknownFieldErrors(describeObject(schema), values), ...(validation.success ? {} : validation.errors) }
 }
 
+export interface RevisedContent extends EntryContent {
+  written?: EntryContent['values']
+}
+
 export interface Rewritten {
   errors: FieldErrors
   text: string
@@ -92,13 +96,13 @@ export async function rewriteContent(
   source: ReferenceSource,
   { schema, format, lang }: Omit<EditTarget, 'file'>,
   current: string,
-  content: EntryContent,
+  { written: revised, ...content }: RevisedContent,
 ): Promise<Rewritten> {
   const written = readEntry(current, format).values
   const fields = await fillReferences(source, describeObject(schema), lang, written)
   const errors = { ...referenceErrors(fields, content.values), ...valueErrors(schema, content.values) }
   if (hasErrors(errors)) return { errors, text: current }
-  const values = omitDefaults(schema, written, content.values)
+  const values = omitDefaults(schema, revised ?? written, content.values)
   return { errors, text: rewriteEntry(current, format, { ...content, values }) }
 }
 

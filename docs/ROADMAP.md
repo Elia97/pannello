@@ -245,6 +245,10 @@ Le scelte del 27/12:
 - **Più modifiche, un commit solo**, segnato come di Claude, perché ogni commit costruisce
   un'anteprima di Vercel. Se una non passa la validazione non si salva niente.
 - **Nessuna foto da caricare**: Claude riusa quelle già nei contenuti.
+- **Il consenso** (28/12): uno strumento che dà a Claude un potere nuovo chiede di autorizzare di
+  nuovo i collegamenti che ci sono già. Il codice si scrive con il primo strumento che ne ha bisogno
+  dopo la 0.13.0: il connettore esce per la prima volta con tutti e quattro gli strumenti, quindi
+  nessun collegamento è più vecchio di loro. Non serve cambiare `PANEL_CONNECTOR_SECRET`.
 
 Che cosa chiede Claude, letto nella sua documentazione il 27/12/2026
 ([connettori](https://claude.com/docs/connectors/building),

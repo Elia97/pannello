@@ -16,6 +16,7 @@ export const messages = {
   maxItems: (max: number) => (max === 1 ? 'Al massimo un elemento.' : `Al massimo ${max} elementi.`),
   notNumber: 'Scrivi un numero.',
   notInteger: 'Scrivi un numero intero.',
+  notDate: 'Scrivi una data, come 2026-12-28.',
   minValue: (min: number) => `Almeno ${min}.`,
   maxValue: (max: number) => `Al massimo ${max}.`,
   above: (min: number) => `Più di ${min}.`,

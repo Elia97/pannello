@@ -1,10 +1,10 @@
 import type { Field, Union } from './fields.ts'
 import { messages } from './messages.ts'
-import { isRecord } from './records.ts'
+import { isRecord, type Values } from './records.ts'
 import { type FieldErrors, fieldName } from './validation.ts'
 import { fieldsOf, scalarOf } from './variants.ts'
 
-type Path = readonly (string | number)[]
+export type Path = readonly (string | number)[]
 
 // La forma a oggetto { id, collection } di reference(): createReference in astro/dist/content/runtime.js.
 const REFERENCE_KEYS = ['id', 'collection']
@@ -46,7 +46,20 @@ function unknownInField(field: Field, value: unknown, path: Path): Path[] {
   return value.flatMap((item, index) => unknownInItem(field, item, index, [...path, index]))
 }
 
-export function unknownFieldErrors(fields: Field[], values: Record<string, unknown>): FieldErrors {
+export function unknownFieldErrors(fields: Field[], values: Values): FieldErrors {
   const paths = unknownInRecord(fields, values, [])
   return Object.fromEntries(paths.map((path) => [fieldName(path), messages.unknownField]))
+}
+
+export function withoutPaths(values: Values, paths: Path[]): Values {
+  const kept = structuredClone(values)
+  for (const path of paths) {
+    const parent = path.slice(0, -1).reduce<unknown>((inner, key) => (inner as Values | undefined)?.[key], kept)
+    if (isRecord(parent)) delete parent[String(path.at(-1))]
+  }
+  return kept
+}
+
+export function withoutUnknownFields(fields: Field[], values: Values): Values {
+  return withoutPaths(values, unknownInRecord(fields, values, []))
 }

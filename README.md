@@ -283,10 +283,16 @@ Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le
 
 ## Claude nel pannello
 
-Il sito può avere un connettore per Claude, un server [MCP](https://modelcontextprotocol.io) remoto accanto al pannello: chi lo aggiunge chiede a Claude che cosa c'è nel sito e che cosa dice. Per ora Claude ha due strumenti, di sola lettura, e non cambia né pubblica niente:
+Il sito può avere un connettore per Claude, un server [MCP](https://modelcontextprotocol.io) remoto accanto al pannello: chi lo aggiunge chiede a Claude di leggere e aggiornare i contenuti. Claude ha quattro strumenti, e solo `save_content` scrive:
 
 - `list_content`: le pagine con le loro sezioni, le raccolte con le voci e le bozze, e le lingue;
-- `read_content`: fino a 20 sezioni o voci per volta, in una lingua. Di ciascuna dà i valori come sono nel file, il testo in Markdown e lo `sha` della versione letta, con la descrizione dei campi che il modulo ha: etichette, aiuti, limiti, scelte, default e le voci che un riferimento può indicare. Come il pannello, legge dal ramo dei contenuti quando ha modifiche non pubblicate, e la risposta lo dice.
+- `read_content`: fino a 20 sezioni o voci per volta, in una lingua. Di ciascuna dà i valori come sono nel file, il testo in Markdown e lo `sha` della versione letta, con la descrizione dei campi che il modulo ha: etichette, aiuti, limiti, scelte, default e le voci che un riferimento può indicare. Come il pannello, legge dal ramo dei contenuti quando ha modifiche non pubblicate, e la risposta lo dice. Di una raccolta senza una voce dà soltanto i campi, per scriverne una nuova;
+- `save_content`: fino a 20 contenuti per volta, modifiche e voci nuove insieme, in un commit solo. Passa dagli stessi controlli di Salva, e se un contenuto ha un errore non salva niente e dice a Claude ogni campo da correggere. Se una versione è cambiata dopo la lettura, gli dice di rileggere;
+- `preview_status`: l'anteprima di Vercel delle modifiche salvate è pronta, con il suo indirizzo, in costruzione o fallita.
+
+**Che cosa Claude può fare.** Leggere, modificare sezioni e voci, creare una voce. Manda soltanto i campi che cambiano: gli altri restano come sono, un elenco si sostituisce intero, e un campo facoltativo si può togliere. Una voce nuova nasce in tutte le lingue del sito con gli stessi valori, come dal pannello, e le traduzioni si salvano dopo. I commit si riconoscono dal titolo, `fix(content): … salvato da Claude`, con l'elenco dei file quando sono più d'uno.
+
+**Che cosa non può fare.** Pubblicare e togliere una voce restano a una persona, nel pannello: ciò che Claude salva va sul ramo dei contenuti, come con Salva, e sul sito pubblico arriva con Pubblica. Non carica foto, PDF o video: riusa quelli che sono già nei contenuti.
 
 Un `hint` dello schema, quindi, non aiuta soltanto chi scrive nel modulo: lo legge anche Claude.
 

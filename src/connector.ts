@@ -9,6 +9,7 @@ export interface Connector {
   access: AccessConfig
   issuer: string
   resource: string
+  panelUrl: string
   authorizeUrl: string
   tokenUrl: string
   metadataUrl: string
@@ -33,6 +34,7 @@ export function readConnector(
     access,
     issuer: origin,
     resource: `${origin}${paths.mcp}`,
+    panelUrl: `${origin}${route}`,
     authorizeUrl: `${origin}${paths.authorize}`,
     tokenUrl: `${origin}${paths.token}`,
     metadataUrl: `${origin}${RESOURCE_METADATA}${paths.mcp}`,
