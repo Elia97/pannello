@@ -25,7 +25,6 @@ describe('panel', () => {
     })
     const { vite } = updateConfig.mock.calls[0]?.[0] ?? {}
     expect(vite.ssr.noExternal).toEqual(['@elia97/pannello'])
-    expect(injectRoute).toHaveBeenCalledTimes(2)
     const plugin = vite.plugins[0]
     expect(plugin.resolveId('virtual:pannello/sections')).toBe('\0virtual:pannello/sections')
     expect(plugin.resolveId('other')).toBeUndefined()
@@ -66,6 +65,33 @@ describe('panel', () => {
 
   it('senza i18n il sito non ha lingue', () => {
     expect(panelLanguages(undefined)).toBeNull()
+  })
+})
+
+describe('il connettore', () => {
+  it('inietta le sue rotte accanto a quelle del pannello, e i metadati alla radice', () => {
+    const { injectRoute } = setup({ pages: './p.ts' })
+    const connector = injectRoute.mock.calls.slice(2).map(([injected]) => injected)
+    expect(connector.map(({ pattern, entrypoint }) => [pattern, entrypoint])).toEqual([
+      ['/pannello/mcp', '@elia97/pannello/connector-mcp.js'],
+      ['/pannello/autorizza', '@elia97/pannello/authorize.astro'],
+      ['/pannello/token', '@elia97/pannello/connector-token.js'],
+      ['/.well-known/oauth-protected-resource', '@elia97/pannello/connector-metadata.js'],
+      ['/.well-known/oauth-protected-resource/pannello/mcp', '@elia97/pannello/connector-metadata.js'],
+      ['/.well-known/oauth-authorization-server', '@elia97/pannello/connector-metadata.js'],
+      ['/.well-known/oauth-authorization-server/pannello/mcp', '@elia97/pannello/connector-metadata.js'],
+    ])
+    expect(connector.every(({ prerender }) => prerender === false)).toBe(true)
+  })
+
+  it('avvisa dove la barra in fondo agli indirizzi gli impedisce di collegarsi', () => {
+    const hook = panel({ pages: './p.ts' }).hooks['astro:config:setup'] as (params: unknown) => void
+    const logger = { warn: vi.fn() }
+    const params = { injectRoute: vi.fn(), updateConfig: vi.fn(), logger }
+    for (const trailingSlash of ['never', 'always']) {
+      hook({ config: { root: new URL('file:///site/'), trailingSlash }, ...params })
+    }
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('trailingSlash'))
   })
 })
 

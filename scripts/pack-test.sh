@@ -24,7 +24,7 @@ TARBALL="$(pnpm pack --pack-destination "${WORK}" | tail -n 1)"
 
 echo "→ i file che il pacchetto promette sono dentro il tarball"
 ENTRIES="$(tar -tzf "${TARBALL}")"
-for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js unwrap.js records.js variants.js match-items.js control-errors.js language-fields.js upload-messages.js type-switch.js templates.js view.js github-branch.js github-entries.js theme.js page.astro login.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-list.astro panel-item.astro panel-union.astro panel-type.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
+for entry in index.js index.d.ts actions.js actions.d.ts access.js mail.js busy.js lists.js preview.js upload.js body-photo.js status.js notices.js text-lines.js image.js image-src.js pdf.js pdf-src.js video.js video-src.js cloudinary.js cloudinary-send.js form-state.js form-values.js field-attributes.js list-items.js validation.js collections.js entries.js entry-document.js entry-list.js references.js reference-id.js map-fields.js schema-shapes.js unwrap.js records.js variants.js match-items.js control-errors.js language-fields.js upload-messages.js type-switch.js templates.js view.js github-branch.js github-entries.js theme.js signed-token.js connector.js connector-paths.js connector-client.js connector-grant.js connector-authorize.js connector-metadata.js connector-token.js connector-mcp.js connector-tools.js content-list.js page.astro login.astro authorize.astro panel-card.astro panel-layout.astro panel-frame.astro panel-icon.astro panel-menu.astro panel-field.astro panel-control.astro panel-input.astro panel-help.astro panel-choices.astro panel-reference.astro panel-toggle.astro panel-image.astro panel-photo.astro panel-pdf.astro panel-video.astro panel-body-photo.astro panel-group.astro panel-list.astro panel-item.astro panel-union.astro panel-type.astro panel-add.astro panel-item-actions.astro panel-form.astro panel-entries.astro panel-languages.astro panel-remove.astro panel-mark.astro panel-notice.astro panel-status.astro panel-submit.astro panel-heading.astro panel-rows.astro panel-home.astro panel-preview.astro panel-canvas.astro panel-segments.astro canvas.astro canvas.js canvas-content.js canvas-document.js canvas-form.js canvas-marks.js canvas-page.js canvas-stage.js field-marks.js details.js; do
   grep -qx "package/dist/${entry}" <<< "${ENTRIES}" || fail "manca dal tarball: dist/${entry}"
 done
 echo "✓ $(basename "${TARBALL}")"
@@ -50,11 +50,14 @@ echo "→ il sito di prova installa il tarball"
 pnpm install --no-frozen-lockfile --silent > install.log 2>&1 || { cat install.log; fail "installazione del sito di prova"; }
 
 echo "→ astro build"
-./node_modules/.bin/astro build > build.log 2>&1 || { cat build.log; fail "astro build del sito di prova"; }
+FIXTURE_SITE="http://localhost:$((PORT + 1))" ./node_modules/.bin/astro build > build.log 2>&1 || { cat build.log; fail "astro build del sito di prova"; }
 echo "✓ il sito si costruisce con il pannello"
 
 echo "→ i moduli del pannello, inviati sulla build con il ClientRouter in ogni pagina"
 node "${ROOT}/scripts/form-submits.ts" "${SITE}" "$((PORT + 1))" || fail "con il ClientRouter un modulo del pannello non arriva in POST"
+
+echo "→ il connettore per Claude sulla build, con un client finto"
+node "${ROOT}/scripts/connector-flow.ts" "${SITE}" "$((PORT + 1))" || fail "il giro del connettore non arriva in fondo"
 
 echo "→ astro dev sulla porta ${PORT}, con l'accesso e Cloudinary configurati e senza Brevo"
 CLOUDINARY_URL=cloudinary://123:pack-test-secret@demo PANEL_SESSION_SECRET=pack-test-secret-of-at-least-32-characters \
@@ -71,6 +74,11 @@ grep -q 'Che cosa vuoi aggiornare?' <<< "${HOME_PAGE}" || fail "senza parametri 
 grep -q 'href="/pannello?page=homepage&amp;section=hero&amp;lang=it"' <<< "${HOME_PAGE}" || fail "l'ingresso non porta alla prima sezione della pagina"
 grep -qE '>Services</span>.*>1 voce</span>' <<< "$(tr -d '\n' <<< "${HOME_PAGE}")" || fail "l'ingresso non conta le voci della raccolta"
 grep -qE 'aria-current="page"[^>]*>Inizio</a>' <<< "${HOME_PAGE}" || fail "nel menu Inizio non è la pagina corrente"
+for path in /pannello/mcp /pannello/autorizza /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server/pannello/mcp; do
+  STATUS="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "http://localhost:${PORT}${path}")"
+  [ "${STATUS}" = 404 ] || fail "senza PANEL_CONNECTOR_SECRET ${path} risponde ${STATUS}"
+done
+echo "✓ senza il suo segreto il connettore non c'è"
 echo "✓ GET /pannello da loopback mostra l'ingresso, con le pagine e le raccolte"
 
 PAGE="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=it")" || { ./node_modules/.bin/astro dev logs; fail "GET della sezione"; }

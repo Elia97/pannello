@@ -138,6 +138,19 @@ describe('l’accesso', () => {
     )
   })
 
+  it('il link di chi stava collegando Claude riporta alla sua richiesta', async () => {
+    stubAccessEnv()
+    vi.useFakeTimers()
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const ctx = context()
+    ctx.url.searchParams.set('autorizza', 'state=abc')
+    const sent = handlerOf(panelActions.requestLink)(form({ email: 'editor@example.com' }), ctx)
+    await vi.advanceTimersByTimeAsync(REQUEST_LINK_MIN_MS)
+    await sent
+    vi.useRealTimers()
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/accesso\?link=[^&]+&autorizza=state%3Dabc$/))
+  })
+
   it('un indirizzo scritto male torna subito, con lo stesso errore per tutti', async () => {
     stubAccessEnv()
     for (const email of ['', 'editor', 'editor@example', 'a b@example.com']) {

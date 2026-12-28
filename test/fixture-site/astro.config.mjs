@@ -12,6 +12,7 @@ const routerOnEveryPage = {
 }
 
 export default defineConfig({
+  site: process.env.FIXTURE_SITE,
   adapter: node({ mode: 'standalone' }),
   i18n: { defaultLocale: 'it', locales: ['it', 'en'] },
   integrations: [

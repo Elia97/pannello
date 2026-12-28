@@ -10,7 +10,7 @@ Il pannello è nato dalla sonda di `vetrina` (Elia97/vetrina#289); le voci ancor
 pnpm add @elia97/pannello
 ```
 
-L'integrazione inietta la pagina `/pannello` e quella d'accesso `/pannello/accesso`, rese a richiesta, e legge il registro delle pagine da un modulo del sito:
+Serve `astro` dalla 7.3.7. L'integrazione inietta la pagina `/pannello` e quella d'accesso `/pannello/accesso`, rese a richiesta, con le rotte del connettore (§ Claude nel pannello), e legge il registro delle pagine da un modulo del sito:
 
 ```js
 // astro.config.mjs
@@ -281,6 +281,31 @@ Il link punta al `site` di `astro.config`, o, se manca, all'origine della richie
 
 Senza le prime tre l'accesso non è attivo: da fuori la pagina risponde 403 e le Action `FORBIDDEN`.
 
+## Claude nel pannello
+
+Il sito può avere un connettore per Claude, un server [MCP](https://modelcontextprotocol.io) remoto accanto al pannello: chi lo aggiunge chiede a Claude che cosa c'è nel sito. Per ora Claude ha un solo strumento, `list_content`, di sola lettura: le pagine con le loro sezioni, le raccolte con le voci e le bozze, e le lingue. Non legge i testi, non li cambia e non pubblica.
+
+**Come si accende.** Con l'accesso del pannello già attivo (§ Chi entra), servono due cose:
+
+- `site` in `astro.config`: gli indirizzi del connettore vengono da lì, quindi il connettore è quello del sito in produzione, non delle preview;
+- `PANEL_CONNECTOR_SECRET`, un segreto suo, di almeno 32 caratteri: `openssl rand -base64 32`. Su Vercel va soltanto nell'ambiente Production, e diverso da `PANEL_SESSION_SECRET`.
+
+Senza, le rotte del connettore rispondono 404 e il pannello resta com'è.
+
+**Come si aggiunge in Claude.** Fra i connettori di Claude, uno personalizzato con l'indirizzo `https://<sito>/pannello/mcp`, scritto senza barra in fondo; in Claude Code, `claude mcp add --transport http <nome> https://<sito>/pannello/mcp`. Claude apre la pagina di autorizzazione del sito: chi non è già entrato nel pannello passa dal link via email, da aprire nello stesso browser, e torna lì. La pagina dice con quale indirizzo si entra, chi chiede, dove torna e che cosa Claude potrà fare.
+
+**Come si scollega.** Un collegamento scade da solo 90 giorni dopo l'autorizzazione, e poi si rifà. Prima di allora, dove si cambia una variabile serve un deploy nuovo di produzione, perché Vercel la dà solo ai deploy successivi; quelli vecchi tengono i valori di prima, e se il loro indirizzo è pubblico vanno protetti o cancellati:
+
+- togliere il connettore in Claude ferma quel Claude;
+- togliere un indirizzo da `PANEL_ALLOWED_EMAILS` scollega ogni Claude entrato con quell'indirizzo;
+- cambiare `PANEL_CONNECTOR_SECRET` li scollega tutti, senza chiudere il pannello: chi resta si ricollega.
+
+**Che cosa non si può revocare da solo.** Il pannello non ha un archivio dei collegamenti, e i token sono firmati, non segnati: con un indirizzo comune a più persone non si scollega una persona sola, e non c'è un elenco di chi è collegato. Per la stessa ragione un token di rinnovo già sostituito resta valido fino alla fine dei 90 giorni, e un codice di autorizzazione per il minuto in cui vale, ma soltanto per chi ha la sua chiave PKCE. Il rimedio è lo stesso: cambiare il segreto.
+
+**Chi si può collegare.** Soltanto Claude: il pannello riconosce i client dal loro documento sotto `https://claude.ai/oauth/`, e torna solo agli indirizzi che il documento elenca. Per Claude Code il ritorno è su `localhost`, con una porta che cambia a ogni collegamento. In sviluppo, con il segreto impostato, una richiesta da loopback non ha bisogno del token, come per il pannello.
+
+**Nel sito** non c'è altro da aggiungere, nemmeno nella CSP. Il connettore non si collega dove `astro.config` ha `trailingSlash: 'always'`, e la build lo dice; con un `base` diverso da `/` non è provato. Un firewall o un middleware che ferma le richieste senza browser deve lasciar passare `/pannello/mcp`, `/pannello/token`, `/.well-known/oauth-protected-resource` e `/.well-known/oauth-authorization-server`, con ciò che segue.
+
 ## Dove scrive
 
 - **Con la GitHub App** configurata, ovunque: legge e scrive sul ramo dei contenuti, che crea dal principale al primo salvataggio, e Pubblica apre la PR con l'unione automatica in squash. L'unione automatica si fida solo delle regole del ramo, e senza il controllo `ci` obbligatorio la PR si unirebbe subito: per questo Pubblica legge prima le regole del ramo principale e, se il ruleset non chiede `ci`, rifiuta senza aprire la PR. Con la regola stretta dei siti nati da vetrina, che unisce una PR solo con il ramo aggiornato, Pubblica unisce prima il principale nel ramo dei contenuti; se i due hanno cambiato le stesse righe lo dice e non apre la PR, e il conflitto lo risolve chi segue il sito. Unita la PR, il primo salvataggio riporta il ramo sul principale, anche dove la repo non cancella da sola i rami uniti; fino ad allora il pannello legge dal principale e non mostra anteprime.
@@ -310,7 +335,7 @@ L'App vuole sulla repo del sito i permessi *Contents* e *Pull requests* in scrit
 pnpm install
 pnpm run ci         # Biome, tipi, codice morto, lingua, commenti, test con copertura, complessità
 pnpm run build      # dist/: il JavaScript, le dichiarazioni e i componenti .astro
-pnpm run test:pack  # il tarball installato in test/fixture-site, costruito, con i moduli inviati sulla build, e provato con astro dev
+pnpm run test:pack  # il tarball installato in test/fixture-site, costruito, con i moduli e il connettore provati sulla build, e provato con astro dev
 ```
 
 ## Pubblicare
