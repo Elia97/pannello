@@ -5,14 +5,14 @@ import { collections, hasCanvas, languages, pages, route } from 'virtual:pannell
 import { loginPath, readAccessConfig, readSession } from './access.js'
 import { entryQuery } from './collections.js'
 import { findFile } from './entries.js'
-import { readEntry } from './entry-document.js'
+import { readableEntry } from './entry-document.js'
 import { countEntries, entryTitle, listEntries } from './entry-list.js'
 import { describeObject } from './fields.js'
 import { type Editor, languageName, submittedEntry, submittedForm } from './form-state.js'
 import { withDefaults } from './form-values.js'
 import { hasLanguageChoice } from './language-choice.js'
 import { messages } from './messages.js'
-import { notice, pageNotice } from './notices.js'
+import { failureNotice, type Notice, notice, noticedTitle, pageNotice } from './notices.js'
 import PanelCanvas from './panel-canvas.astro'
 import PanelEntries from './panel-entries.astro'
 import PanelForm from './panel-form.astro'
@@ -79,6 +79,7 @@ let note: string | undefined
 let trail: { parent?: string | undefined; current: string } = { current: messages.home }
 let editor: Editor | undefined
 let stale = false
+let blocked: Notice | undefined
 let entries: Awaited<ReturnType<typeof listEntries>> = []
 let counts: Record<string, number> = {}
 let removal: { sha: string } | undefined
@@ -92,10 +93,12 @@ if (view.kind === 'home') {
   stale = submitted !== undefined && saved?.error?.code === 'CONFLICT'
   const keeps = submitted !== undefined && !stale
   const current = keeps ? await findFile(store, target.file) : await store.read(target.file)
-  const written = readEntry(current?.text ?? '', 'yaml').values
+  const read = readableEntry(current?.text ?? '', 'yaml')
+  const written = read?.values ?? {}
   const fields = await fillReferences(source, describeObject(target.entry.schema), target.contentLang, written)
   title = `${pages[target.page]?.title} · ${target.entry.title}`
   trail = { parent: pages[target.page]?.title, current: target.entry.title }
+  if (!submitted && !read) blocked = failureNotice(messages.unreadableContent(target.file))
   editor = {
     action: here(actions.panel.save),
     busy: 'save',
@@ -119,12 +122,14 @@ if (view.kind === 'home') {
   const keeps = kept !== undefined && !stale
   const current = await findFile(store, target.file)
   if (!keeps && !current) return Astro.redirect(goneUrl(route, target), 303)
-  const read = readEntry(current?.text ?? '', definition.format)
-  const fields = await fillReferences(source, describeObject(definition.schema), target.contentLang, read.values)
+  const read = readableEntry(current?.text ?? '', definition.format)
+  const written = read?.values ?? {}
+  const fields = await fillReferences(source, describeObject(definition.schema), target.contentLang, written)
   const label = current ? entryTitle(current.text, definition, languages, target.entry) : target.entry
   title = `${definition.title} · ${label}`
   note = messages.entryAddress(target.entry)
   trail = { parent: definition.title, current: label }
+  if (!kept && !read) blocked = failureNotice(messages.unreadableContent(target.file))
   editor = {
     action: here(actions.panel.saveEntry),
     busy: 'save',
@@ -137,9 +142,9 @@ if (view.kind === 'home') {
       sha: keeps ? kept.sha : current?.sha,
     },
     fields,
-    values: kept?.values ?? withDefaults(fields, read.values),
+    values: kept?.values ?? withDefaults(fields, written),
     errors: kept ? { ...referenceErrors(fields, kept.values), ...kept.errors } : {},
-    body: definition.format === 'markdown' ? (kept?.body ?? read.body) : undefined,
+    body: definition.format === 'markdown' ? (kept?.body ?? read?.body) : undefined,
   }
   back = {
     href: urlOf(entryQuery({ collection: target.collection, lang })),
@@ -186,7 +191,8 @@ if (view.kind === 'home') {
   note = entries.length > 0 ? messages.entryCount(entries.length) : messages.emptyCollection
 }
 
-const canvas = hasCanvas ? viewCanvas(view, route, languages, trail) : undefined
+if (blocked) editor = undefined
+const canvas = hasCanvas && !blocked ? viewCanvas(view, route, languages, trail) : undefined
 const switchable = hasLanguageChoice(view, pages, collections, languages)
 const named = view.kind === 'new' ? title : trail.current
 const heading =
@@ -194,7 +200,7 @@ const heading =
 const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searchParams.get('outcome'))
 ---
 
-<PanelLayout title={shown ? `${shown.title} · ${title}` : title}>
+<PanelLayout title={noticedTitle(shown ?? blocked, title)}>
   <PanelFrame trail={trail} email={email} canvas={canvas !== undefined}>
     <PanelMenu slot="menu" pages={pages} collections={collections} route={route} current={viewPlace(view)} />
     {store.publish && (
@@ -212,7 +218,7 @@ const shown = pageNotice(failure?.message, editor?.errors.entry, Astro.url.searc
         )}
       </PanelHeading>
     )}
-    <PanelStatus notice={shown} />
+    <PanelStatus notice={shown} blocked={blocked} />
     <template data-panel-notice="upload"><PanelNotice {...notice('wait', messages.waitUpload)} /></template>
     {stale && editor && (
       <div class="panel-actions">

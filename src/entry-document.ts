@@ -46,6 +46,14 @@ export function readEntry(source: string, format: EntryFormat): EntryContent {
   return { values: readRecord(frontmatter), body: bodyText(body) }
 }
 
+export function readableEntry(source: string, format: EntryFormat): EntryContent | undefined {
+  try {
+    return readEntry(source, format)
+  } catch {
+    return undefined
+  }
+}
+
 function withNewline(text: string): string {
   return text === '' || text.endsWith('\n') ? text : `${text}\n`
 }

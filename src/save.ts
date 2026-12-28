@@ -19,6 +19,7 @@ import { omitDefaults } from './schema-defaults.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
 import { unknownFieldErrors } from './unknown-fields.ts'
 import { type FieldErrors, validateContent } from './validation.ts'
+import { UnreadableContentError } from './yaml-document.ts'
 
 export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
 
@@ -106,14 +107,30 @@ export async function rewriteContent(
   return { errors, text: rewriteEntry(current, format, { ...content, values }) }
 }
 
+async function rewriteSubmitted(
+  source: ReferenceSource,
+  target: EditTarget,
+  current: string,
+  content: EntryContent,
+): Promise<string> {
+  try {
+    const { errors, text } = await rewriteContent(source, target, current, content)
+    requireNoErrors(errors)
+    return text
+  } catch (error) {
+    if (error instanceof UnreadableContentError)
+      throw new PanelError('BAD_REQUEST', messages.saveUnreadable(target.file))
+    throw error
+  }
+}
+
 export async function saveFile(source: SaveSource, target: EditTarget, data: FormData): Promise<Saved> {
   const { store } = source
   const baseSha = data.get('sha')
   if (typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
   const content = submittedContent(target.schema, target.format, data)
   const current = await store.read(target.file)
-  const { errors, text } = await rewriteContent(source, target, current.text, content)
-  requireNoErrors(errors)
+  const text = await rewriteSubmitted(source, target, current.text, content)
   if (text === current.text && current.sha === baseSha) return { sha: current.sha, changed: false }
   try {
     const saved = await store.write(target.file, text, baseSha, messages.commit(target.file))

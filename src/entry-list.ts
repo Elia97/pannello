@@ -2,7 +2,7 @@ import type { z } from 'astro/zod'
 
 import { entryFolder, entryIdOf, isEntryId, type PanelCollection, type PanelCollections } from './collections.ts'
 import type { ContentStore } from './content-store.ts'
-import { readEntry } from './entry-document.ts'
+import { readableEntry } from './entry-document.ts'
 import type { PanelLanguages } from './sections.ts'
 import { textIn } from './translated-text.ts'
 import { unwrap } from './unwrap.ts'
@@ -14,11 +14,7 @@ export interface ListedEntry {
 }
 
 function entryValues(text: string, definition: PanelCollection): Record<string, unknown> {
-  try {
-    return readEntry(text, definition.format).values
-  } catch {
-    return {}
-  }
+  return readableEntry(text, definition.format)?.values ?? {}
 }
 
 function titleOf(

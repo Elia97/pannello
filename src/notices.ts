@@ -41,3 +41,7 @@ export function pageNotice(
   if (failure === undefined) return outcomeNotice(outcome)
   return failure === fieldError ? undefined : failureNotice(failure)
 }
+
+export function noticedTitle(shown: Notice | undefined, title: string): string {
+  return shown ? `${shown.title} · ${title}` : title
+}

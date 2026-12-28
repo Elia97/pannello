@@ -133,6 +133,26 @@ grep -q 'name="lang" value="en"' <<< "${INVALID}" || fail "dopo l'errore il modu
 [ "$(cat src/content/homepage/en/hero.yml)" = "$(printf 'section: hero\ntitle: English title\nbuttons: []')" ] || fail "un modulo rifiutato ha scritto il file"
 echo "✓ un errore dello schema sta sul campo, e il modulo tiene quanto scritto"
 
+unreadable() {
+  local file="$1" query="$2" action="$3" healthy page sent
+  shift 3
+  healthy="$(cat "${file}")"
+  printf 'title: "Aperto\n' > "${file}"
+  page="$(curl -sS --max-time 10 -w '%{http_code}' "${URL}?${query}&lang=it")"
+  sent="$(curl -sS --max-time 10 "${URL}?_action=${action}&${query}&lang=it" --form-string lang=it --form-string sha=old --form-string 'content.title=Kept title' "$@")"
+  [ "$(cat "${file}")" = 'title: "Aperto' ] || fail "Salva ha riscritto un file che non si legge: ${file}"
+  printf '%s\n' "${healthy}" > "${file}"
+  grep -q '200$' <<< "${page}" || { ./node_modules/.bin/astro dev logs; fail "la pagina di un file con lo YAML non valido risponde ${page: -3}"; }
+  grep -q "Il file «${file}» non si legge" <<< "${page}" || fail "la pagina non dice quale file non si legge: ${file}"
+  grep -qE 'id="panel-form"|data-panel-canvas-view' <<< "${page}" && fail "un file che non si legge ha il modulo, o l'anteprima: ${file}"
+  grep -q "Il file «${file}» non si legge" <<< "${sent}" || fail "Salva non dice quale file non si legge: ${file}"
+  grep -q 'Le modifiche non sono salvate' <<< "${sent}" || fail "Salva su un file che non si legge non dice che non ha salvato"
+  grep -q 'value="Kept title"' <<< "${sent}" || fail "dopo Salva su un file che non si legge il modulo non tiene quanto scritto"
+}
+unreadable src/content/homepage/hero.yml 'page=homepage&section=hero' panel.save --form-string page=homepage --form-string section=hero --form-string content.section=hero
+unreadable src/content/services/web.yml 'collection=services&entry=web' panel.saveEntry --form-string collection=services --form-string entry=web
+echo "✓ un file con lo YAML non valido si apre con l'avviso, e Salva lo dice e tiene quanto scritto"
+
 LIST="$(curl -fsS --max-time 10 "${URL}?collection=services")" || fail "GET dell'elenco dei servizi"
 grep -qE '<h2 class="panel-menu-title"[^>]*>Raccolte</h2>' <<< "${LIST}" || fail "il menu non ha le raccolte"
 grep -q 'href="/pannello?collection=services&amp;entry=web&amp;lang=it"' <<< "${LIST}" || fail "l'elenco non porta alla voce"
