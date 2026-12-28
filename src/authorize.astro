@@ -1,0 +1,78 @@
+---
+import { route } from 'virtual:pannello/sections'
+
+import { connectFields, connectQuery, loginPath, readSession } from './access.js'
+import { currentConnector, inactiveConnector } from './connector.js'
+import { authorize, readDecision } from './connector-authorize.js'
+import { messages } from './messages.js'
+import { notice } from './notices.js'
+import PanelCard from './panel-card.astro'
+import PanelNotice from './panel-notice.astro'
+import PanelSubmit from './panel-submit.astro'
+
+const connector = currentConnector(Astro.url)
+if (!connector) return inactiveConnector()
+Astro.response.headers.set('cache-control', 'no-store')
+Astro.response.headers.set('x-frame-options', 'DENY')
+
+const params = Astro.url.searchParams
+const request = connectFields(params)
+const email = readSession(connector.access, Astro.cookies)
+if (email === undefined) return Astro.redirect(`${loginPath(route)}?${connectQuery(request)}`, 303)
+
+const form = Astro.request.method === 'POST' ? await Astro.request.formData() : undefined
+const outcome = await authorize(connector, email, params, readDecision(form?.get('decision')))
+if (outcome.kind === 'refused') Astro.response.status = 400
+const refused = outcome.kind === 'refused'
+const heading = refused ? messages.connectRefusedTitle : messages.connectTitle
+---
+
+<PanelCard title={heading} heading={heading} note={refused ? undefined : messages.connectIntro(email)}>
+  {/* [HARD] La form-action della CSP vale anche per il redirect che risponde a un modulo: a Claude si torna da qui. */}
+  {outcome.kind === 'return' && <meta slot="head" http-equiv="refresh" content={`0;url=${outcome.href}`} />}
+  {outcome.kind === 'refused' && <PanelNotice {...notice('error', messages.connectRefused)} />}
+  {outcome.kind === 'return' && (
+    <>
+    <PanelNotice {...(outcome.granted ? notice('success', messages.connectGranted) : notice('info', messages.connectStopped))} />
+    <a class="panel-button" href={outcome.href}>{messages.connectBack}</a>
+    </>
+  )}
+  {outcome.kind === 'consent' && (
+    <>
+    <dl class="panel-connect">
+      <dt>{messages.connectClient}</dt>
+      <dd>{outcome.clientHost}</dd>
+      <dt>{messages.connectReturn}</dt>
+      <dd>{outcome.returnHost}</dd>
+      <dt>{messages.connectScopeTitle}</dt>
+      {messages.connectScope.map((scope) => <dd>{scope}</dd>)}
+    </dl>
+    <p class="panel-note">{messages.connectLimits}</p>
+    {outcome.local && <PanelNotice {...notice('wait', messages.connectLocal)} />}
+    <form method="POST" data-astro-reload action={`?${request}`}>
+      <input type="hidden" name="decision" value="allow" />
+      <PanelSubmit label={messages.connectAllow} variant="primary" />
+    </form>
+    <form method="POST" data-astro-reload action={`?${request}`}>
+      <input type="hidden" name="decision" value="deny" />
+      <PanelSubmit label={messages.connectDeny} />
+    </form>
+    </>
+  )}
+</PanelCard>
+
+<style is:global>
+  .panel-connect {
+    margin: 0;
+  }
+  .panel-connect dt {
+    color: var(--panel-muted-foreground);
+  }
+  .panel-connect dd {
+    margin: 0 0 var(--panel-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .panel-connect dd:last-child {
+    margin-bottom: 0;
+  }
+</style>

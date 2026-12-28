@@ -23,7 +23,11 @@
     },
     "./page.astro": "./dist/page.astro",
     "./login.astro": "./dist/login.astro",
-    "./canvas.astro": "./dist/canvas.astro"
+    "./canvas.astro": "./dist/canvas.astro",
+    "./authorize.astro": "./dist/authorize.astro",
+    "./connector-mcp.js": "./dist/connector-mcp.js",
+    "./connector-token.js": "./dist/connector-token.js",
+    "./connector-metadata.js": "./dist/connector-metadata.js"
   },
   "files": [
     "dist",
@@ -54,11 +58,12 @@
     "prepare": "lefthook install --reset-hooks-path || true"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "marked": "^18.4.2",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {
-    "astro": ">=7.0.0 <8.0.0"
+    "astro": ">=7.3.7 <8.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

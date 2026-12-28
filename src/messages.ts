@@ -1,8 +1,10 @@
 import { canvasMessages } from './canvas-messages.ts'
+import { connectorMessages } from './connector-messages.ts'
 import { uploadMessages } from './upload-messages.ts'
 
 export const messages = {
   ...canvasMessages,
+  ...connectorMessages,
   ...uploadMessages,
   inactive: 'Il pannello non è attivo qui.',
   missingSection: 'Sezione o versione mancante.',

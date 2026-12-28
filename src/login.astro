@@ -1,12 +1,12 @@
 ---
 import { actions } from 'astro:actions'
-import { route, theme } from 'virtual:pannello/sections'
+import { route } from 'virtual:pannello/sections'
 
-import { loginPath, readAccessConfig, readSession, verifyLinkToken } from './access.js'
+import { connectQuery, connectRequest, loginPath, readAccessConfig, readSession, verifyLinkToken } from './access.js'
+import { connectorPaths } from './connector-paths.js'
 import { messages } from './messages.js'
 import { failureNotice, outcomeNotice } from './notices.js'
-import PanelLayout from './panel-layout.astro'
-import PanelMark from './panel-mark.astro'
+import PanelCard from './panel-card.astro'
 import PanelStatus from './panel-status.astro'
 import PanelSubmit from './panel-submit.astro'
 
@@ -16,7 +16,10 @@ Astro.response.headers.set('cache-control', 'no-store')
 
 const requested = Astro.getActionResult(actions.panel.requestLink)
 const entered = Astro.getActionResult(actions.panel.signIn)
-if (entered?.data || readSession(access, Astro.cookies)) return Astro.redirect(route, 303)
+const connect = connectRequest(Astro.url.searchParams)
+const inside = connect === undefined ? route : `${connectorPaths(route).authorize}?${connect}`
+if (entered?.data || readSession(access, Astro.cookies)) return Astro.redirect(inside, 303)
+const here = (action: string) => [action, connectQuery(connect)].filter(Boolean).join('&')
 
 const link = Astro.url.searchParams.get('link')
 const email = link === null ? undefined : verifyLinkToken(access, link)
@@ -30,100 +33,46 @@ const sent = requested?.data !== undefined
 const notice = failure
   ? failureNotice(failure)
   : outcomeNotice(sent ? 'link-sent' : Astro.url.searchParams.get('outcome'))
+const title = notice ? `${notice.title} · ${messages.signInTitle}` : messages.signInTitle
+const intro = connect === undefined ? messages.signInIntro : messages.connectSignIn
 ---
 
-<PanelLayout title={notice ? `${notice.title} · ${messages.signInTitle}` : messages.signInTitle}>
-  <main class="panel-login">
-    <div class="panel-login-card">
-      <div class="panel-login-site">
-        <PanelMark />
-        <span class="panel-brand-name">{theme.name ?? messages.panelName}</span>
+<PanelCard
+  title={title}
+  heading={messages.signInTitle}
+  note={email ? messages.signInAs(email) : intro}
+>
+  <PanelStatus notice={notice} />
+  {email ? (
+    <form method="POST" data-astro-reload action={here(actions.panel.signIn)}>
+      <input type="hidden" name="link" value={link} />
+      <PanelSubmit label={messages.enter} variant="primary" icon="enter" />
+    </form>
+  ) : (
+    <form method="POST" data-astro-reload action={`${loginPath(route)}${here(actions.panel.requestLink)}`} data-panel-busy="link">
+      <div class:list={['panel-field', { 'panel-field--invalid': emailError }]}>
+        <label for="panel-email">{messages.email}</label>
+        <input
+          id="panel-email"
+          name="email"
+          type="email"
+          value={typeof typed === 'string' ? typed : undefined}
+          autocomplete="email"
+          required
+          aria-invalid={emailError ? 'true' : undefined}
+          aria-describedby={emailError ? 'panel-email-error' : undefined}
+          autofocus={emailError !== undefined}
+        />
+        {emailError && <p id="panel-email-error" class="panel-error">{emailError}</p>}
       </div>
-      <div>
-        <h1>{messages.signInTitle}</h1>
-        <p class="panel-note">{email ? messages.signInAs(email) : messages.signInIntro}</p>
-      </div>
-      <PanelStatus notice={notice} />
-      {email ? (
-        <form method="POST" data-astro-reload action={actions.panel.signIn}>
-          <input type="hidden" name="link" value={link} />
-          <PanelSubmit label={messages.enter} variant="primary" icon="enter" />
-        </form>
-      ) : (
-        <form method="POST" data-astro-reload action={`${loginPath(route)}${actions.panel.requestLink}`} data-panel-busy="link">
-          <div class:list={['panel-field', { 'panel-field--invalid': emailError }]}>
-            <label for="panel-email">{messages.email}</label>
-            <input
-              id="panel-email"
-              name="email"
-              type="email"
-              value={typeof typed === 'string' ? typed : undefined}
-              autocomplete="email"
-              required
-              aria-invalid={emailError ? 'true' : undefined}
-              aria-describedby={emailError ? 'panel-email-error' : undefined}
-              autofocus={emailError !== undefined}
-            />
-            {emailError && <p id="panel-email-error" class="panel-error">{emailError}</p>}
-          </div>
-          <PanelSubmit
-            label={sent ? messages.sendAnotherLink : messages.sendLink}
-            variant={sent ? 'outline' : 'primary'}
-            icon="mail"
-          />
-        </form>
-      )}
-    </div>
-  </main>
+      <PanelSubmit
+        label={sent ? messages.sendAnotherLink : messages.sendLink}
+        variant={sent ? 'outline' : 'primary'}
+        icon="mail"
+      />
+    </form>
+  )}
   <script>
     import './busy.js'
   </script>
-</PanelLayout>
-
-<style is:global>
-  .panel-login {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    min-height: 100dvh;
-    padding: var(--panel-space-md);
-    background: var(--panel-muted);
-  }
-  .panel-login-card {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    box-sizing: border-box;
-    width: min(25rem, 100%);
-    border: 1px solid var(--panel-border);
-    border-radius: var(--panel-radius-xl);
-    padding: var(--panel-space-xl);
-    background: var(--panel-background);
-  }
-  .panel-login-site {
-    display: flex;
-    gap: var(--panel-space-2-5);
-    align-items: center;
-  }
-  .panel-login h1 {
-    font-size: 1.125rem;
-    line-height: 1.35rem;
-    letter-spacing: 0;
-  }
-  .panel-login h1 + .panel-note {
-    margin-top: var(--panel-space-1-5);
-    overflow-wrap: anywhere;
-  }
-  .panel-login form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-  .panel-login .panel-button {
-    align-self: stretch;
-    justify-content: center;
-  }
-  .panel-login .panel-status:empty {
-    margin-block-start: -1.25rem;
-  }
-</style>
+</PanelCard>

@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import type { AstroConfig, AstroIntegration } from 'astro'
 
 import { loginPath } from './access.ts'
+import { connectorPaths, RESOURCE_METADATA, SERVER_METADATA } from './connector-paths.ts'
+import { messages } from './messages.ts'
 import type { PanelLanguages } from './sections.ts'
 import { type PanelTheme, panelTheme, type ThemeOptions } from './theme.ts'
 import { canvasPath } from './view.ts'
@@ -83,6 +85,17 @@ export function sectionsModule({
   }
 }
 
+function connectorRoutes(route: string): [pattern: string, file: string][] {
+  const { mcp, authorize, token } = connectorPaths(route)
+  const documents = [RESOURCE_METADATA, SERVER_METADATA].flatMap((path) => [path, `${path}${mcp}`])
+  return [
+    [mcp, 'connector-mcp.js'],
+    [authorize, 'authorize.astro'],
+    [token, 'connector-token.js'],
+    ...documents.map((path): [string, string] => [path, 'connector-metadata.js']),
+  ]
+}
+
 export default function panel({
   pages,
   collections,
@@ -95,12 +108,16 @@ export default function panel({
   return {
     name: '@elia97/pannello',
     hooks: {
-      'astro:config:setup': ({ config, injectRoute, updateConfig }) => {
+      'astro:config:setup': ({ config, injectRoute, updateConfig, logger }) => {
         const root = fileURLToPath(config.root)
         const fromRoot = (path: string) => (isAbsolute(path) ? path : resolve(root, path))
         const theme = panelTheme({ accent, logo, name }, config.site)
         injectRoute({ pattern: route, entrypoint: '@elia97/pannello/page.astro', prerender: false })
         injectRoute({ pattern: loginPath(route), entrypoint: '@elia97/pannello/login.astro', prerender: false })
+        if (config.trailingSlash === 'always') logger.warn(messages.connectorTrailingSlash)
+        for (const [pattern, file] of connectorRoutes(route)) {
+          injectRoute({ pattern, entrypoint: `@elia97/pannello/${file}`, prerender: false })
+        }
         if (layout !== undefined) {
           const pattern = `${canvasPath(route, null)}/[...lang]`
           injectRoute({ pattern, entrypoint: '@elia97/pannello/canvas.astro', prerender: false })

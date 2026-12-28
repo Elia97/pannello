@@ -16,4 +16,8 @@ describe('i moduli del pannello con il ClientRouter del sito', () => {
   it.each(sent)('$name lascia l’invio al browser: $tag', ({ tag }) => {
     expect(tag).toMatch(/\sdata-astro-reload(?=[\s>])/)
   })
+
+  it.each(sent)('$name dice dove invia, senza ereditare la query della pagina: $tag', ({ tag }) => {
+    expect(tag).toMatch(/\saction=\{/)
+  })
 })

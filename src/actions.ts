@@ -4,6 +4,7 @@ import { collections, languages, pages, route, site, theme } from 'virtual:panne
 import {
   type AccessConfig,
   accessLink,
+  connectRequest,
   createLinkToken,
   endSession,
   isEmail,
@@ -78,7 +79,8 @@ async function mailLink(config: AccessConfig, email: string, context: ActionAPIC
     console.warn('[panel:access] link limit reached for an allowed address: no mail sent')
     return
   }
-  const link = accessLink(linkBase(context), route, createLinkToken(config, email))
+  const request = connectRequest(context.url.searchParams)
+  const link = accessLink(linkBase(context), route, createLinkToken(config, email), request)
   await sendAccessLink(config, email, link, { dev: import.meta.env.DEV, theme })
 }
 

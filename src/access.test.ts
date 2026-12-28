@@ -5,6 +5,9 @@ import { cookieJar } from '../test/cookie-jar.ts'
 import {
   type AccessConfig,
   accessLink,
+  connectFields,
+  connectQuery,
+  connectRequest,
   createLinkToken,
   endSession,
   LINK_TTL_SECONDS,
@@ -98,6 +101,26 @@ describe('il link d’accesso', () => {
     expect(accessLink('https://site.example', '/pannello', 'a.b')).toBe(
       'https://site.example/pannello/accesso?link=a.b',
     )
+  })
+})
+
+describe('il link di chi collega Claude', () => {
+  it('riporta la richiesta di chi stava collegando Claude, e solo come parametri', () => {
+    const request = 'client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fx&state=a+b'
+    const { searchParams } = new URL(accessLink('https://site.example', '/pannello', 'a.b', request))
+    expect(searchParams.get('link')).toBe('a.b')
+    expect(connectRequest(searchParams)).toBe(request)
+    expect(connectRequest(new URLSearchParams(connectQuery(request)))).toBe(request)
+    expect(connectQuery(undefined)).toBe('')
+    expect(connectRequest(new URLSearchParams())).toBeUndefined()
+    expect(connectRequest(new URLSearchParams({ autorizza: 'x'.repeat(5_000) }))).toBeUndefined()
+    expect(connectRequest(new URLSearchParams({ autorizza: '//evil.example' }))).toBeUndefined()
+  })
+
+  it('non porta con sé un’Action di Astro né altri parametri', () => {
+    const poisoned = 'state=abc&_action=panel.publish&link=a.b&state=other'
+    expect(connectFields(new URLSearchParams(poisoned))).toBe('state=abc')
+    expect(connectRequest(new URLSearchParams({ autorizza: poisoned }))).toBe('state=abc')
   })
 })
 

@@ -2,8 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
 
   // I moduli li carica la pagina del pannello con un tag script, il canvas l'integrazione con injectRoute:
-  // fallow non segue né l'uno né l'altra. scripts/form-submits.ts lo lancia scripts/pack-test.sh.
-  "entry": ["src/lists.ts", "src/upload.ts", "src/canvas.astro", "scripts/form-submits.ts"],
+  // fallow non segue né l'uno né l'altra. scripts/form-submits.ts e connector-flow.ts li lancia scripts/pack-test.sh.
+  "entry": [
+    "src/lists.ts",
+    "src/upload.ts",
+    "src/canvas.astro",
+    "scripts/form-submits.ts",
+    "scripts/connector-flow.ts"
+  ],
 
   // Un sito Astro di prova, che scripts/pack-test.sh installa con il tarball.
   "ignorePatterns": ["test/fixture-site/**"],
@@ -11,7 +17,7 @@
   "health": {
     "thresholdOverrides": [
       {
-        "files": ["scripts/form-submits.ts"],
+        "files": ["scripts/built-site.ts", "scripts/connector-flow.ts", "scripts/form-submits.ts"],
         "maxCrap": 60,
         "reason": "Gira in test:pack, fuori dalla copertura di Vitest da cui fallow calcola il CRAP."
       }

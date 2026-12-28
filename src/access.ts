@@ -1,12 +1,25 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
+
+import { now, openToken, signToken, type TokenClaims } from './signed-token.ts'
 
 export const LINK_TTL_SECONDS = 15 * 60
 export const SESSION_TTL_SECONDS = 8 * 60 * 60
 export const SESSION_COOKIE = 'pannello_sessione'
 // Astro serve le Action chiamate dal browser su /_actions/, fuori dalla rotta del pannello.
 const SESSION_PATH = '/'
-const MIN_SECRET_LENGTH = 32
+export const MIN_SECRET_LENGTH = 32
+const CONNECT_PARAM = 'autorizza'
+const MAX_CONNECT_LENGTH = 4_096
+const CONNECT_FIELDS = [
+  'response_type',
+  'client_id',
+  'redirect_uri',
+  'code_challenge',
+  'code_challenge_method',
+  'state',
+  'resource',
+  'scope',
+]
 
 export interface AccessConfig {
   secret: string
@@ -15,12 +28,8 @@ export interface AccessConfig {
   brevoKey: string | undefined
 }
 
-type Purpose = 'link' | 'session'
-
-interface TokenPayload {
-  purpose: Purpose
-  email: string
-  exp: number
+interface AccessClaims extends TokenClaims {
+  purpose: 'link' | 'session'
 }
 
 export interface CookieJar {
@@ -46,41 +55,13 @@ export function readAccessConfig(env: Record<string, string | undefined> = proce
   return { secret, allowed, from, brevoKey: BREVO_API_KEY || undefined }
 }
 
-function now(): number {
-  return Math.floor(Date.now() / 1000)
+function sign(config: AccessConfig, purpose: AccessClaims['purpose'], email: string, ttl: number): string {
+  return signToken<AccessClaims>(config.secret, { purpose, email, exp: now() + ttl })
 }
 
-function signature(secret: string, body: string): Buffer {
-  return createHmac('sha256', secret).update(body).digest()
-}
-
-function sign(config: AccessConfig, purpose: Purpose, email: string, ttl: number): string {
-  const payload: TokenPayload = { purpose, email, exp: now() + ttl }
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  return `${body}.${signature(config.secret, body).toString('base64url')}`
-}
-
-function parsePayload(body: string): TokenPayload | undefined {
-  try {
-    const value: unknown = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
-    const payload = value as Partial<TokenPayload>
-    if (typeof payload.email !== 'string' || typeof payload.exp !== 'number') return undefined
-    return payload as TokenPayload
-  } catch {
-    return undefined
-  }
-}
-
-function verify(config: AccessConfig, purpose: Purpose, token: unknown): string | undefined {
-  if (typeof token !== 'string') return undefined
-  const [body, mac, ...rest] = token.split('.')
-  if (!body || !mac || rest.length > 0) return undefined
-  const expected = signature(config.secret, body)
-  const given = Buffer.from(mac, 'base64url')
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return undefined
-  const payload = parsePayload(body)
-  if (!payload || payload.purpose !== purpose || payload.exp <= now()) return undefined
-  return config.allowed.has(payload.email) ? payload.email : undefined
+function verify(config: AccessConfig, purpose: AccessClaims['purpose'], token: unknown): string | undefined {
+  const claims = openToken<AccessClaims>(config.secret, purpose, token)
+  return claims && config.allowed.has(claims.email) ? claims.email : undefined
 }
 
 export function createLinkToken(config: AccessConfig, email: string): string {
@@ -109,12 +90,34 @@ export function endSession(cookies: CookieJar): void {
   cookies.delete(SESSION_COOKIE, { path: SESSION_PATH })
 }
 
-export function loginPath(route: string): string {
-  return `${route.replace(/\/$/, '')}/accesso`
+export function underRoute(route: string, name: string): string {
+  return `${route.replace(/\/$/, '')}/${name}`
 }
 
-export function accessLink(base: string, route: string, token: string): string {
+export function loginPath(route: string): string {
+  return underRoute(route, 'accesso')
+}
+
+// [HARD] Astro esegue l'Action nominata da `_action` a ogni POST di una pagina, prima di renderla
+// (astro/dist/actions/handler.js): da un link esterno passano soltanto i parametri di OAuth.
+export function connectFields(params: URLSearchParams): string {
+  const known = CONNECT_FIELDS.map((name) => [name, params.get(name)] as const)
+  return new URLSearchParams(known.filter((field): field is [string, string] => field[1] !== null)).toString()
+}
+
+export function connectRequest(params: URLSearchParams): string | undefined {
+  const request = params.get(CONNECT_PARAM)
+  if (!request || request.length > MAX_CONNECT_LENGTH) return undefined
+  return connectFields(new URLSearchParams(request)) || undefined
+}
+
+export function connectQuery(request: string | undefined): string {
+  return request === undefined ? '' : new URLSearchParams({ [CONNECT_PARAM]: request }).toString()
+}
+
+export function accessLink(base: string, route: string, token: string, request?: string): string {
   const url = new URL(loginPath(route), base)
   url.searchParams.set('link', token)
+  if (request !== undefined) url.searchParams.set(CONNECT_PARAM, request)
   return url.href
 }
