@@ -25,7 +25,7 @@ function memoryStore(text = SOURCE, write?: ContentStore['write']): ContentStore
     written,
     read: async () => ({ text, sha: gitBlobSha(text) }),
     list: unused,
-    create: unused,
+    commit: unused,
     remove: unused,
     write:
       write ??

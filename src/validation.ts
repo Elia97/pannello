@@ -52,6 +52,8 @@ function issueMessage(issue: Issue): string | undefined {
       return sizeMessage(issue, 'maximum')
     case 'invalid_value':
       return messages.choose
+    case 'unrecognized_keys':
+      return messages.unknownField
     case 'custom':
       return messages.invalidValue
     default:
@@ -71,6 +73,9 @@ export function validateContent<T>(schema: z.ZodType<T>, values: unknown): Valid
   const parsed = schema.safeParse(values, { error: italianErrors })
   if (parsed.success) return { success: true, data: parsed.data }
   const errors: FieldErrors = {}
-  for (const issue of parsed.error.issues) errors[fieldName(issue.path)] ??= issue.message
+  for (const issue of parsed.error.issues) {
+    const paths = issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path]
+    for (const path of paths) errors[fieldName(path)] ??= issue.message
+  }
   return { success: false, errors }
 }

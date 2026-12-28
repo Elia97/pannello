@@ -5,21 +5,32 @@ import {
   findCollection,
   findEntry,
   isEntryId,
+  type PanelCollection,
   type PanelCollections,
   pickLanguage,
 } from './collections.ts'
 import {
   type ContentStore,
   EntryExistsError,
+  type FileChange,
   MissingFileError,
   StaleShaError,
   type StoredFile,
 } from './content-store.ts'
-import { createEntry } from './entry-document.ts'
+import { createEntry, type EntryContent } from './entry-document.ts'
 import { messages } from './messages.ts'
-import { localizeReferences } from './references.ts'
-import { PanelError, requireNoErrors, requireStore, type Saved, saveFile, validContent } from './save.ts'
+import { localizeReferences, type ReferenceSource } from './references.ts'
+import {
+  PanelError,
+  requireNoErrors,
+  requireStore,
+  type Saved,
+  saveFile,
+  submittedContent,
+  valueErrors,
+} from './save.ts'
 import type { PanelLanguages } from './sections.ts'
+import type { FieldErrors } from './validation.ts'
 
 export interface EntryRef {
   collection: string
@@ -65,6 +76,25 @@ export async function saveEntry(
   }
 }
 
+export interface NewEntry {
+  definition: PanelCollection
+  entry: string
+  lang: string | undefined
+}
+
+export async function newEntryFiles(
+  source: ReferenceSource,
+  { definition, entry, lang }: NewEntry,
+  { values, body }: EntryContent,
+): Promise<{ files: FileChange[]; errors: FieldErrors }> {
+  const { localized, errors } = await localizeReferences(source, definition, values, lang)
+  const files = localized.map((own) => ({
+    path: entryFile(definition, entry, own.lang, source.languages),
+    text: createEntry(definition.format, { values: own.values, body }),
+  }))
+  return { files, errors: { ...errors, ...valueErrors(definition.schema, values) } }
+}
+
 export async function addEntry(
   collections: PanelCollections,
   languages: PanelLanguages | null,
@@ -77,16 +107,12 @@ export async function addEntry(
   if (!definition) throw new PanelError('BAD_REQUEST', messages.missingEntry)
   const entry = data.get('entry')
   if (!isEntryId(entry, languages)) throw new PanelError('BAD_REQUEST', messages.entryIdInvalid)
-  const { values, body } = validContent(definition.schema, definition.format, data)
+  const content = submittedContent(definition.schema, definition.format, data)
   const lang = pickLanguage(languages, data.get('lang'))
-  const { localized, errors } = await localizeReferences(source, definition, values, lang)
+  const { files, errors } = await newEntryFiles(source, { definition, entry, lang }, content)
   requireNoErrors(errors)
-  const files = localized.map((own) => ({
-    path: entryFile(definition, entry, own.lang, languages),
-    text: createEntry(definition.format, { values: own.values, body }),
-  }))
   try {
-    await source.store.create(files, messages.createCommit(`${definition.folder}/${entry}`))
+    await source.store.commit(files, messages.createCommit(`${definition.folder}/${entry}`))
   } catch (error) {
     if (error instanceof EntryExistsError) throw new PanelError('CONFLICT', messages.entryExists)
     throw error

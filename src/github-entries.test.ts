@@ -56,14 +56,14 @@ describe('list', () => {
   })
 })
 
-describe('create', () => {
+describe('commit', () => {
   it('scrive tutti i file in un commit solo sul ramo dei contenuti', async () => {
     const calls = fakeGitHub({ ...BASE, ...COMMIT })
     const files = [
       { path: 'content/services/seo.yml', text: 'title: SEO\n' },
       { path: 'content/services/en/seo.yml', text: 'title: SEO\n' },
     ]
-    await store().create(files, 'fix(content): seo')
+    await store().commit(files, 'fix(content): seo')
     const posted = (suffix: string) => calls.find((call) => call.method !== 'GET' && call.path.endsWith(suffix))?.body
     expect(posted('/git/trees')).toEqual({
       base_tree: 't1',
@@ -79,8 +79,35 @@ describe('create', () => {
       { path: 'content/services/web.yml', text: 'x' },
       { path: 'content/services/en/web.yml', text: 'x' },
     ]
-    await expect(store().create(files, 'm')).rejects.toBeInstanceOf(EntryExistsError)
+    await expect(store().commit(files, 'm')).rejects.toBeInstanceOf(EntryExistsError)
     expect(calls.some((call) => call.method === 'POST' && call.path.includes('/git/'))).toBe(false)
+  })
+})
+
+describe('commit, file cambiati e nuovi', () => {
+  it('scrive file cambiati e nuovi in un commit solo, ciascuno sulla versione letta', async () => {
+    const calls = fakeGitHub({ ...BASE, ...COMMIT, [contents('content/services/web.yml')]: ok({ sha: 'b1' }) })
+    const files = [
+      { path: 'content/services/web.yml', text: 'title: Siti\n', baseSha: 'b1' },
+      { path: 'content/services/seo.yml', text: 'title: SEO\n' },
+    ]
+    await store().commit(files, 'fix(content): due')
+    const trees = calls.filter((call) => call.path.endsWith('/git/trees'))
+    expect(trees.map((call) => call.body)).toEqual([
+      { base_tree: 't1', tree: files.map(({ path, text }) => ({ path, mode: '100644', type: 'blob', content: text })) },
+    ])
+  })
+
+  it('se una versione è superata, o il file non c’è più, non scrive niente', async () => {
+    for (const current of [ok({ sha: 'b2' }), () => ({ status: 404, body: { message: 'Not Found' } })]) {
+      const calls = fakeGitHub({ ...BASE, ...COMMIT, [contents('content/services/web.yml')]: current })
+      const files = [
+        { path: 'content/services/seo.yml', text: 'x' },
+        { path: 'content/services/web.yml', text: 'x', baseSha: 'b1' },
+      ]
+      await expect(store().commit(files, 'm')).rejects.toBeInstanceOf(StaleShaError)
+      expect(calls.some((call) => call.method === 'POST' && call.path.includes('/git/'))).toBe(false)
+    }
   })
 
   it('se il ramo è andato avanti nel frattempo è una versione superata; gli altri errori passano', async () => {
@@ -91,20 +118,20 @@ describe('create', () => {
       'PATCH /repos/owner/site/git/refs/heads/content/pannello': () => ({ status, body: { message: 'not ff' } }),
     })
     const files = [{ path: 'content/services/seo.yml', text: 'x' }]
-    await expect(store().create(files, 'm')).rejects.toBeInstanceOf(StaleShaError)
+    await expect(store().commit(files, 'm')).rejects.toBeInstanceOf(StaleShaError)
     status = 500
-    await expect(store().create(files, 'm')).rejects.toThrow('GitHub 500')
+    await expect(store().commit(files, 'm')).rejects.toThrow('GitHub 500')
   })
 
   it('si ferma se GitHub non risponde sui file o il ramo sparisce', async () => {
     fakeGitHub({ ...BASE, [contents('a.yml')]: () => ({ status: 500, body: { message: 'boom' } }) })
-    await expect(store().create([{ path: 'a.yml', text: 'x' }], 'm')).rejects.toThrow('GitHub 500')
+    await expect(store().commit([{ path: 'a.yml', text: 'x' }], 'm')).rejects.toThrow('GitHub 500')
     fakeGitHub({
       'POST /app/installations/456/access_tokens': TOKEN,
       'GET /repos/owner/site/git/ref/heads/main': BRANCH('m1'),
       'POST /repos/owner/site/git/refs': () => ({ status: 201, body: {} }),
     })
-    await expect(store().create([{ path: 'a.yml', text: 'x' }], 'm')).rejects.toThrow(
+    await expect(store().commit([{ path: 'a.yml', text: 'x' }], 'm')).rejects.toThrow(
       'content branch content/pannello not found',
     )
   })

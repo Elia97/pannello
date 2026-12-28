@@ -1,8 +1,8 @@
 import {
   type ContentStore,
-  EntryExistsError,
   gitBlobSha,
   MissingFileError,
+  requireVersions,
   StaleShaError,
 } from '../src/content-store.ts'
 
@@ -28,9 +28,13 @@ export function memoryFiles(initial: Record<string, string> = {}) {
         .filter(([path]) => path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes('/'))
         .map(([path, text]) => ({ name: path.slice(folder.length + 1), text, sha: gitBlobSha(text) }))
     },
-    async create(created, message) {
-      for (const { path } of created) if (files.has(path)) throw new EntryExistsError(path)
-      for (const { path, text } of created) files.set(path, text)
+    async commit(changes, message) {
+      const shaOf = (text: string | undefined) => (text === undefined ? undefined : gitBlobSha(text))
+      requireVersions(
+        changes,
+        changes.map(({ path }) => shaOf(files.get(path))),
+      )
+      for (const { path, text } of changes) files.set(path, text)
       commits.push(message)
     },
     async remove({ path, baseSha, others }, message) {

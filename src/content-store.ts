@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { access, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 export interface StoredFile {
@@ -11,9 +11,10 @@ export interface ListedFile extends StoredFile {
   name: string
 }
 
-export interface NewFile {
+export interface FileChange {
   path: string
   text: string
+  baseSha?: string
 }
 
 export interface Removal {
@@ -38,7 +39,7 @@ export interface ContentStore {
   write(path: string, text: string, baseSha: string, message: string): Promise<StoredFile>
   list(folder: string): Promise<ListedFile[]>
   unpublished?(): Promise<boolean>
-  create(files: NewFile[], message: string): Promise<void>
+  commit(files: FileChange[], message: string): Promise<void>
   remove(removal: Removal, message: string): Promise<void>
   publish?(): Promise<PublishResult>
   preview?(): Promise<Preview | undefined>
@@ -61,10 +62,17 @@ export function gitBlobSha(text: string): string {
   return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
 }
 
+export function requireVersions(files: FileChange[], shas: (string | undefined)[]): void {
+  for (const [index, { path, baseSha }] of files.entries()) {
+    if (shas[index] === baseSha) continue
+    throw baseSha === undefined ? new EntryExistsError(path) : new StaleShaError(path)
+  }
+}
+
 export const localStore: ContentStore = {
   mode: 'local',
   async read(path) {
-    const text = await readFile(path, 'utf8').catch(ignoreMissing(undefined))
+    const text = await readIfPresent(path)
     if (text === undefined) throw new MissingFileError(path)
     return { text, sha: gitBlobSha(text) }
   },
@@ -84,15 +92,19 @@ export const localStore: ContentStore = {
       }),
     )
   },
-  async create(files) {
-    for (const { path } of files) if (await exists(path)) throw new EntryExistsError(path)
-    for (const { path, text } of files) {
+  async commit(files) {
+    const current = await Promise.all(files.map(({ path }) => readIfPresent(path)))
+    requireVersions(
+      files,
+      current.map((text) => (text === undefined ? undefined : gitBlobSha(text))),
+    )
+    for (const { path, text, baseSha } of files) {
       await mkdir(dirname(path), { recursive: true })
-      await writeFile(path, text, { encoding: 'utf8', flag: 'wx' })
+      await writeFile(path, text, { encoding: 'utf8', flag: baseSha === undefined ? 'wx' : 'w' })
     }
   },
   async remove({ path, baseSha, others }) {
-    const current = await readFile(path, 'utf8').catch(ignoreMissing(undefined))
+    const current = await readIfPresent(path)
     if (current === undefined || gitBlobSha(current) !== baseSha) throw new StaleShaError(path)
     for (const file of [path, ...others]) await unlink(file).catch(ignoreMissing(undefined))
   },
@@ -105,6 +117,6 @@ function ignoreMissing<T>(fallback: T) {
   }
 }
 
-async function exists(path: string): Promise<boolean> {
-  return access(path).then(() => true, ignoreMissing(false))
+async function readIfPresent(path: string): Promise<string | undefined> {
+  return readFile(path, 'utf8').catch(ignoreMissing(undefined))
 }

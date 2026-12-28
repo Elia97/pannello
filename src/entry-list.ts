@@ -41,7 +41,7 @@ export function entryTitle(
 }
 
 export async function listEntries(
-  store: ContentStore,
+  store: Pick<ContentStore, 'list'>,
   definition: PanelCollection,
   lang: string | undefined,
   languages: PanelLanguages | null,

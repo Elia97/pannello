@@ -17,6 +17,7 @@ import { messages } from './messages.ts'
 import { fillReferences, type ReferenceSource, referenceErrors } from './references.ts'
 import { omitDefaults } from './schema-defaults.ts'
 import { findTarget, type PanelLanguages, type PanelPages } from './sections.ts'
+import { unknownFieldErrors } from './unknown-fields.ts'
 import { type FieldErrors, validateContent } from './validation.ts'
 
 export type PanelErrorCode = 'BAD_REQUEST' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT'
@@ -36,6 +37,10 @@ export interface SaveResult {
   lang: string | undefined
   sha: string
   changed: boolean
+}
+
+export interface SaveSource extends ReferenceSource {
+  store: ContentStore
 }
 
 export interface EditTarget {
@@ -60,27 +65,51 @@ export function submittedBody(data: FormData): string {
   return typeof body === 'string' ? body.replaceAll('\r\n', '\n') : ''
 }
 
-export function validContent(schema: z.ZodObject, format: EntryFormat, data: FormData): EntryContent {
+export function submittedContent(schema: z.ZodObject, format: EntryFormat, data: FormData): EntryContent {
   const values = formDataToValues(describeObject(schema), data)
-  if (!validateContent(schema, values).success) throw new PanelError('BAD_REQUEST', messages.invalid)
   return { values, body: format === 'markdown' ? submittedBody(data) : '' }
 }
 
-export function requireNoErrors(errors: FieldErrors): void {
-  if (Object.keys(errors).length > 0) throw new PanelError('BAD_REQUEST', messages.invalid)
+export function hasErrors(errors: FieldErrors): boolean {
+  return Object.keys(errors).length > 0
 }
 
-export async function saveFile(source: ReferenceSource, target: EditTarget, data: FormData): Promise<Saved> {
+export function requireNoErrors(errors: FieldErrors): void {
+  if (hasErrors(errors)) throw new PanelError('BAD_REQUEST', messages.invalid)
+}
+
+export function valueErrors(schema: z.ZodObject, values: EntryContent['values']): FieldErrors {
+  const validation = validateContent(schema, values)
+  return { ...unknownFieldErrors(describeObject(schema), values), ...(validation.success ? {} : validation.errors) }
+}
+
+export interface Rewritten {
+  errors: FieldErrors
+  text: string
+}
+
+export async function rewriteContent(
+  source: ReferenceSource,
+  { schema, format, lang }: Omit<EditTarget, 'file'>,
+  current: string,
+  content: EntryContent,
+): Promise<Rewritten> {
+  const written = readEntry(current, format).values
+  const fields = await fillReferences(source, describeObject(schema), lang, written)
+  const errors = { ...referenceErrors(fields, content.values), ...valueErrors(schema, content.values) }
+  if (hasErrors(errors)) return { errors, text: current }
+  const values = omitDefaults(schema, written, content.values)
+  return { errors, text: rewriteEntry(current, format, { ...content, values }) }
+}
+
+export async function saveFile(source: SaveSource, target: EditTarget, data: FormData): Promise<Saved> {
   const { store } = source
   const baseSha = data.get('sha')
   if (typeof baseSha !== 'string') throw new PanelError('BAD_REQUEST', messages.missingSection)
-  const content = validContent(target.schema, target.format, data)
+  const content = submittedContent(target.schema, target.format, data)
   const current = await store.read(target.file)
-  const written = readEntry(current.text, target.format).values
-  const fields = await fillReferences(source, describeObject(target.schema), target.lang, written)
-  requireNoErrors(referenceErrors(fields, content.values))
-  const values = omitDefaults(target.schema, written, content.values)
-  const text = rewriteEntry(current.text, target.format, { ...content, values })
+  const { errors, text } = await rewriteContent(source, target, current.text, content)
+  requireNoErrors(errors)
   if (text === current.text && current.sha === baseSha) return { sha: current.sha, changed: false }
   try {
     const saved = await store.write(target.file, text, baseSha, messages.commit(target.file))

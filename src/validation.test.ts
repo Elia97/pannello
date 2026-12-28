@@ -43,7 +43,7 @@ describe('validateContent', () => {
         'content.count': 'Scrivi un numero.',
         'content.link': 'Valore non valido.',
         'content.size': 'Almeno 2.',
-        content: expect.stringMatching(/extra/),
+        'content.extra': 'Lo schema non ha questo campo.',
       },
     })
   })
@@ -89,6 +89,7 @@ describe('validateContent, numeri e indirizzi', () => {
       top: z.number().max(5),
       above: z.number().gt(0),
       below: z.number().lt(10),
+      even: z.number().multipleOf(2),
       site: z.url(),
       mail: z.email(),
       phone: z.e164(),
@@ -99,6 +100,7 @@ describe('validateContent, numeri e indirizzi', () => {
       top: 6,
       above: 0,
       below: 10,
+      even: 3,
       site: 'not a url',
       mail: 'nobody',
       phone: 'x',
@@ -111,6 +113,7 @@ describe('validateContent, numeri e indirizzi', () => {
         'content.top': 'Al massimo 5.',
         'content.above': 'Più di 0.',
         'content.below': 'Meno di 10.',
+        'content.even': expect.stringMatching(/multiplo di 2/),
         'content.site': 'Scrivi un indirizzo web completo, come https://esempio.it.',
         'content.mail': 'Scrivi un indirizzo email, come nome@esempio.it.',
         'content.phone': expect.stringMatching(/^Input non valido/),

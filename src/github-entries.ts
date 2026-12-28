@@ -1,4 +1,4 @@
-import { EntryExistsError, type ListedFile, type NewFile, type Removal, StaleShaError } from './content-store.ts'
+import { type FileChange, type ListedFile, type Removal, requireVersions, StaleShaError } from './content-store.ts'
 import type { ContentBranch } from './github-branch.ts'
 import { GitHubError } from './github-client.ts'
 
@@ -60,9 +60,9 @@ export async function listFiles(branch: ContentBranch, folder: string): Promise<
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export async function createFiles(branch: ContentBranch, files: NewFile[], message: string): Promise<void> {
+export async function commitFiles(branch: ContentBranch, files: FileChange[], message: string): Promise<void> {
   const head = await branchHead(branch)
-  for (const { path } of files) if (await branch.fileSha(path, head)) throw new EntryExistsError(path)
+  requireVersions(files, await Promise.all(files.map(({ path }) => branch.fileSha(path, head))))
   const tree = files.map(({ path, text }): TreeChange => ({ path, mode: '100644', type: 'blob', content: text }))
   await commitTree(branch, head, tree, message)
 }
