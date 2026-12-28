@@ -2,6 +2,9 @@ import { canvasMessages } from './canvas-messages.ts'
 import { connectorMessages } from './connector-messages.ts'
 import { uploadMessages } from './upload-messages.ts'
 
+const unreadableContent = (file: string) =>
+  `Il file «${file}» non si legge, perché il suo YAML non è valido. Va corretto nel repository: serve chi segue il sito.`
+
 export const messages = {
   ...canvasMessages,
   ...connectorMessages,
@@ -32,6 +35,9 @@ export const messages = {
   stale:
     'Il contenuto è cambiato da quando hai aperto la pagina. Il modulo tiene quanto hai scritto: salvalo di nuovo per sostituire la versione attuale, o ricarica la versione attuale e perdi le modifiche.',
   reloadCurrent: 'Ricarica la versione attuale',
+  unreadableContent,
+  saveUnreadable: (file: string) =>
+    `${unreadableContent(file)} Le modifiche non sono salvate: il modulo tiene quanto hai scritto.`,
   localPublish: 'In locale non si pubblica.',
   unprotected:
     'Pubblica non è attivo. Il ramo principale non chiede il controllo «ci», e la pubblicazione si unirebbe senza verifica.',

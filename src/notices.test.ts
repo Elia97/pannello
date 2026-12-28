@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from './messages.ts'
-import { failureNotice, notice, outcomeNotice, pageNotice } from './notices.ts'
+import { failureNotice, notice, noticedTitle, outcomeNotice, pageNotice } from './notices.ts'
 
 describe('gli esiti', () => {
   it('la prima frase è il titolo, e il resto la descrizione', () => {
@@ -34,5 +34,10 @@ describe('gli esiti', () => {
     expect(pageNotice(undefined, undefined, 'saved')?.title).toBe('Salvato.')
     expect(pageNotice(messages.invalid, undefined, 'saved')?.tone).toBe('error')
     expect(pageNotice(messages.entryExists, messages.entryExists, null)).toBeUndefined()
+  })
+
+  it('il titolo della scheda comincia con l’avviso, se c’è', () => {
+    expect(noticedTitle(outcomeNotice('saved'), 'Hero')).toBe('Salvato. · Hero')
+    expect(noticedTitle(undefined, 'Hero')).toBe('Hero')
   })
 })
