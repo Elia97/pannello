@@ -1,24 +1,28 @@
 import { type ContentStore, EntryExistsError, type FileChange, gitBlobSha, StaleShaError } from './content-store.ts'
 import { findFile, type NewEntry, newEntryFiles } from './entries.ts'
-import type { EntryContent } from './entry-document.ts'
+import { type EntryContent, readEntry } from './entry-document.ts'
 import type { ReferenceSource } from './references.ts'
-import { type EditTarget, hasErrors, rewriteContent, type SaveSource } from './save.ts'
+import { type EditTarget, hasErrors, type RevisedContent, rewriteContent, type SaveSource } from './save.ts'
 import type { FieldErrors } from './validation.ts'
+
+interface ContentDraft extends RevisedContent {
+  errors: FieldErrors
+}
 
 interface ContentEdit {
   target: EditTarget
   baseSha: string
-  content: EntryContent
+  revise(written: EntryContent): ContentDraft
 }
 
 interface ContentCreation {
   entry: NewEntry
-  content: EntryContent
+  content: ContentDraft
 }
 
 export type ContentChange = ContentEdit | ContentCreation
 
-type ProblemReason = 'invalid' | 'stale' | 'missing' | 'exists' | 'repeated'
+export type ProblemReason = 'invalid' | 'stale' | 'missing' | 'exists' | 'repeated'
 
 export interface ContentProblem {
   index: number
@@ -60,12 +64,14 @@ function sharedLists({ store, ...rest }: SaveSource): ReferenceSource {
 async function prepareEdit(
   store: ContentStore,
   source: ReferenceSource,
-  { target, baseSha, content }: ContentEdit,
+  { target, baseSha, revise }: ContentEdit,
 ): Promise<Prepared> {
   const current = await findFile(store, target.file)
   const unchanged = { path: target.file, text: current?.text ?? '', baseSha }
   if (!current) return { reason: 'missing', errors: {}, changed: false, files: [unchanged] }
-  const { errors, text } = await rewriteContent(source, target, current.text, content)
+  const { errors: revised, ...content } = revise(readEntry(current.text, target.format))
+  const { errors: invalid, text } = await rewriteContent(source, target, current.text, content)
+  const errors = { ...invalid, ...revised }
   const files = [{ ...unchanged, text }]
   if (current.sha !== baseSha) return { reason: 'stale', errors, changed: false, files }
   return { ...(hasErrors(errors) && { reason: 'invalid' }), errors, changed: text !== current.text, files }
@@ -76,7 +82,8 @@ async function prepareCreation(
   source: ReferenceSource,
   { entry, content }: ContentCreation,
 ): Promise<Prepared> {
-  const { files, errors } = await newEntryFiles(source, entry, content)
+  const { files, errors: invalid } = await newEntryFiles(source, entry, content)
+  const errors = { ...invalid, ...content.errors }
   const present = await Promise.all(files.map(({ path }) => findFile(store, path)))
   if (present.some((file) => file !== undefined)) return { reason: 'exists', errors, changed: false, files }
   return { ...(hasErrors(errors) && { reason: 'invalid' }), errors, changed: true, files }

@@ -2,50 +2,11 @@ import { createHash } from 'node:crypto'
 import process from 'node:process'
 
 import { client, editor, loginLink, network, openSession, origin } from './built-site.ts'
+import { writes } from './fake-github.ts'
+import { call, check, LEGACY, MODERN, resource, resultOf } from './mcp-call.ts'
 
-const MODERN = '2026-07-28'
-const LEGACY = '2025-11-25'
-const resource = `${origin}/pannello/mcp`
 const callback = 'https://claude.ai/api/mcp/auth_callback'
 const verifier = 'pack-test-verifier-of-at-least-43-characters-long'
-
-function check(passed: boolean, name: string, seen?: unknown): void {
-  if (!passed) throw new Error(`${name}${seen === undefined ? '' : `: ${JSON.stringify(seen)}`}`)
-}
-
-function call(method: string, params: Record<string, unknown>, protocol: string, headers: Record<string, string>) {
-  const _meta = {
-    'io.modelcontextprotocol/protocolVersion': MODERN,
-    'io.modelcontextprotocol/clientInfo': { name: 'pack-test', version: '1.0.0' },
-    'io.modelcontextprotocol/clientCapabilities': {},
-  }
-  const modern = protocol === MODERN
-  return network(resource, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      'mcp-protocol-version': protocol,
-      ...(modern && { 'mcp-method': method }),
-      ...(modern && typeof params.name === 'string' && { 'mcp-name': params.name }),
-      ...headers,
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: modern ? { ...params, _meta } : params }),
-  })
-}
-
-async function resultOf(response: Response) {
-  const text = await response.text()
-  const json = response.headers.get('content-type')?.includes('text/event-stream')
-    ? text
-        .split('\n')
-        .find((line) => line.startsWith('data: {'))
-        ?.slice('data: '.length)
-    : text
-  const { result } = JSON.parse(json ?? '{}')
-  check(response.ok && result !== undefined, 'la chiamata non dà un risultato', [response.status, text])
-  return result
-}
 
 const refused = await call('tools/list', {}, MODERN, {})
 const metadataUrl = /resource_metadata="([^"]+)"/.exec(refused.headers.get('www-authenticate') ?? '')?.[1]
@@ -148,8 +109,9 @@ check((await resultOf(await call('initialize', initialize, LEGACY, bearer))).pro
 for (const protocol of [LEGACY, MODERN]) {
   const { tools } = await resultOf(await call('tools/list', {}, protocol, bearer))
   const names = tools.map((tool: { name: string }) => tool.name).join()
-  const readOnly = tools.every((tool: { annotations: { readOnlyHint?: boolean } }) => tool.annotations.readOnlyHint)
-  check(names === 'list_content,read_content' && readOnly, `gli strumenti (${protocol})`, tools)
+  const writing = tools.filter((tool: { annotations: { readOnlyHint?: boolean } }) => !tool.annotations.readOnlyHint)
+  check(names === 'list_content,read_content,save_content,preview_status', `gli strumenti (${protocol})`, names)
+  check(writing.length === 1 && writing[0].annotations.destructiveHint, `le annotazioni (${protocol})`, writing)
   const listed = await resultOf(await call('tools/call', { name: 'list_content', arguments: {} }, protocol, bearer))
   const content = JSON.parse(listed.content[0].text)
   check(content.pages[0].sections[0].id === 'hero', `le pagine (${protocol})`, content)
@@ -172,4 +134,30 @@ for (const protocol of [LEGACY, MODERN]) {
   check(failure.isError && failure.content[0].text.includes('homepage, contact'), `l’errore (${protocol})`, failure)
 }
 console.log('✓ con il token list_content e read_content rispondono nelle due generazioni del protocollo')
+
+async function tool(name: string, args: Record<string, unknown>, protocol: string) {
+  const { isError, content } = await resultOf(await call('tools/call', { name, arguments: args }, protocol, bearer))
+  return { isError, text: content[0].text }
+}
+
+for (const protocol of [LEGACY, MODERN]) {
+  writes.length = 0
+  const none = await tool('preview_status', {}, protocol)
+  check(JSON.parse(none.text).state === 'none', `un’anteprima senza modifiche (${protocol})`, none)
+  const intro = { page: 'contact', section: 'intro', lang: 'en', sha: 'blob' }
+  const wrong = await tool('save_content', { contents: [{ ...intro, values: { hours: null, x: 1 } }] }, protocol)
+  check(wrong.isError && wrong.text.includes('- x: ') && writes.length === 0, `un campo sbagliato (${protocol})`, wrong)
+  const contents = [
+    { ...intro, values: { hours: 'Mon-Sat 9-13' } },
+    { collection: 'services', entry: 'app', create: true, values: { title: 'App' } },
+  ]
+  const done = await tool('save_content', { contents }, protocol)
+  check(!done.isError && JSON.parse(done.text).panel === `${origin}/pannello`, `il salvataggio (${protocol})`, done)
+  const commits = writes.filter(({ call }) => call.endsWith('/git/commits'))
+  const message = String(commits[0]?.body.message)
+  check(commits.length === 1 && message.startsWith('fix(content): 3 file salvati da Claude'), 'il commit', commits)
+  const preview = JSON.parse((await tool('preview_status', {}, protocol)).text)
+  check(preview.state === 'ready' && preview.url === 'https://preview.example', `l’anteprima (${protocol})`, preview)
+}
+console.log('✓ save_content fa un commit solo, e preview_status dà l’anteprima, nelle due generazioni')
 process.exit(0)

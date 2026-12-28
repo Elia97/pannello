@@ -32,7 +32,8 @@ export const ALL: APIRoute = async (context) => {
   const editor = { dev: import.meta.env.DEV, signedIn: readBearer(connector, token) !== undefined }
   if (!canEdit(context, editor)) return challenge(connector, token !== undefined)
   const store = resolveStore(context, editor)
-  const handler = createMcpHandler(() => connectorServer({ store, pages, collections, languages }), {
+  const source = { store, pages, collections, languages, panelUrl: connector.panelUrl }
+  const handler = createMcpHandler(() => connectorServer(source), {
     // Una funzione serverless non tiene aperto un flusso di notifiche.
     maxSubscriptions: 0,
     onerror: (error) => console.warn('[panel:connector]', error.message),

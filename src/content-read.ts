@@ -1,6 +1,11 @@
-import type { z } from 'astro/zod'
-
-import { type EntryFormat, findCollection, findEntry } from './collections.ts'
+import {
+  allOrProblems,
+  type ContentAddress,
+  type Described,
+  describeCollection,
+  locate,
+  requestedLanguage,
+} from './content-address.ts'
 import type { ContentSource } from './content-list.ts'
 import { findFile } from './entries.ts'
 import { readEntry } from './entry-document.ts'
@@ -9,98 +14,31 @@ import { describeObject } from './fields.ts'
 import { messages } from './messages.ts'
 import { listReferences } from './references.ts'
 import { PanelError } from './save.ts'
-import { findTarget, type PanelLanguages } from './sections.ts'
 
 export const MAX_CONTENTS = 20
 // Claude taglia un risultato oltre circa 150.000 caratteri (claude.com/docs/connectors/building).
 export const MAX_RESULT_LENGTH = 140_000
-
-interface ContentAddress {
-  page?: string | undefined
-  section?: string | undefined
-  collection?: string | undefined
-  entry?: string | undefined
-}
 
 export interface ReadRequest {
   contents: ContentAddress[]
   lang?: string | undefined
 }
 
-interface Located {
-  address: ContentAddress
-  shape: string
-  file: string
-  format: EntryFormat
-  schema: z.ZodObject
-  contentLang: string | undefined
-  singleFile: boolean
-  missing: string
+interface ReadContent {
+  located: Described
+  content: Record<string, unknown>
 }
 
-function requestedLanguage(languages: PanelLanguages | null, lang: string | undefined): string | undefined {
-  if (lang === undefined) return languages?.default
-  if (!languages) throw new PanelError('BAD_REQUEST', messages.noLanguages)
-  if (!languages.all.includes(lang)) throw new PanelError('BAD_REQUEST', messages.unknownLanguage(lang, languages.all))
-  return lang
-}
-
-function locateSection(source: ContentSource, page: string, section: string, lang: string | undefined): Located {
-  const { pages, languages } = source
-  const target = findTarget(pages, languages, { page, section, lang })
-  if (!target) {
-    const known = Object.hasOwn(pages, page) ? pages[page] : undefined
-    const message = known
-      ? messages.unknownSection(page, section, Object.keys(known.sections))
-      : messages.unknownPage(page, Object.keys(pages))
-    throw new PanelError('NOT_FOUND', message)
-  }
-  const { entry, file, contentLang } = target
-  return {
-    address: { page, section },
-    shape: JSON.stringify([page, section]),
-    file,
-    format: 'yaml',
-    schema: entry.schema,
-    contentLang,
-    singleFile: languages !== null && entry.singleFile === true,
-    missing: messages.unwrittenSection(page, section, contentLang),
-  }
-}
-
-function locateEntry(source: ContentSource, collection: string, entry: string, lang: string | undefined): Located {
-  const { collections, languages } = source
-  const definition = findCollection(collections, collection)
-  if (!definition) {
-    throw new PanelError('NOT_FOUND', messages.unknownCollection(collection, Object.keys(collections)))
-  }
-  const singleFile = languages !== null && definition.singleFile === true
-  const missing = messages.unknownEntry(collection, entry, singleFile ? undefined : lang)
-  const target = findEntry(collections, languages, { collection, entry, lang })
-  if (!target) throw new PanelError('NOT_FOUND', missing)
-  const { file, contentLang } = target
-  const { format, schema } = definition
-  return {
-    address: { collection, entry },
-    shape: JSON.stringify([collection]),
-    file,
-    format,
-    schema,
-    contentLang,
-    singleFile,
-    missing,
-  }
-}
-
-function locate(source: ContentSource, address: ContentAddress, lang: string | undefined): Located {
+async function readOne(source: ContentSource, address: ContentAddress, lang: string | undefined): Promise<ReadContent> {
   const { page, section, collection, entry } = address
-  const [inPage, inCollection] = [page ?? section, collection ?? entry].map((part) => part !== undefined)
-  if (page !== undefined && section !== undefined && !inCollection) return locateSection(source, page, section, lang)
-  if (collection !== undefined && entry !== undefined && !inPage) return locateEntry(source, collection, entry, lang)
-  throw new PanelError('BAD_REQUEST', messages.unclearAddress)
-}
-
-async function readOne(source: ContentSource, address: ContentAddress, lang: string | undefined) {
+  if (collection !== undefined && page === undefined && section === undefined && entry === undefined) {
+    const located = describeCollection(source, collection, lang)
+    const written = {
+      ...(located.singleFile && { singleFile: true }),
+      ...(located.format === 'markdown' && { body: '' }),
+    }
+    return { located, content: { collection, ...written } }
+  }
   const located = locate(source, address, lang)
   const file = await findFile(source.store, located.file)
   if (!file) throw new PanelError('NOT_FOUND', located.missing)
@@ -115,18 +53,7 @@ async function readOne(source: ContentSource, address: ContentAddress, lang: str
   return { located, content }
 }
 
-async function allOrProblems<T>(work: Promise<T>[]): Promise<T[]> {
-  const settled = await Promise.allSettled(work)
-  const failures = settled.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []))
-  const unexpected = failures.find((reason) => !(reason instanceof PanelError))
-  if (unexpected !== undefined) throw unexpected
-  if (failures.length > 0) {
-    throw new PanelError('NOT_FOUND', [...new Set(failures.map(({ message }) => message))].join('\n'))
-  }
-  return settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-}
-
-async function describeShape(source: ContentSource, { schema, contentLang }: Located): Promise<string> {
+async function describeShape(source: ContentSource, { schema, contentLang }: Described): Promise<string> {
   const fields = describeObject(schema)
   const references = await listReferences(source, fields, contentLang)
   return JSON.stringify({

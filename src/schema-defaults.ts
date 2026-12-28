@@ -25,11 +25,16 @@ function omitInUnion(schema: z.ZodDiscriminatedUnion, current: unknown, next: Va
   return option ? omitDefaults(option, isSameType(schema, current, next) ? asRecord(current) : {}, next) : next
 }
 
+function isSameText(schema: z.ZodType, current: unknown, next: unknown): boolean {
+  if (current === undefined) return false
+  if (isTextOrList(schema)) return sameLines(current, next)
+  return referencedCollection(schema) !== undefined && referenceId(current) === referenceId(next)
+}
+
 function omitInside(schema: z.ZodType, current: unknown, next: unknown): unknown {
   if (schema instanceof z.ZodObject) return omitDefaults(schema, asRecord(current), asRecord(next))
   if (schema instanceof z.ZodDiscriminatedUnion) return omitInUnion(schema, current, asRecord(next))
-  if (isTextOrList(schema)) return sameLines(current, next) ? current : next
-  if (referencedCollection(schema) !== undefined) return referenceId(current) === referenceId(next) ? current : next
+  if (isSameText(schema, current, next)) return current
   if (!Array.isArray(next)) return next
   const items: unknown[] = Array.isArray(current) ? current : []
   if (schema instanceof z.ZodArray) return omitInList(unwrap(schema.element as z.ZodType).schema, items, next)

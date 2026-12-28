@@ -30,6 +30,7 @@ const FORMATS: Partial<Record<string, string>> = { url: messages.invalidUrl, ema
 function typeMessage(issue: Issue & { code: 'invalid_type' }): string | undefined {
   if (issue.input === undefined) return messages.required
   if (issue.expected === 'int') return messages.notInteger
+  if (issue.expected === 'date') return messages.notDate
   return issue.expected === 'number' ? messages.notNumber : undefined
 }
 
