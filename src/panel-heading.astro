@@ -33,6 +33,9 @@ const { title, note, back, local } = Astro.props
     gap: var(--panel-space-xs);
     align-items: flex-start;
   }
+  .panel-heading > .panel-button--ghost {
+    margin-inline-start: calc(-1 * var(--panel-space-3-5));
+  }
   .panel-heading-row {
     display: flex;
     flex-wrap: wrap;
@@ -49,7 +52,10 @@ const { title, note, back, local } = Astro.props
     text-wrap: balance;
   }
   .panel-heading .panel-note {
-    margin-top: var(--panel-space-2xs);
+    max-width: 36rem;
+    margin-top: var(--panel-space-2-5);
+    font-size: var(--panel-text-md);
+    line-height: var(--panel-leading-md);
   }
   .panel-heading-row > .panel-button {
     flex: 1 0 100%;

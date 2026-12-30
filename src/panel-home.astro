@@ -45,8 +45,11 @@ const collectionRows = Object.entries(collections).map(([collection, { title }])
 <style is:global>
   .panel-group-title {
     margin: 0;
-    font-size: inherit;
+    color: var(--panel-muted-foreground);
+    font-size: var(--panel-text-label);
     font-weight: var(--panel-weight-medium);
-    line-height: inherit;
+    line-height: var(--panel-leading-xs);
+    letter-spacing: var(--panel-tracking-label);
+    text-transform: uppercase;
   }
 </style>

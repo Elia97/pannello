@@ -1,17 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import {
-  accentForeground,
-  accentRing,
-  accentSoft,
-  accentText,
-  contrast,
-  DEFAULT_ACCENT,
-  initials,
-  MUTED,
-  panelTheme,
-} from './theme.ts'
+import { accentForeground, accentRing, contrast, DEFAULT_ACCENT, initials, MUTED, panelTheme } from './theme.ts'
 
 describe('il contrasto dell’accento', () => {
   it('misura il rapporto WCAG fra due colori, nei due versi', () => {
@@ -28,26 +18,15 @@ describe('il contrasto dell’accento', () => {
   })
 })
 
-describe('l’accento come colore del testo', () => {
-  it('resta l’accento sul suo fondo tenue se si legge, altrimenti diventa nero', () => {
-    expect(accentText('#9A3412')).toBe('#9a3412')
-    expect(accentText('#fde047')).toBe('#000000')
-    expect(contrast('#e11d48', '#ffffff')).toBeGreaterThan(4.5)
-    expect(accentText('#e11d48')).toBe('#000000')
-    expect(accentText('#f97316')).toBe('#000000')
-  })
-})
-
-describe('il fondo tenue e il focus', () => {
-  it('il focus si misura sul grigio che la pagina usa davvero', () => {
+describe('il focus', () => {
+  it('il focus si misura sul fondo dei campi che la pagina usa davvero', () => {
     const layout = readFileSync(new URL('./panel-layout.astro', import.meta.url), 'utf8')
     expect(layout).toContain(`--panel-muted: ${MUTED};`)
   })
 
-  it('il fondo tenue è un decimo dell’accento sul bianco', () => {
-    expect(accentSoft('#9a3412')).toBe('#f5ebe7')
-    expect(accentSoft('#000')).toBe('#e6e6e6')
-    expect(accentSoft('#ffffff')).toBe('#ffffff')
+  it('il colore di default è l’inchiostro della pagina', () => {
+    const layout = readFileSync(new URL('./panel-layout.astro', import.meta.url), 'utf8')
+    expect(layout).toContain(`--panel-foreground: ${DEFAULT_ACCENT};`)
   })
 
   it('il contorno del focus è l’accento finché si vede, altrimenti il nero', () => {
@@ -70,8 +49,6 @@ describe('panelTheme', () => {
     expect(panelTheme({})).toEqual({
       accent: DEFAULT_ACCENT,
       accentForeground: '#ffffff',
-      accentText: DEFAULT_ACCENT,
-      accentSoft: '#e8e8e8',
       accentRing: DEFAULT_ACCENT,
       logo: null,
       name: null,
@@ -83,8 +60,6 @@ describe('panelTheme', () => {
     expect(panelTheme({ accent: '#FDE047', logo: '/logo.svg', name: 'Elia Zarantonello' })).toEqual({
       accent: '#fde047',
       accentForeground: '#000000',
-      accentText: '#000000',
-      accentSoft: '#fffced',
       accentRing: '#000000',
       logo: '/logo.svg',
       name: 'Elia Zarantonello',

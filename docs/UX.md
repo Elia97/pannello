@@ -29,7 +29,7 @@ Regole che il disegno non cambia:
 - **Niente JavaScript obbligatorio**: ogni azione è un modulo che funziona anche senza script; lo
   script aggiunge l'attesa, le liste, l'anteprima, il caricamento delle foto e il canvas.
 - **L'aspetto è neutro e uguale per ogni sito**; del sito entrano soltanto il colore d'accento e
-  il logo.
+  il logo. Dal 30/12 il neutro è «il foglio» (§ Decise con Elia, il 30/12).
 
 ## Le pagine
 
@@ -128,9 +128,9 @@ per gli esiti, rosso per gli errori, con un'icona, perché il colore da solo non
 
 Le schermate fissano queste scelte; il codice della Milestone 2 le segue.
 
-- **La cornice**: su schermo largo il menu a sinistra, 264 px, con il logo e il nome del sito in
+- **La cornice**: su schermo largo il menu a sinistra, 272 px, con il logo e il nome del sito in
   cima e chi è entrato con Esci in fondo; le pagine del sito si aprono sulle loro sezioni
-  (`<details>`), e quella aperta ora ha lo sfondo e il testo dell'accento. Sul telefono il menu è
+  (`<details>`), e quella aperta ora ha un fondo neutro e il testo in grassetto. Sul telefono il menu è
   un foglio che si apre da sinistra e si chiude con ✕, con Esc o scegliendo una voce.
 - **La barra in alto** dice dove si è (pagina e sezione, o raccolta e voce) e porta Pubblica, in
   stile Outline: l'azione principale di ogni pagina è Salva.
@@ -296,3 +296,36 @@ intero lo mostra già l'anteprima di Vercel dopo Salva.
 - **Il Markdown del canvas lo trasforma `marked`**, una dipendenza nuova: quello di Astro è un modulo
   nativo che il pacchetto non raggiunge, e l'anteprima di Vercel resta il controllo fedele.
 - **Dopo CL-VO2** si torna alla voce, con l'avviso in cima, e non alla conferma: è lì che si rilegge.
+
+## Decise con Elia, il 30/12
+
+L'aspetto definitivo si approva nel prodotto, una sezione alla volta, su un esempio fisso: una copia
+del portfolio con il pannello del ramo, l'accesso di prova e Pubblica come in produzione.
+
+- **La direzione è «il foglio»**, scelta fra tre montate sull'esempio dopo che alla prima pagina
+  l'aspetto era parso ancora quello dei wireframe: è la stessa dell'interfaccia del sistema di
+  lavoro. Carta calda con i neutri del portfolio, niente riquadri né linee: separa lo spazio, e le
+  righe degli elenchi si accendono al passaggio. Le linee restano solo sui piani che stanno sopra
+  la pagina, come la conferma di «Togli la voce».
+- **Il titolo è grande**, 30 px, e i gruppi hanno un'etichetta piccola in maiuscolo.
+- **I campi sono pieni e senza contorno**, i pulsanti tondi. Un elemento di una lista è un piano
+  più scuro della pagina, e i suoi campi tornano del colore della pagina.
+- **L'accento del sito** resta sul segno del sito, sull'azione principale, sul focus e sul campo
+  segnato nel canvas. La voce aperta del menu è neutra; senza un accento il pannello usa
+  l'inchiostro della pagina.
+- **Chiaro e scuro secondo il tema del sistema.** Nello scuro l'accento del sito si schiarisce
+  tenendo la sua tinta, e il logo resta su una piastra bianca.
+- **Le barre di scorrimento** hanno i colori della carta e sono sottili nel menu e nel modulo:
+  quelle grigie del sistema stonavano.
+- **«Torna a…»** sta allineato al titolo, non rientrato come un pulsante.
+- **Il tipo del blocco da aggiungere** è un menu tondo, alto quanto «Aggiungi» che gli sta accanto.
+- **Il canvas accanto al modulo** sta su un piano più scuro della pagina, senza righe; l'avviso
+  «non si carica» lì torna del colore della pagina. Sotto la soglia, a schede, resta sulla pagina.
+- **La cornice del canvas ha il fondo bianco** di una pagina senza un colore suo: un sito che non
+  dà un fondo alla pagina si vede come nel browser, non sul piano del pannello.
+- **Il campo segnato nel canvas ha due fili**, l'accento e attorno il suo colore di contrasto:
+  sta sopra il sito, e un accento chiaro su un sito chiaro da solo non si vedeva.
+
+Guardate e approvate, il 30/12: l'accesso e l'ingresso, le pagine e le raccolte, i campi del
+modulo, la pubblicazione e il canvas di anteprima, su schermo largo e sul telefono, in chiaro e in
+scuro, con l'accento di default e con uno chiaro.

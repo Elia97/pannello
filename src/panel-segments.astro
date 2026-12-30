@@ -28,9 +28,9 @@ const { name, label, options, current = options[0]?.value } = Astro.props
     min-width: 0;
     margin: 0;
     border: 0;
-    border-radius: var(--panel-radius-lg);
+    border-radius: var(--panel-radius-full);
     padding: 3px;
-    background: var(--panel-muted);
+    background: var(--panel-muted-strong);
   }
   .panel-segments > label {
     position: relative;
@@ -40,8 +40,8 @@ const { name, label, options, current = options[0]?.value } = Astro.props
     justify-content: center;
     box-sizing: border-box;
     min-height: 1.5rem;
-    border-radius: var(--panel-radius-md);
-    padding: 1px var(--panel-space-1-5);
+    border-radius: var(--panel-radius-full);
+    padding: 1px var(--panel-space-2-5);
     font-size: var(--panel-text-xs);
     font-weight: var(--panel-weight-medium);
     line-height: var(--panel-leading-xs);
@@ -50,7 +50,6 @@ const { name, label, options, current = options[0]?.value } = Astro.props
   }
   .panel-segments > label:has(:checked) {
     background: var(--panel-background);
-    box-shadow: var(--panel-shadow-sm);
   }
   .panel-segments > label:has(:focus-visible) {
     outline: 2px solid var(--panel-ring);

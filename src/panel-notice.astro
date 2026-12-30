@@ -24,10 +24,10 @@ const { tone, title, detail } = Astro.props
     display: flex;
     gap: var(--panel-space-sm);
     align-items: flex-start;
-    border: 1px solid var(--panel-border);
+    border: 1px solid transparent;
     border-radius: var(--panel-radius-lg);
-    padding: calc(var(--panel-space-xs) - 1px) calc(var(--panel-space-sm) - 1px);
-    background: var(--panel-background);
+    padding: calc(var(--panel-space-sm) - 1px) calc(var(--panel-space-md) - 1px);
+    background: var(--panel-muted);
   }
   .panel-notice > svg {
     margin-top: var(--panel-space-3xs);
@@ -45,20 +45,19 @@ const { tone, title, detail } = Astro.props
     font-weight: var(--panel-weight-medium);
   }
   .panel-notice--success {
-    border-color: var(--panel-success);
     background: var(--panel-success-soft);
   }
   .panel-notice--success > div {
     color: var(--panel-success);
   }
   .panel-notice--wait {
-    border-color: var(--panel-wait);
     background: var(--panel-wait-soft);
   }
   .panel-notice--wait > div {
     color: var(--panel-wait);
   }
   .panel-notice--error {
-    color: var(--panel-destructive);
+    background: var(--panel-destructive-soft);
+    color: var(--panel-destructive-strong);
   }
 </style>

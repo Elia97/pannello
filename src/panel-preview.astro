@@ -21,7 +21,7 @@ import PanelNotice from './panel-notice.astro'
 
 <style is:global>
   .panel-preview:not(:has(> :not([hidden]))) {
-    margin-block-start: calc(-1 * var(--panel-space-lg));
+    margin-block-start: calc(-1 * var(--panel-space-xl));
   }
   .panel-preview-row {
     display: flex;
@@ -37,7 +37,7 @@ import PanelNotice from './panel-notice.astro'
     display: none;
   }
   .panel-preview-row > .panel-button {
-    margin-inline-start: calc(-1 * var(--panel-space-2-5));
+    margin-inline-start: calc(-1 * var(--panel-space-3-5));
   }
   @media (min-width: 48rem) {
     .panel-preview-label {

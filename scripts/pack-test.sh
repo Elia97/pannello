@@ -96,7 +96,7 @@ grep -qE '<summary[^>]*>.*Contact</summary>' <<< "${PAGE}" || fail "il menu non 
 grep -qE '<details[^>]* open[^>]*>\s*<summary[^>]*>.*Homepage</summary>' <<< "${PAGE}" || fail "il menu non apre la pagina della sezione corrente"
 grep -qE 'id="panel-menu"[^>]* popover' <<< "${PAGE}" || fail "il menu non è un popover per il telefono"
 grep -q 'popovertarget="panel-menu"' <<< "${PAGE}" || fail "la barra in alto non ha il pulsante del menu"
-grep -q -- '--panel-accent: #171717' <<< "${PAGE}" || fail "la pagina non porta l'accento di default"
+grep -q -- '--panel-site-accent: #12110f' <<< "${PAGE}" || fail "la pagina non porta l'accento di default"
 grep -q 'href="/pannello?page=contact&amp;section=intro&amp;lang=it"' <<< "${PAGE}" || fail "il menu non porta alla sezione dell'altra pagina"
 grep -q '>Inglese</a>' <<< "${PAGE}" || fail "la pagina non offre la lingua inglese"
 EN="$(curl -fsS --max-time 10 "${URL}?page=homepage&section=hero&lang=en")" || fail "GET della sezione in inglese"
