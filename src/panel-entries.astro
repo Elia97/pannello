@@ -35,9 +35,10 @@ const rows = entries.map(({ id, title, draft }) => ({
     display: flex;
     flex-direction: column;
     gap: var(--panel-space-xs);
-    border: 1px dashed var(--panel-border);
-    border-radius: var(--panel-radius-lg);
+    border: 1px solid transparent;
+    border-radius: var(--panel-radius-xl);
     padding: var(--panel-space-2xl) var(--panel-space-lg);
+    background: var(--panel-muted);
     text-align: center;
   }
   .panel-empty p {

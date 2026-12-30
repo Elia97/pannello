@@ -77,9 +77,8 @@ const idError = errors.entry
     display: flex;
     flex-direction: column;
     gap: var(--panel-space-xs);
-    border-top: 1px solid var(--panel-border);
-    padding: var(--panel-space-sm) 0;
-    background: var(--panel-background);
+    padding: var(--panel-space-lg) 0 var(--panel-space-sm);
+    background: linear-gradient(to top, var(--panel-background) 72%, transparent);
   }
   .panel-save-bar > .panel-button {
     align-self: stretch;
@@ -133,7 +132,7 @@ const idError = errors.entry
     display: flex;
     flex-direction: column;
     gap: var(--panel-space-md);
-    border-inline-start: 2px solid var(--panel-border);
+    border-inline-start: 2px solid var(--panel-muted-strong);
     padding-inline-start: var(--panel-space-md);
   }
 
@@ -154,7 +153,7 @@ const idError = errors.entry
     width: 1rem;
     height: 1rem;
     margin: 0;
-    accent-color: var(--panel-primary);
+    accent-color: var(--panel-foreground);
   }
   .panel-toggle {
     display: flex;
@@ -193,7 +192,7 @@ const idError = errors.entry
     content: '';
   }
   .panel-toggle > input:checked {
-    background: var(--panel-primary);
+    background: var(--panel-foreground);
   }
   .panel-toggle > input:checked::before {
     translate: 0.875rem;
@@ -218,9 +217,9 @@ const idError = errors.entry
     width: 10rem;
     height: 6.25rem;
     overflow: hidden;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--panel-radius-md);
-    background: var(--panel-muted);
+    border: 1px solid transparent;
+    border-radius: var(--panel-radius-lg);
+    background: var(--panel-muted-strong);
     color: var(--panel-sidebar-foreground);
     font-size: var(--panel-text-xs);
     line-height: var(--panel-leading-xs);
@@ -277,7 +276,7 @@ const idError = errors.entry
   .panel-upload-progress progress {
     flex: 1;
     min-width: 0;
-    accent-color: var(--panel-primary);
+    accent-color: var(--panel-foreground);
   }
 
   .panel-pdf {
@@ -311,19 +310,26 @@ const idError = errors.entry
     display: none;
   }
   .panel-item {
+    --panel-field: var(--panel-background);
+    --panel-field-hover: var(--panel-raised);
     position: relative;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--panel-radius-lg);
+    border: 1px solid transparent;
+    border-radius: var(--panel-radius-xl);
+    background: var(--panel-muted);
+  }
+  .panel-item .panel-item {
+    --panel-field: var(--panel-muted);
+    --panel-field-hover: var(--panel-muted-strong);
+    background: var(--panel-background);
   }
   .panel-item > details > summary {
     display: flex;
     gap: var(--panel-space-xs);
     align-items: center;
     box-sizing: border-box;
-    min-height: 2.75rem;
-    border-radius: calc(var(--panel-radius-lg) - 1px);
-    padding: var(--panel-space-2xs) 7.25rem var(--panel-space-2xs) var(--panel-space-sm);
-    background: var(--panel-muted);
+    min-height: 3rem;
+    border-radius: calc(var(--panel-radius-xl) - 1px);
+    padding: var(--panel-space-2xs) 7.25rem var(--panel-space-2xs) var(--panel-space-md);
     font-weight: var(--panel-weight-medium);
     list-style: none;
     overflow-wrap: anywhere;
@@ -347,8 +353,8 @@ const idError = errors.entry
   .panel-item-fields {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    padding: var(--panel-space-md) var(--panel-space-md) 1.25rem;
+    gap: var(--panel-space-5);
+    padding: var(--panel-space-xs) var(--panel-space-md) var(--panel-space-5);
   }
   .panel-translated {
     display: grid;
@@ -362,10 +368,10 @@ const idError = errors.entry
     display: flex;
     gap: var(--panel-space-2xs);
     align-items: center;
-    height: 2.75rem;
+    height: 3rem;
   }
   .panel-item-actions > .panel-icon-button:hover:not(:disabled) {
-    background: var(--panel-border);
+    background: var(--panel-field);
   }
   .panel-item-actions > .panel-icon-button:disabled {
     background: transparent;

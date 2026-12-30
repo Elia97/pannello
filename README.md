@@ -112,7 +112,7 @@ Il pannello ha un aspetto suo, neutro e uguale per ogni sito, separato dal CSS d
 panel({ pages: './src/lib/panel/pages.ts', accent: '#9a3412', logo: '/favicon.svg', name: 'Studio Rossi' })
 ```
 
-- `accent`, un colore esadecimale (`#9a3412` o `#93c`): i pulsanti principali, la voce aperta del menu, il contorno del focus e il pulsante della mail d'accesso. Il testo sull'accento è bianco o nero, quello con il contrasto maggiore; la voce aperta del menu scrive con l'accento solo se si legge sul suo fondo tenue (4,5:1), e il focus lo usa solo se si vede sul grigio della pagina d'accesso (3:1), altrimenti sono neri; un valore che non è esadecimale ferma la configurazione. Senza, l'accento è un grigio scuro.
+- `accent`, un colore esadecimale (`#9a3412` o `#93c`): il segno del sito in cima al menu, i pulsanti principali, il contorno del focus, il campo segnato nel canvas e il pulsante della mail d'accesso. Il testo sull'accento è bianco o nero, quello con il contrasto maggiore; il focus lo usa solo se si vede sul fondo dei campi (3:1), altrimenti è nero; un valore che non è esadecimale ferma la configurazione. Senza, l'accento è l'inchiostro della pagina. Il pannello segue il tema chiaro o scuro del sistema, e nello scuro l'accento si schiarisce tenendo la sua tinta.
 - `logo`, l'indirizzo di un'immagine del sito, in un quadrato da 32 px in cima al menu. Senza, il quadrato porta le iniziali del nome sull'accento.
 - `name`, il nome del sito in cima al menu. Senza, l'host di `site` di `astro.config`, se c'è.
 

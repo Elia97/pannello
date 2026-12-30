@@ -55,10 +55,7 @@ const { title, action, cancel, target, sha } = Astro.props
     flex-wrap: wrap;
     gap: var(--panel-space-xs);
     justify-content: flex-end;
-    border-top: 1px solid var(--panel-border);
-    border-radius: 0 0 calc(var(--panel-radius-xl) - 1px) calc(var(--panel-radius-xl) - 1px);
-    padding: var(--panel-space-md);
-    background: var(--panel-sidebar);
+    padding: 0 var(--panel-space-md) var(--panel-space-md);
   }
   @media (min-width: 48rem) {
     .panel-dialog {

@@ -26,33 +26,24 @@ const { rows } = Astro.props
 
 <style is:global>
   .panel-rows {
-    margin: 0;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--panel-radius-lg);
+    margin: 0 calc(-1 * var(--panel-space-sm));
     padding: 0;
     list-style: none;
-  }
-  .panel-rows > li + li {
-    border-top: 1px solid var(--panel-border);
   }
   .panel-rows a {
     display: flex;
     gap: var(--panel-space-sm);
     align-items: center;
-    padding: var(--panel-space-sm) var(--panel-space-sm) var(--panel-space-sm) var(--panel-space-md);
+    border-radius: var(--panel-radius-lg);
+    padding: var(--panel-space-sm);
     color: inherit;
     text-decoration: none;
   }
-  .panel-rows > li:first-child a {
-    border-start-start-radius: calc(var(--panel-radius-lg) - 1px);
-    border-start-end-radius: calc(var(--panel-radius-lg) - 1px);
-  }
-  .panel-rows > li:last-child a {
-    border-end-start-radius: calc(var(--panel-radius-lg) - 1px);
-    border-end-end-radius: calc(var(--panel-radius-lg) - 1px);
-  }
   .panel-rows a:hover {
-    background: var(--panel-sidebar);
+    background: var(--panel-muted);
+  }
+  .panel-rows a > svg {
+    color: var(--panel-muted-foreground);
   }
   .panel-row-text {
     display: flex;
@@ -63,11 +54,13 @@ const { rows } = Astro.props
     overflow-wrap: anywhere;
   }
   .panel-row-title {
-    font-weight: var(--panel-weight-medium);
+    font-size: var(--panel-text-md);
+    font-weight: var(--panel-weight-strong);
+    line-height: var(--panel-leading-md);
   }
   .panel-row-detail {
     color: var(--panel-muted-foreground);
-    font-size: var(--panel-text-xs);
-    line-height: var(--panel-leading-xs);
+    font-size: 0.8125rem;
+    line-height: var(--panel-leading-sm);
   }
 </style>

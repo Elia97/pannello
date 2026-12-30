@@ -86,8 +86,7 @@ const devices = [
     flex-wrap: wrap;
     gap: var(--panel-space-2xs) var(--panel-space-sm);
     align-items: center;
-    border-bottom: 1px solid var(--panel-border);
-    padding: var(--panel-space-xs) var(--panel-space-md);
+    padding: var(--panel-space-sm) var(--panel-space-md) 0;
   }
   .panel-canvas-bar > h2 {
     margin: 0;
@@ -142,9 +141,9 @@ const devices = [
   .panel-canvas-waiting {
     display: flex;
     gap: var(--panel-space-sm);
-    border: 1px solid var(--panel-wait);
+    border: 1px solid transparent;
     border-radius: var(--panel-radius-lg);
-    padding: var(--panel-space-xs) var(--panel-space-sm);
+    padding: calc(var(--panel-space-sm) - 1px) calc(var(--panel-space-md) - 1px);
     background: var(--panel-wait-soft);
     color: var(--panel-wait);
   }
@@ -166,8 +165,12 @@ const devices = [
     flex: none;
     overflow: clip;
     align-self: center;
-    border-radius: var(--panel-radius-md);
-    box-shadow: 0 0 0 1px var(--panel-border);
+    border-radius: var(--panel-radius-lg);
+    /* Un documento senza un suo fondo è bianco nella scheda, ma trasparente dentro un iframe. */
+    background: #fff;
+    box-shadow:
+      0 0 0 1px var(--panel-border),
+      var(--panel-shadow-lg);
   }
   .panel-canvas-frame > iframe {
     display: block;
@@ -186,6 +189,7 @@ const devices = [
     margin: -0.25rem;
     border: 2px solid var(--panel-accent);
     border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--panel-accent-foreground);
     padding: 2px;
     pointer-events: none;
   }
@@ -206,6 +210,7 @@ const devices = [
   }
   .panel-canvas[data-state='waiting'] [data-canvas-focus] {
     border-color: var(--panel-wait);
+    box-shadow: 0 0 0 1px var(--panel-background);
   }
   .panel-canvas[data-state='waiting'] [data-canvas-focus] > span {
     background: var(--panel-wait);
@@ -232,7 +237,6 @@ const devices = [
       top: var(--panel-topbar-height);
       z-index: 1;
       display: block;
-      border-bottom: 1px solid var(--panel-border);
       padding: var(--panel-space-xs) var(--panel-space-md);
       background: var(--panel-background);
     }
@@ -265,8 +269,7 @@ const devices = [
       }
     }
     .panel-canvas-bar {
-      border-bottom: 0;
-      padding-bottom: 0;
+      padding-top: var(--panel-space-xs);
     }
     .panel-canvas-bar > :is(h2, .panel-segments:has([name='panel-device'])),
     .panel-canvas-caption {
@@ -280,6 +283,7 @@ const devices = [
     }
     .panel-canvas-frame {
       border-radius: 0;
+      box-shadow: 0 0 0 1px var(--panel-border);
     }
     .panel-canvas-body > :is(.panel-canvas-waiting, .panel-canvas-failed),
     .panel-canvas-stage > .panel-canvas-note {
@@ -298,12 +302,16 @@ const devices = [
         box-sizing: border-box;
         overflow-y: auto;
         scrollbar-width: thin;
-        border-inline-end: 1px solid var(--panel-border);
         padding: var(--panel-space-lg) var(--panel-space-lg) 0;
         scroll-padding-block: var(--panel-space-md) 8rem;
       }
       > .panel-canvas {
         display: flex;
+        border-start-start-radius: var(--panel-space-5);
+        background: var(--panel-muted);
+      }
+      > .panel-canvas .panel-canvas-failed > .panel-notice {
+        background: var(--panel-background);
       }
       .panel-save-bar {
         margin-inline: calc(-1 * var(--panel-space-lg));
